@@ -9,6 +9,7 @@ El host posee GLFW y el contexto ImGui. `StudioApp` coordina el documento y usa 
 | Archivo | Qué hace | Por qué existe y qué conservar |
 | --- | --- | --- |
 | [studio_editor_appearance.hpp](../../src/editor/studio_editor_appearance.hpp) | Define paletas, aplica el redondeo del editor y lee y escribe sus preferencias. | El editor guarda estas opciones en `appearance.json` y el diseño mantiene su propio estilo. |
+| [studio_editor_layout.hpp](../../src/editor/studio_editor_layout.hpp) | Lee y guarda las medidas y visibilidad de los paneles en `layout.json`. | Usa valores predeterminados para campos ausentes o inválidos y guarda el archivo por reemplazo atómico. |
 | [studio_project_file_picker.hpp](../../src/editor/studio_project_file_picker.hpp) | Enumera carpetas y archivos JSON. Para guardar, forma un destino con la carpeta y el nombre. | Ambos flujos usan la misma navegación en el selector integrado. El flujo de guardado añade `.json` si el nombre carece de extensión. |
 | [main.cpp](../../src/app/main.cpp) | Inicializa ventana, OpenGL, ImGui, fuentes y bucle. Implementa las pruebas de arranque y glifos. | Crea y destruye recursos en orden. La ruta de smoke dibuja fotogramas ocultos con persistencia deshabilitada. |
 | [studio_fonts.hpp](../../src/app/studio_fonts.hpp) | `loadStudioFonts` busca fuentes y construye el atlas de la interfaz. | La cobertura depende de los archivos disponibles. Cambia rangos y búsqueda con una prueba de glifos en los seis catálogos. |
@@ -21,7 +22,11 @@ El host posee GLFW y el contexto ImGui. `StudioApp` coordina el documento y usa 
 
 ## Recorrido de una edición
 
+**Supr** retira la selección de diseño cuando el lienzo, la jerarquía o el inspector tienen el foco y no hay un control activo ni un diálogo abierto. El clic derecho resuelve el destino con `NativeCanvas::hitTest` y selecciona el widget bajo el puntero. **Propiedades** enfoca el inspector. **Eliminar** pasa por `StudioApp::deleteWidgets`, que preserva los contenedores internos de la biblioteca y confirma el borrado como una sola edición que se puede deshacer.
+
 Abre [el ejemplo de lienzo](../../examples/barra-y-lienzo-libre.json) y arrastra un hijo. El renderer publica `PreviewItem`, el lienzo resuelve el objetivo y `StudioApp` confirma el proyecto devuelto. **Esc** cancela antes de confirmar. Ese recorrido permite localizar un fallo de hit testing, validación o persistencia por separado.
+
+La distribución pertenece a `StudioApp`. El espacio disponible limita las dimensiones dibujadas. Las medidas preferidas se conservan al achicar la ventana y se aplican de nuevo cuando hay espacio. Arrastrar un separador cambia las preferencias y las guarda al soltarlo. **Solo lienzo** conserva los paneles marcados para restaurarlos al salir. Las operaciones de distribución conservan el documento y su historial. `SessionRecoveryUiTest` comprueba los separadores y recupera la distribución en otro proyecto.
 
 ## Selector de proyectos
 

@@ -28,10 +28,12 @@ The [architecture](ARCHITECTURE.en.md) explains why these layers are arranged th
 | File or directory | Responsibility |
 | --- | --- |
 | [`src/editor/studio_editor_appearance.hpp`](../src/editor/studio_editor_appearance.hpp) | Editor palettes, rounding, and persisted preferences. |
+| [`src/editor/studio_editor_layout.hpp`](../src/editor/studio_editor_layout.hpp) | Panel sizes and visibility stored in Studio state. |
 | [`src/editor/studio_project_file_picker.hpp`](../src/editor/studio_project_file_picker.hpp) | Folder navigation, JSON project listing, and save destination. |
 | [`src/app/main.cpp`](../src/app/main.cpp) | Startup, frame loop, and window and font smoke modes. |
 | [`src/editor/studio_ui.hpp`](../src/editor/studio_ui.hpp) | StudioApp state, editing, windows, and editor services. |
 | [`src/editor/studio_ui.cpp`](../src/editor/studio_ui.cpp) | Navigation, dialogs, files, library, export, and Build panel. |
+| [`src/editor/studio_update_panel.cpp`](../src/editor/studio_update_panel.cpp) | Updates panel and user actions. |
 | [`src/editor/studio_canvas.hpp`](../src/editor/studio_canvas.hpp) | Canvas observations and gesture contracts. |
 | [`src/editor/studio_canvas.cpp`](../src/editor/studio_canvas.cpp) | Coordinates, dragging, selection, hierarchy, and edit commits. |
 | [`src/editor/studio_preview.hpp`](../src/editor/studio_preview.hpp) | Preview state and observable data. |
@@ -47,6 +49,8 @@ The [architecture](ARCHITECTURE.en.md) explains why these layers are arranged th
 | [`src/services/studio_assistant_panel.cpp`](../src/services/studio_assistant_panel.cpp) | Requests, settings, credential dialogs, and proposal review. |
 | [`src/services/studio_assistant_http.hpp`](../src/services/studio_assistant_http.hpp) | Transport interface used by the assistant. |
 | [`src/services/studio_assistant_http.cpp`](../src/services/studio_assistant_http.cpp) | libcurl HTTP connection and response handling. |
+| [`src/services/studio_updates.hpp`](../src/services/studio_updates.hpp) | Update preferences and status types. |
+| [`src/services/studio_updates.cpp`](../src/services/studio_updates.cpp) | Release selection and verified download. |
 | [`src/services/studio_assistant_vault.hpp`](../src/services/studio_assistant_vault.hpp) | Credential vault interface. |
 | [`src/services/studio_assistant_vault.cpp`](../src/services/studio_assistant_vault.cpp) | WinCred, Secret Service, and Keychain adapters. |
 

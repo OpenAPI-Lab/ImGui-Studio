@@ -13,9 +13,11 @@
 #include "studio_preview.hpp"
 #include "studio_canvas.hpp"
 #include "studio_editor_appearance.hpp"
+#include "studio_editor_layout.hpp"
 #include "studio_project_file_picker.hpp"
 #include "services/studio_assistant_panel.hpp"
 #include "services/studio_extensions.hpp"
+#include "services/studio_updates.hpp"
 
 #include <string>
 #include <vector>
@@ -103,6 +105,9 @@ class StudioApp {
   std::filesystem::path selectedProjectFile_;
   bool openProjectPicker_ = false;
   bool showAppearance_ = false;
+  bool showUpdates_ = false;
+  StudioUpdates updates_;
+  std::optional<StudioText> updatesError_;
   bool appearanceDirty_ = true;
   bool persistenceEnabled_ = true;
   bool recoveryDirty_ = false;
@@ -116,10 +121,13 @@ class StudioApp {
   std::string recoveryOriginPath_;
 
   std::vector<std::string> selectedIds_;
+  bool widgetShortcutFocus_ = false;
+  bool focusWidgetInspector_ = false;
   bool previewMode_ = false;
   bool lastPreviewMode_ = false;
   bool snapToGrid_ = true;
-  bool showCodePanel_ = true;
+  EditorLayout layout_;
+  bool layoutDirty_ = false;
   bool showHistoryPanel_ = false;
   bool showBuildPanel_ = false;
   bool showAssistant_ = false;
@@ -151,6 +159,7 @@ class StudioApp {
   void requestProjectPicker(FileDialog mode);
   void renderProjectFilePicker();
   void renderAppearance();
+  void renderUpdates();
   bool openProject(const std::filesystem::path& path);
   void rememberProject(const std::filesystem::path& path);
   void renderWelcome();
@@ -167,6 +176,10 @@ class StudioApp {
   void undo();
   void redo();
   void selectNode(const std::string& id);
+  bool isEditableWidget(const std::string& id) const;
+  bool deleteWidgets(const std::vector<std::string>& ids);
+  bool duplicateWidget(StudioProject next, const std::string& id);
+  void renderWidgetContextMenu(const std::vector<PreviewItem>& items);
   void addWidgetToSelection(WidgetType type, const char* preset = nullptr);
   void insertWidgetIntoSelection(ImGuiNode node);
   void renderWidgetLibrary();
@@ -176,6 +189,9 @@ class StudioApp {
   void handleWidgetDraftAction();
   void renderTopMenuBar();
   void renderWidgetPalette(float x, float y, float width, float height);
+  void renderPanelHeading(StudioText title, bool& visible);
+  bool renderPanelSplitter(const char* id, ImVec2 pos, ImVec2 size, bool vertical, float current,
+                          float maximum, float& preferred, bool reverse = false);
   void renderHierarchy(float x, float y, float width, float height);
   void renderCenterCanvas(float x, float y, float w, float h);
   void updateCanvasView(ImVec2 minimum, ImVec2 maximum);

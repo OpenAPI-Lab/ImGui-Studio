@@ -462,6 +462,90 @@ int main() {
     assert(!hasInstalledKnobs(root));
     assert(!reopened.designReport().limitations.empty() && projectToJson(reopened.project()) == withDial);
   }
+  {
+    const auto layoutRoot = root / "layout-tests";
+    assert(std::filesystem::create_directory(layoutRoot));
+#if defined(_WIN32)
+    _wputenv_s(L"IMGUI_STUDIO_STATE_DIR", layoutRoot.c_str());
+#else
+    setenv("IMGUI_STUDIO_STATE_DIR", layoutRoot.c_str(), 1);
+#endif
+    StudioApp editor(true, saved);
+    frame(editor); frame(editor);
+    const auto panel = [](const char* name) {
+      auto* window = ImGui::FindWindowByName(name);
+      assert(window);
+      return window;
+    };
+    const auto panelMenu = [&](StudioApp& app, const char* item) {
+      const auto menubar = panel("##MainMenuBar")->GetID("##menubar");
+      ImGui::ActivateItemByID(ImHashStr("###View", 0, menubar));
+      frame(app);
+      const auto& popups = ImGui::GetCurrentContext()->OpenPopupStack;
+      assert(popups.Size == 1 && popups[0].Window);
+      ImGui::ActivateItemByID(popups[0].Window->GetID("###EditorPanels"));
+      frame(app);
+      assert(popups.Size == 2 && popups[1].Window);
+      ImGui::ActivateItemByID(popups[1].Window->GetID(item));
+      frame(app); frame(app);
+    };
+    const auto drag = [&](const char* divider, float dx, float dy) {
+      const auto center = panel(divider)->Rect().GetCenter();
+      io.AddMousePosEvent(center.x, center.y); frame(editor);
+      io.AddMouseButtonEvent(ImGuiMouseButton_Left, true); frame(editor);
+      auto* splitter = panel(divider);
+      if (ImGui::GetActiveID() != splitter->GetID("##Resize")) {
+        const auto* hovered = ImGui::GetCurrentContext()->HoveredWindow;
+        std::cerr << divider << " was not grabbed at " << center.x << ", " << center.y
+                  << " (hovered " << (hovered ? hovered->Name : "none") << ")\n";
+      }
+      assert(ImGui::GetActiveID() == splitter->GetID("##Resize"));
+      io.AddMousePosEvent(center.x + dx, center.y + dy); frame(editor);
+      io.AddMouseButtonEvent(ImGuiMouseButton_Left, false); frame(editor); frame(editor);
+    };
+    drag("##LeftSplitter", 45, 0);
+    drag("##InspectorSplitter", -50, 0);
+    drag("##HierarchySplitter", 0, 40);
+    drag("##CodeSplitter", 0, -36);
+    const auto customLayout = loadEditorLayout(layoutRoot);
+    assert(customLayout.leftWidth == 305 && customLayout.inspectorWidth == 350);
+    assert(customLayout.hierarchyHeight == 184 && customLayout.codeHeight == 260);
+    assert(projectToJson(editor.project()) == projectToJson(saved) && editor.undoCount() == 0);
+    ImGui::ActivateItemByID(panel("##CodeDrawer")->GetID("###MinimizePanel"));
+    frame(editor); frame(editor);
+    assert(!panel("##CodeDrawer")->Active && !loadEditorLayout(layoutRoot).code);
+    assert(editor.requestClose());
+
+    StudioApp reopened(true, createDefaultProject("Different project"));
+    frame(reopened); frame(reopened);
+    assert(panel("##WidgetPalette")->Size.x == 305 && panel("##RightInspector")->Size.x == 350);
+    assert(panel("##Hierarchy")->Size.y == 184 && !panel("##CodeDrawer")->Active);
+    assert(panel("##CenterCanvas")->Size.y == ImGui::GetMainViewport()->WorkSize.y);
+    io.DisplaySize = ImVec2(720, 480);
+    frame(reopened); frame(reopened);
+    assert(panel("##CenterCanvas")->Size.x >= 280);
+    const auto compactLayout = loadEditorLayout(layoutRoot);
+    assert(compactLayout.leftWidth == 305 && compactLayout.inspectorWidth == 350);
+    io.DisplaySize = ImVec2(1440, 860);
+    frame(reopened); frame(reopened);
+    assert(panel("##WidgetPalette")->Size.x == 305 && panel("##RightInspector")->Size.x == 350);
+    panelMenu(reopened, "###CanvasOnly");
+    assert(loadEditorLayout(layoutRoot).canvasOnly);
+    assert(reopened.requestClose());
+
+    StudioApp canvasOnly(true, saved);
+    frame(canvasOnly); frame(canvasOnly);
+    assert(panel("##CenterCanvas")->Size.x == ImGui::GetMainViewport()->WorkSize.x);
+    assert(!panel("##WidgetPalette")->Active && !panel("##Hierarchy")->Active &&
+           !panel("##RightInspector")->Active && !panel("##CodeDrawer")->Active);
+    panelMenu(canvasOnly, "###CanvasOnly");
+    assert(panel("##WidgetPalette")->Active && panel("##RightInspector")->Active && !panel("##CodeDrawer")->Active);
+    panelMenu(canvasOnly, "###CodePanel");
+    assert(panel("##CodeDrawer")->Active && panel("##CodeDrawer")->Size.y == 260);
+    panelMenu(canvasOnly, "###ResetEditorLayout");
+    assert(panel("##WidgetPalette")->Size.x == 260 && panel("##RightInspector")->Size.x == 300);
+    assert(canvasOnly.requestClose());
+  }
   ImGui::DestroyContext();
 #if defined(_WIN32)
   _wputenv_s(L"IMGUI_STUDIO_STATE_DIR", original.c_str());

@@ -6,11 +6,11 @@
 
 Selecciona el instalador de tu sistema en la sección **Assets** de la versión correspondiente. Los archivos `.sha256` sirven para verificar el binario. En Linux, elige el DEB de tu distribución. [GitHub Releases](https://github.com/OpenAPI-Lab/ImGui-Studio/releases)
 
-| Sistema | Archivo de la versión 1.0.0 |
+| Sistema | Archivo de la versión 1.0.2 |
 | --- | --- |
-| Windows x64 | `ImGuiStudio-1.0.0-Windows-AMD64.exe` |
-| Ubuntu 24.04 x64 | `imgui-studio_1.0.0_ubuntu24.04_amd64.deb` |
-| Debian 13 x64 | `imgui-studio_1.0.0_debian13_amd64.deb` |
+| Windows x64 | `ImGuiStudio-1.0.2-Windows-AMD64.exe` |
+| Ubuntu 24.04 x64 | `imgui-studio_1.0.2_ubuntu24.04_amd64.deb` |
+| Debian 13 x64 | `imgui-studio_1.0.2_debian13_amd64.deb` |
 
 El instalador de Windows está sin firma Authenticode. El DMG del editor para macOS sigue pendiente de compilación y verificación. Para trabajar desde el código fuente, consulta la [guía de compilación](BUILD_AND_TEST.md).
 
@@ -21,8 +21,14 @@ Abre el EXE y sigue el asistente. Después inicia **ImGui Studio** desde el men�
 En PowerShell, calcula la suma y compárala con el primer valor del archivo `.sha256`:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\ImGuiStudio-1.0.0-Windows-AMD64.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\ImGuiStudio-1.0.2-Windows-AMD64.exe'
 ```
+
+## Buscar actualizaciones
+
+En las compilaciones con esta función, abre **Actualizaciones** desde la pantalla de inicio o desde **Vista → Actualizaciones**. Pulsa **Buscar actualizaciones** para comparar tu versión con la disponible en GitHub. Puedes activar **Buscar al iniciar** o **Incluir versiones preliminares**.
+
+En Windows, **Descargar instalador** verifica el SHA-256. Después, guarda tu trabajo, cierra Studio y ejecuta el EXE desde la carpeta que abre **Abrir carpeta**. El asistente ofrece actualizar la instalación existente en su carpeta. En Linux y macOS, abre la publicación en GitHub para elegir el paquete.
 
 ## Ubuntu y Debian
 
@@ -30,12 +36,12 @@ Abre una terminal en la carpeta de descarga. Ejecuta el par de comandos de tu di
 
 ```sh
 # Ubuntu 24.04
-sha256sum -c imgui-studio_1.0.0_ubuntu24.04_amd64.deb.sha256 &&
-  sudo apt install ./imgui-studio_1.0.0_ubuntu24.04_amd64.deb
+sha256sum -c imgui-studio_1.0.2_ubuntu24.04_amd64.deb.sha256 &&
+  sudo apt install ./imgui-studio_1.0.2_ubuntu24.04_amd64.deb
 
 # Debian 13
-sha256sum -c imgui-studio_1.0.0_debian13_amd64.deb.sha256 &&
-  sudo apt install ./imgui-studio_1.0.0_debian13_amd64.deb
+sha256sum -c imgui-studio_1.0.2_debian13_amd64.deb.sha256 &&
+  sudo apt install ./imgui-studio_1.0.2_debian13_amd64.deb
 ```
 
 APT resuelve las bibliotecas declaradas en el paquete. Abre **ImGui Studio** desde el menú de aplicaciones o ejecuta `imgui_studio` dentro de una sesión gráfica. El paquete admite Wayland y X11. Bajo WSL usa WSLg. Puedes retirar el programa con `sudo apt remove imgui-studio`.

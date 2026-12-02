@@ -28,10 +28,12 @@ La [arquitectura](ARCHITECTURE.md) explica por qué se organizan así las capas.
 | Archivo o carpeta | Responsabilidad |
 | --- | --- |
 | [`src/editor/studio_editor_appearance.hpp`](../src/editor/studio_editor_appearance.hpp) | Paletas, redondeo y preferencias del editor. |
+| [`src/editor/studio_editor_layout.hpp`](../src/editor/studio_editor_layout.hpp) | Tamaños y visibilidad de paneles guardados en el estado de Studio. |
 | [`src/editor/studio_project_file_picker.hpp`](../src/editor/studio_project_file_picker.hpp) | Navegación de carpetas, lista de proyectos y destino de guardado. |
 | [`src/app/main.cpp`](../src/app/main.cpp) | Arranque, ciclo de fotogramas y pruebas rápidas de ventana y fuentes. |
 | [`src/editor/studio_ui.hpp`](../src/editor/studio_ui.hpp) | Estado de StudioApp, edición, ventanas y servicios del editor. |
 | [`src/editor/studio_ui.cpp`](../src/editor/studio_ui.cpp) | Navegación, diálogos, archivo, biblioteca, exportación y panel Build. |
+| [`src/editor/studio_update_panel.cpp`](../src/editor/studio_update_panel.cpp) | Panel de Actualizaciones y acciones del usuario. |
 | [`src/editor/studio_canvas.hpp`](../src/editor/studio_canvas.hpp) | Contratos del lienzo y de sus observaciones y gestos. |
 | [`src/editor/studio_canvas.cpp`](../src/editor/studio_canvas.cpp) | Coordenadas, arrastre, selección, jerarquía y confirmación de ediciones. |
 | [`src/editor/studio_preview.hpp`](../src/editor/studio_preview.hpp) | Estado y datos observables de vista previa. |
@@ -47,6 +49,8 @@ La [arquitectura](ARCHITECTURE.md) explica por qué se organizan así las capas.
 | [`src/services/studio_assistant_panel.cpp`](../src/services/studio_assistant_panel.cpp) | Solicitudes, ajustes, diálogos de claves y revisión de propuestas. |
 | [`src/services/studio_assistant_http.hpp`](../src/services/studio_assistant_http.hpp) | Interfaz de transporte que consume el asistente. |
 | [`src/services/studio_assistant_http.cpp`](../src/services/studio_assistant_http.cpp) | Conexión HTTP con libcurl y manejo del resultado. |
+| [`src/services/studio_updates.hpp`](../src/services/studio_updates.hpp) | Preferencias y estados de actualización. |
+| [`src/services/studio_updates.cpp`](../src/services/studio_updates.cpp) | Selección de releases y descarga verificada. |
 | [`src/services/studio_assistant_vault.hpp`](../src/services/studio_assistant_vault.hpp) | Interfaz del almacén de credenciales. |
 | [`src/services/studio_assistant_vault.cpp`](../src/services/studio_assistant_vault.cpp) | Adaptadores para WinCred, Secret Service y Keychain. |
 

@@ -37,6 +37,18 @@ struct EditorHarness {
     move(point); ImGui::GetIO().AddMouseButtonEvent(0, true); frame();
     ImGui::GetIO().AddMouseButtonEvent(0, false); frame();
   }
+  void pressKey(ImGuiKey key) {
+    ImGui::GetIO().AddKeyEvent(key, true); frame();
+    ImGui::GetIO().AddKeyEvent(key, false); frame();
+  }
+  ImGuiWindow* openWidgetMenu(const PreviewItem& item) {
+    move(center(item));
+    ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Right, true); frame();
+    ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Right, false); frame();
+    auto& popups = ImGui::GetCurrentContext()->OpenPopupStack;
+    assert(popups.Size == 1 && popups.back().Window);
+    return popups.back().Window;
+  }
   void beginDrag(const PreviewItem& item, bool alt = false) {
     move(center(item));
     if (alt) ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, true);
@@ -105,6 +117,57 @@ int main() {
   assert(!findNodeById(app.editor.project().nodes, check.id)->props.checked);
   assert(projectToJson(app.editor.project()) == original && app.editor.undoCount() == 0);
 
+  app.pressKey(ImGuiKey_Delete);
+  assert(!findNodeById(app.editor.project().nodes, check.id));
+  assert(findNodeById(app.editor.project().nodes, button.id) && app.editor.undoCount() == 1);
+  app.undo();
+  assert(projectToJson(app.editor.project()) == original);
+
+  auto* menu = app.openWidgetMenu(app.item(button.id));
+  assert(app.editor.selectedNodeId() == button.id);
+  ImGui::ActivateItemByID(menu->GetID("###WidgetProperties"));
+  app.frame(); app.frame();
+  auto* inspector = ImGui::FindWindowByName("##RightInspector");
+  assert(ImGui::GetCurrentContext()->NavWindow == inspector);
+  assert(projectToJson(app.editor.project()) == original && app.editor.undoCount() == 0);
+
+  ImGui::ActivateItemByID(inspector->GetID("###WidgetLabel"));
+  app.frame(); app.frame();
+  assert(ImGui::IsAnyItemActive());
+  app.pressKey(ImGuiKey_End);
+  app.pressKey(ImGuiKey_Delete);
+  assert(findNodeById(app.editor.project().nodes, button.id));
+  app.pressKey(ImGuiKey_Escape);
+  assert(projectToJson(app.editor.project()) == original);
+
+  menu = app.openWidgetMenu(app.target(target.id));
+  assert(app.editor.selectedNodeId() == target.id);
+  ImGui::ActivateItemByID(menu->GetID("###Delete"));
+  app.frame(); app.frame();
+  assert(!findNodeById(app.editor.project().nodes, target.id));
+  assert(findNodeById(app.editor.project().nodes, button.id) && app.editor.undoCount() == 1);
+  app.undo();
+  assert(projectToJson(app.editor.project()) == original);
+
+  menu = app.openWidgetMenu(app.item(button.id));
+  ImGui::ActivateItemByID(menu->GetID("###Duplicate"));
+  app.frame(); app.frame();
+  const auto duplicateId = app.editor.selectedNodeId();
+  assert(duplicateId != button.id && findNodeById(app.editor.project().nodes, duplicateId));
+  assert(app.editor.undoCount() == 1);
+  app.undo();
+  assert(projectToJson(app.editor.project()) == original);
+
+  app.click(app.item(check.id));
+  app.click(app.item(button.id), true);
+  app.pressKey(ImGuiKey_Delete);
+  assert(!findNodeById(app.editor.project().nodes, check.id));
+  assert(!findNodeById(app.editor.project().nodes, button.id) && app.editor.undoCount() == 1);
+  app.undo();
+  assert(projectToJson(app.editor.project()) == original);
+
+  app.click(app.item(check.id));
+
   // Changing the view moves the canvas windows on screen without editing them.
   const auto rootId = project.nodes.front().id;
   const auto unpanned = app.item(rootId).minimum;
@@ -162,7 +225,9 @@ int main() {
   const auto* palette = ImGui::FindWindowByName("##WidgetPalette");
   const auto* code = ImGui::FindWindowByName("##CodeDrawer");
   assert(hierarchy && palette && code);
-  assert(hierarchy->Pos.y == palette->Pos.y + palette->Size.y && hierarchy->Pos.y == code->Pos.y);
+  const auto* leftDivider = ImGui::FindWindowByName("##HierarchySplitter");
+  assert(leftDivider && leftDivider->Pos.y == palette->Pos.y + palette->Size.y);
+  assert(hierarchy->Pos.y == leftDivider->Pos.y + leftDivider->Size.y && hierarchy->Pos.y == code->Pos.y);
   {
     auto& platform = ImGui::GetPlatformIO();
     const auto originalSetter = platform.Platform_SetClipboardTextFn;
@@ -871,6 +936,11 @@ int main() {
     app.clickAt(ImVec2(preview->Pos.x + 26, preview->TitleBarRect().GetCenter().y));
     app.frame();
     assert(!preview->Collapsed && preview->Size.y == 270);
+    app.pressKey(ImGuiKey_Delete);
+    assert(findNodeById(app.editor.project().nodes, id) && app.editor.undoCount() == 0);
+    io.AddMouseButtonEvent(ImGuiMouseButton_Right, true); app.frame();
+    io.AddMouseButtonEvent(ImGuiMouseButton_Right, false); app.frame();
+    assert(!ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId));
     app.clickAt(controlCenter(*preview, 2)); app.frame();
     assert(preview->Size.y < 40 && preview->Pos.x == initialPos.x);
     app.clickAt(controlCenter(*preview, 2)); app.frame();

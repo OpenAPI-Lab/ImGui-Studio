@@ -2,7 +2,14 @@
 
 [English](CHANGELOG.en.md)
 
-## Sin publicar
+## 1.0.2 — 2026-12-02
+
+- Paneles ajustables y minimizables, modo **Solo lienzo** y distribución guardada entre sesiones y proyectos.
+- **Supr** elimina la selección en modo diseño. El menú de clic derecho en el lienzo y la jerarquía ofrece **Propiedades**, **Duplicar** y **Eliminar**.
+- Panel **Actualizaciones** con consulta manual o al iniciar, canal preliminar opcional y descarga del instalador de Windows con verificación SHA-256.
+- El instalador de Windows detecta una instalación previa y ofrece actualizarla en su carpeta.
+
+## 1.0.1 — 2026-11-29
 
 - **Abrir proyecto**, el primer guardado y **Guardar proyecto como…** permiten navegar por carpetas y elegir el archivo. En Windows se usa el selector del sistema cuando está disponible.
 - **Apariencia de Studio** ofrece seis paletas y redondeo ajustable para los paneles del editor. Los ajustes se recuerdan entre sesiones.

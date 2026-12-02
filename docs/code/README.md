@@ -12,6 +12,7 @@ Usa este índice cuando quieras saber qué hace un archivo, por qué se separó 
 | [Localización](LOCALIZATION.md) | Claves estables, fuentes y catálogos de traducción. |
 | [Motor de compilación](BUILD.md) | Perfiles, procesos, intentos de exportación y diagnóstico. |
 | [Asistente y extensiones](SERVICES.md) | Integración con proveedores, secretos, catálogo y propuestas. |
+| [Actualizaciones del editor](UPDATES.md) | Consulta de releases, verificación de descargas e instalación en Windows. |
 | [Generadores y bundles](EXPORTERS.md) | Cómo se convierte el diseño en archivos de código y recursos. |
 | [Helpers emitidos](EMITTED_CONTROLS.md) | Controles auxiliares en los lenguajes de destino. |
 | [Hosts y plantillas](RUNTIMES.md) | Ventanas, entrada, texturas y ciclo de vida en Vulkan, Android y Apple. |

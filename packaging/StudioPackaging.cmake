@@ -58,7 +58,7 @@ END
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
   get_filename_component(studio_compiler_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
   set(studio_runtime_dirs "${studio_compiler_bin}")
-  if(STUDIO_ASSISTANT_NETWORK AND CURL_FOUND)
+  if(TARGET CURL::libcurl)
     list(APPEND studio_runtime_dirs "$<TARGET_FILE_DIR:CURL::libcurl>")
   endif()
   install(CODE [[
@@ -78,7 +78,7 @@ END
   if(MINGW)
     set(studio_mingw_notices "${studio_compiler_bin}/../share/licenses")
     set(studio_notice_packages gcc-libs libwinpthread winpthreads)
-    if(STUDIO_ASSISTANT_NETWORK AND CURL_FOUND)
+    if(TARGET CURL::libcurl)
       list(APPEND studio_notice_packages brotli curl gettext-runtime libiconv libidn2
         libpsl libssh2 libunistring nghttp2 nghttp3 ngtcp2 openssl zlib zstd)
     endif()
@@ -87,7 +87,7 @@ END
         install(DIRECTORY "${studio_mingw_notices}/${pkg}" DESTINATION "${CMAKE_INSTALL_DOCDIR}/third-party")
       endif()
     endforeach()
-    if(STUDIO_ASSISTANT_NETWORK AND CURL_FOUND AND EXISTS "${studio_compiler_bin}/libidn2-0.dll"
+    if(TARGET CURL::libcurl AND EXISTS "${studio_compiler_bin}/libidn2-0.dll"
        AND NOT IS_DIRECTORY "${studio_mingw_notices}/libidn2")
       install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/libidn2-notices/"
         DESTINATION "${CMAKE_INSTALL_DOCDIR}/third-party/libidn2")
@@ -100,7 +100,36 @@ END
   set(CPACK_NSIS_INSTALLED_ICON_NAME "${CMAKE_INSTALL_BINDIR}\\imgui_studio.exe")
   set(CPACK_NSIS_MUI_ICON "${studio_icons}/imgui-studio.ico")
   set(CPACK_NSIS_MUI_UNIICON "${studio_icons}/imgui-studio.ico")
+  # Add hooks to the installed CPack template so its payload and uninstall stay in sync.
+  set(studio_nsis_template "${CMAKE_ROOT}/Modules/Internal/CPack/NSIS.template.in")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${studio_nsis_template}")
+  file(READ "${studio_nsis_template}" studio_nsis)
+  string(REPLACE "\r\n" "\n" studio_nsis "${studio_nsis}")
+  foreach(hook "  noOptionsPage:\nFunctionEnd" "  !insertmacro MUI_PAGE_DIRECTORY")
+    string(FIND "${studio_nsis}" "${hook}" hook_position)
+    if(hook_position LESS 0)
+      message(FATAL_ERROR "The installed CPack NSIS template is missing the Studio upgrade hook: ${hook}")
+    endif()
+  endforeach()
+  string(REPLACE "  noOptionsPage:\nFunctionEnd" "  noOptionsPage:\n  Call StudioDetectUpgrade\nFunctionEnd" studio_nsis "${studio_nsis}")
+  string(REPLACE "  !insertmacro MUI_PAGE_DIRECTORY"
+    "  !define MUI_PAGE_CUSTOMFUNCTION_PRE StudioSkipUpgradeDirectoryPage\n  !insertmacro MUI_PAGE_DIRECTORY"
+    studio_nsis "${studio_nsis}")
+  set(studio_nsis_dir "${CMAKE_CURRENT_BINARY_DIR}/studio-nsis")
+  file(MAKE_DIRECTORY "${studio_nsis_dir}")
+  # Keep CPack placeholders intact for its configure pass.
+  file(WRITE "${studio_nsis_dir}/NSIS.template.in" "${studio_nsis}")
+  list(APPEND CPACK_MODULE_PATH "${studio_nsis_dir}")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${studio_packaging_dir}/studio_upgrade.nsh")
+  file(READ "${studio_packaging_dir}/studio_upgrade.nsh" studio_upgrade_hooks)
+  math(EXPR studio_version_ms "(${PROJECT_VERSION_MAJOR} << 16) | ${PROJECT_VERSION_MINOR}")
+  math(EXPR studio_version_ls "${PROJECT_VERSION_PATCH} << 16")
+  set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS "Call StudioVerifyUpgradeReady")
+  set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "Call StudioRemoveObsoleteFiles")
   string(CONCAT CPACK_NSIS_DEFINES
+    "  !define STUDIO_VERSION_MS ${studio_version_ms}\n"
+    "  !define STUDIO_VERSION_LS ${studio_version_ls}\n"
+    "${studio_upgrade_hooks}\n"
     "  VIProductVersion \"${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}.0\"\n"
     "  VIAddVersionKey /LANG=1033 \"ProductName\" \"ImGui Studio\"\n"
     "  VIAddVersionKey /LANG=1033 \"FileDescription\" \"ImGui Studio Installer\"\n"

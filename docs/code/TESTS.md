@@ -12,9 +12,9 @@ Cada ejecutable, script o proyecto generado verifica un contrato distinto. Los c
 | [verify_persistence.cpp](../../tests/verify_persistence.cpp) | Abre fixtures, guarda diseños y compara los datos recuperados. | Comprueba compatibilidad y campos desconocidos al cambiar JSON. |
 | [verify_sessions.cpp](../../tests/verify_sessions.cpp) | Ejecuta escenarios de revisión, locks y recuperación con procesos auxiliares. | La concurrencia y el fin abrupto requieren procesos reales. |
 | [verify_document_edit.cpp](../../tests/verify_document_edit.cpp) | Comprueba planes de movimiento, restricciones y resultados del árbol. | Aísla reglas del modelo de eventos gráficos. |
-| [verify_canvas.cpp](../../tests/verify_canvas.cpp) | Alimenta eventos Dear ImGui y comprueba gestos de diseño. | Detecta desajustes entre geometría, destino y cambio confirmado. |
+| [verify_canvas.cpp](../../tests/verify_canvas.cpp) | Alimenta eventos Dear ImGui y comprueba gestos de diseño, menús contextuales y Supr. | Verifica el destino, la protección al editar texto y que el borrado se pueda deshacer. |
 | [verify_preview.cpp](../../tests/verify_preview.cpp) | Prueba render, entrada, geometría y recursos en preview. | Comprueba que un gesto temporal no modifique el modelo. |
-| [verify_session_ui.cpp](../../tests/verify_session_ui.cpp) | Dibuja el diálogo de recuperación con estado aislado. | Comprueba la integración de la UI con los datos recuperables. |
+| [verify_session_ui.cpp](../../tests/verify_session_ui.cpp) | Prueba recuperación y preferencias del editor con estado aislado. | Comprueba que los separadores, tamaños mínimos y paneles visibles se recuperen al abrir otro proyecto. |
 | [verify_codegen.cpp](../../tests/verify_codegen.cpp) | Produce fixtures de exportación y comprueba contenido y preservación. | El código generado sirve de entrada para las pruebas de compilación y runtime. |
 | [studio_chrome_interactions.hpp](../../tests/studio_chrome_interactions.hpp) | Añade gestos y aserciones de ventana a casos emitidos. | Permite comprobar acciones más allá de compilar el código fuente. |
 | [verify_status_widgets.cpp](../../tests/verify_status_widgets.cpp) | Verifica estado y empaquetado del helper de los widgets de estado. | El helper aparece solo en diseños que lo usan. |
