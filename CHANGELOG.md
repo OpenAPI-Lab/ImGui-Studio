@@ -1,47 +1,44 @@
-# Cambios
+# Changelog
 
-[English](CHANGELOG.en.md)
+[Español](CHANGELOG.es.md)
+
+## Unreleased
+
+- Resize handles between editor panels appear on hover or drag. Adjacent panels share a continuous background.
+
+- C++ exports require C++20 on desktop, Android, macOS, and iOS. The native backend in C exports and the native title bar bridge in Rust exports also build with C++20.
+
+- The editor builds with C++20, and its window shows the **ImGui Studio** name and a placeholder icon.
+- Start screen with a settings bar, an illustration, and a dismissible news card.
+- **Studio appearance** keeps the color palettes and removes the panel rounding control.
 
 ## 1.0.2 — 2026-12-02
 
-- Paneles ajustables y minimizables, modo **Solo lienzo** y distribución guardada entre sesiones y proyectos.
-- **Supr** elimina la selección en modo diseño. El menú de clic derecho en el lienzo y la jerarquía ofrece **Propiedades**, **Duplicar** y **Eliminar**.
-- Panel **Actualizaciones** con consulta manual o al iniciar, canal preliminar opcional y descarga del instalador de Windows con verificación SHA-256.
-- El instalador de Windows detecta una instalación previa y ofrece actualizarla en su carpeta.
+- Resizable and collapsible panels, a **Canvas only** mode, and a layout saved across sessions and projects.
+- **Delete** removes the design selection. The right-click menu on the canvas and in the hierarchy offers **Properties**, **Duplicate**, and **Delete**.
+- **Updates** panel with manual or startup checks, optional pre-releases, and SHA-256 verification of the Windows installer download.
+- The Windows installer detects an existing installation and offers to upgrade it in its current directory.
 
 ## 1.0.1 — 2026-11-29
 
-- **Abrir proyecto**, el primer guardado y **Guardar proyecto como…** permiten navegar por carpetas y elegir el archivo. En Windows se usa el selector del sistema cuando está disponible.
-- **Apariencia de Studio** ofrece seis paletas y redondeo ajustable para los paneles del editor. Los ajustes se recuerdan entre sesiones.
+- **Open project**, the first save, and **Save project as…** let you browse folders and select a file. Windows uses the system picker when available.
+- **Studio appearance** offers six palettes and adjustable editor panel rounding. Studio remembers these settings across sessions.
 
 ## 1.0.0 — 2026-11-24
 
-- Editor visual nativo con pantalla de inicio, proyectos recientes y recuperación
-  de cambios sin guardar.
-- Lienzo con colocación libre, jerarquía editable, inspector, personalización
-  de la barra de título y vista previa.
-- Biblioteca con widgets incluidos, creación desde un lienzo en blanco y
-  catálogo de extensiones. El primer complemento integrado es imgui-knobs.
-- Interfaz en inglés, español, francés, coreano, japonés y chino simplificado,
-  con soporte para paquetes de idioma comunitarios.
-- Exportación de escritorio a C++, C, Python, C#, Java y Rust. La cobertura
-  varía por widget, lenguaje y plataforma.
-- Salida Vulkan para C++ en Windows y Linux, además de la salida OpenGL.
-- Complementos opcionales C++ para Android con OpenGL ES y para macOS e
-  iOS con Metal.
+- Native visual editor with a start screen, recent projects, and recovery of unsaved changes.
+- Free positioning on the canvas, an editable hierarchy, an inspector, configurable title bars, and preview.
+- Built-in widgets, a blank canvas for designing custom widgets, and an extension catalog. The first integrated extension is imgui-knobs.
+- English, Spanish, French, Korean, Japanese, and Simplified Chinese interface catalogs, with support for community language packs.
+- Desktop export to C++, C, Python, C#, Java, and Rust. Coverage varies by widget, language, and platform.
+- C++ Vulkan output for Windows and Linux alongside OpenGL output.
+- Optional C++ packs for Android with OpenGL ES and for macOS and iOS with Metal.
 
-### Verificación y límites
+### Verification and limitations
 
-- El editor y el ZIP portátil se probaron en Windows. El ciclo del instalador
-  EXE se verificó con Wine en un entorno aislado. La firma Authenticode y el
-  aviso de elevación en Windows nativo quedan pendientes.
-- El DEB de Ubuntu 24.04 x64 se instaló, arrancó y retiró bajo WSL tanto con
-  Wayland directo como con XWayland. El DEB de Debian 13 x64 se instaló y
-  retiró con APT y arrancó con X11 virtual en un contenedor Debian 13.
-- El APK de ejemplo se compiló para arm64 y x86-64. El arranque, las imágenes,
-  el toque, la rotación y la reanudación se probaron en un emulador Android 15
-  x86-64. Quedan pendientes el teclado en pantalla y la prueba en un teléfono.
-- La generación de los proyectos de macOS e iOS se comprobó en Windows y WSL.
-  Su compilación y ejecución con Xcode, y la prueba del DMG, siguen pendientes.
+- The editor and portable ZIP were tested on Windows. The EXE installation lifecycle was verified in an isolated Wine environment. Authenticode signing and the native Windows elevation prompt remain pending.
+- The Ubuntu 24.04 x64 DEB was installed, launched, and removed under WSL with both direct Wayland and XWayland. The Debian 13 x64 DEB was installed and removed with APT and started under virtual X11 in a Debian 13 container.
+- The sample APK was built for arm64 and x86-64. Startup, images, touch, rotation, and resume were tested on an x86-64 Android 15 emulator. A physical-device test and on-screen keyboard checks remain pending.
+- macOS and iOS project generation was verified on Windows and WSL. Xcode builds, runtime checks, and desktop DMG verification are pending.
 
-Consulta los [instaladores y las sumas SHA-256](docs/INSTALLATION.md).
+See [installers and SHA-256 checksums](docs/INSTALLATION.md).

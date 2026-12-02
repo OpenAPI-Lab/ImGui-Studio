@@ -5,7 +5,7 @@ namespace ImGuiStudio {
 
 inline CppBundle generateAndroidCppBundle(const StudioProject& project, const std::filesystem::path& pack) {
   auto bundle = generateCppTemplateBundle(project, pack, "imguistudio-android-cpp/1",
-    "C++17 / Android / Dear ImGui 1.91.5 / OpenGL ES 3",
+    "C++20 / Android / Dear ImGui 1.91.5 / OpenGL ES 3",
     {"settings.gradle", "build.gradle", "AndroidManifest.xml", "CMakeLists.txt",
      "main.cpp", "README.md", "LICENSE.dear-imgui.txt"});
   if (!bundle.generated.error.empty()) return bundle;
@@ -25,6 +25,9 @@ inline CppBundle generateAndroidCppBundle(const StudioProject& project, const st
     return bundle;
   }
   auto& cmake = bundle.files.at("CMakeLists.txt");
+  // Upgrade official v1 packs that were downloaded before the C++20 change.
+  replaceCppTemplateMarker(cmake, "target_compile_features(studio_export PRIVATE cxx_std_17)",
+    "target_compile_features(studio_export PRIVATE cxx_std_20)");
   if (images) cmake += std::string(CppCodegen::imageCMake) +
     "\ntarget_include_directories(studio_export PRIVATE \"${stb_SOURCE_DIR}\")\n";
   if (bundle.generated.hasKnobs) cmake += "\ntarget_sources(studio_export PRIVATE imgui-knobs.cpp)\n";

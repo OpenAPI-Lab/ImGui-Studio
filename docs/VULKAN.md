@@ -1,14 +1,14 @@
-# Exportar a Vulkan
+# Export to Vulkan
 
-[English](VULKAN.en.md)
+[Español](VULKAN.es.md)
 
-El destino **C++ / Vulkan** genera una aplicación Dear ImGui con GLFW para Windows y Linux. El proyecto exportado incluye su propio host. Puedes compilarlo en otro equipo con un toolchain C++ y Vulkan.
+The **C++ / Vulkan** target generates a Dear ImGui application with GLFW for Windows and Linux. The export includes its own host. You can build it on another machine with a C++ and Vulkan toolchain.
 
-## Exportar y probar
+## Export and try it
 
-1. Abre [Imágenes y entrada](../examples/vulkan-imagenes.json).
-2. En **Código generado**, exporta C++, elige **Vulkan** e indica una carpeta nueva.
-3. Configura, compila y ejecuta la prueba básica en esa carpeta.
+1. Open [Images and input](../examples/vulkan-imagenes.json).
+2. Under **Generated code**, export C++, select **Vulkan**, and choose a new directory.
+3. Configure, build, and run the basic check from that directory.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -16,23 +16,23 @@ cmake --build build --target studio_export
 ctest --test-dir build --output-on-failure
 ```
 
-Abre `build/studio_export.exe` en Windows o `./build/studio_export` en Linux. Marca la casilla y redimensiona la ventana. Las imágenes PNG y JPEG deberían seguir visibles. `codegen_report.txt` relaciona avisos y líneas generadas con los IDs del diseño.
+Open `build/studio_export.exe` on Windows or `./build/studio_export` on Linux. Toggle the checkbox and resize the window. The PNG and JPEG should remain visible. `codegen_report.txt` maps diagnostics and generated lines to design node IDs.
 
-## Dependencias y diagnóstico
+## Dependencies and diagnosis
 
-| Etapa | Qué hace falta | Qué revisar si falla |
+| Stage | Requirement | What to check on failure |
 | --- | --- | --- |
-| Configuración | Encabezados Vulkan y biblioteca de enlace del cargador. | En Windows sirve el SDK de LunarG o los archivos de tu toolchain. En Ubuntu el paquete habitual es `libvulkan-dev`. |
-| Ejecución | Cargador, controlador y superficie de presentación. | Si faltan extensiones de superficie, comprueba el backend de ventana y la sesión. Si el host no elige un dispositivo, revisa el controlador y su soporte de presentación. |
-| SDK en otra carpeta | Ruta al SDK para CMake. | Configura con `"-DVulkan_ROOT=/ruta/al/sdk"` o indica **Ruta del SDK de Vulkan** en Run / Build. |
+| Configure | Vulkan headers and the loader link library. | On Windows, use the LunarG SDK or your toolchain's development files. On Ubuntu, the usual package is `libvulkan-dev`. |
+| Run | Loader, driver, and presentation surface. | If surface extensions are missing, check the window backend and session. If the host cannot select a device, check the driver and its presentation support. |
+| Custom SDK location | SDK path for CMake. | Configure with `"-DVulkan_ROOT=/path/to/sdk"` or set the Vulkan SDK directory in Run / Build. |
 
-El host crea la superficie y el swapchain, y vuelve a preparar el destino de presentación al redimensionar. La exportación añade `studio_vulkan_images.hpp` cuando hay imágenes. Para usar el diseño con un host propio, conserva `ui.hpp` y adapta la creación y liberación de texturas al ciclo de tu renderizador.
+The host creates the surface and swapchain and recreates the presentation target on resize. The export adds `studio_vulkan_images.hpp` for designs with images. To use the design with your own host, keep `ui.hpp` and adapt texture creation and release to your renderer's lifecycle.
 
-[Referencia de FindVulkan](https://cmake.org/cmake/help/latest/module/FindVulkan.html) · [SDK de LunarG](https://vulkan.lunarg.com/sdk/home)
+[FindVulkan reference](https://cmake.org/cmake/help/latest/module/FindVulkan.html) · [LunarG SDK](https://vulkan.lunarg.com/sdk/home)
 
-## Pruebas del repositorio
+## Repository tests
 
-Desde la raíz, configura un build con GUI y pruebas activadas. Si el SDK está en una carpeta personalizada, agrega `-DSTUDIO_VULKAN_TEST_ROOT=...` a la configuración.
+From the repository root, configure a GUI build with tests enabled. For a custom SDK location, add `-DSTUDIO_VULKAN_TEST_ROOT=...` to the configuration.
 
 ```sh
 cmake -S . -B build/check-vulkan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DSTUDIO_TEST_VULKAN_EXPORT=ON
@@ -40,19 +40,19 @@ cmake --build build/check-vulkan --target verify_codegen verify_build
 ctest --test-dir build/check-vulkan -R '^(GeneratedVulkanRuntime|NativeVulkanProjectBuildTest)$' --output-on-failure
 ```
 
-- **GeneratedVulkanRuntime** comprueba el diagnóstico de SDK ausente en una configuración separada. Después verifica cinco fotogramas presentados, redimensionado, entrada de la casilla y comandos de dibujo PNG/JPEG.
-- **NativeVulkanProjectBuildTest** usa Run / Build, rechaza una ruta de SDK inválida y comprueba compilación y arranque. Cambiar a OpenGL invalida el resultado anterior.
+- **GeneratedVulkanRuntime** verifies the missing-SDK diagnostic in a separate configure step. It then checks five presented frames, resizing, checkbox input, and PNG/JPEG draw commands.
+- **NativeVulkanProjectBuildTest** exercises Run / Build, rejects an invalid SDK path, and checks compilation and startup. Switching to OpenGL invalidates the earlier result.
 
-Si habilitas una capa de validación, indica cuál estuvo cargada y sus mensajes. Registra también el controlador y si Linux usó Wayland directo o XWayland. La prueba básica de una exportación de usuario verifica arranque. Las pruebas instrumentadas verifican además los comportamientos descritos arriba. Consulta [validación reproducible](VALIDATION.md).
+If you enable a validation layer, record which layer loaded and any messages. Include the driver and whether Linux used native Wayland or XWayland. A user export's basic smoke test checks startup. The repository's instrumented tests also exercise the behavior above. See [reproducible validation](VALIDATION.md).
 
-En Linux, con `VK_LAYER_KHRONOS_validation` instalada, puedes repetir la
-prueba instrumentada y ver qué capa cargó el loader:
+On Linux, with `VK_LAYER_KHRONOS_validation` installed, rerun the instrumented
+test and inspect which layer the loader used:
 
 ```sh
 VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation VK_LOADER_DEBUG=layer \
   ctest --test-dir build/check-vulkan -R '^GeneratedVulkanRuntime$' -V
 ```
 
-Busca `Insert instance layer "VK_LAYER_KHRONOS_validation"` y guarda la salida
-si hay un error. El nombre del dispositivo y el backend aparecen en la línea
-`Vulkan presented 5 frames`.
+Look for `Insert instance layer "VK_LAYER_KHRONOS_validation"` and keep the
+output if it reports an error. The `Vulkan presented 5 frames` line names the
+device and window backend.

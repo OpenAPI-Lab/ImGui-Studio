@@ -206,7 +206,7 @@ add_library(studio_c_backend STATIC backend.cpp
   "${imgui_SOURCE_DIR}/imgui_demo.cpp"
   "${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp"
   "${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp")
-target_compile_features(studio_c_backend PRIVATE cxx_std_17)
+target_compile_features(studio_c_backend PRIVATE cxx_std_20)
 target_include_directories(studio_c_backend PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/binding"
   PRIVATE "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")
 target_link_libraries(studio_c_backend PUBLIC glfw OpenGL::GL)
@@ -226,8 +226,8 @@ add_test(NAME ExportCSmoke COMMAND studio_export_c --smoke-test)
     {"README.md","C11 / cimgui 1.91.6 / GLFW 3.4\n\n"
       "Configura con cmake -S . -B build y compila con cmake --build build --config Debug.\n"
       "Ejecuta studio_export_c o ctest --test-dir build -C Debug --output-on-failure.\n"
-      "main.c y studio_ui.h son C11. CMake compila cimgui y los backends con C++.\n"
-      "Se requieren compiladores C/C++, CMake y OpenGL. La primera configuracion descarga fuentes fijadas por SHA-256.\n"
+      "main.c y studio_ui.h son C11. CMake compila cimgui y los backends con C++20.\n"
+      "Se requieren compiladores C11 y C++20, CMake y OpenGL. La primera configuracion descarga fuentes fijadas por SHA-256.\n"
       "Para integrar la interfaz llama a InitStudioState y ApplyStudioStyle y usa RenderStudioUI por frame.\n"
       "Consulta codegen_report.txt para las omisiones y los rangos por widget.\n"}
   };

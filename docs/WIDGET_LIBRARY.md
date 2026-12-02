@@ -1,28 +1,28 @@
-# Biblioteca de widgets y catálogo
+# Widget library and catalog
 
-[English](WIDGET_LIBRARY.en.md)
+[Español](WIDGET_LIBRARY.es.md)
 
 
-## Definiciones propias
+## Custom definitions
 
-1. Abre **Widgets → Mi biblioteca → Crear widget**. Escribe el nombre y elige **Lienzo en blanco** o un control como **Punto de partida**. También puedes partir del control seleccionado cuando el editor lo permite.
-2. Pulsa **Abrir el diseñador**. Añade controles y prueba el resultado en vista previa. Guarda en **Mi biblioteca** para volver al proyecto.
-3. Selecciona un contenedor del proyecto y, en **Widgets propios**, selecciona tu definición y pulsa **Insertar**. Para compartirla, usa **Exportar widget** y elige una ruta nueva.
+1. Open **Widgets → My library → Create widget**. Enter a name and choose **Blank canvas** or a control as the **Starting point**. You can also start from the current selection when that control is supported.
+2. Choose **Open designer**. Add controls and test the result in preview. Save to **My library** to return to the project.
+3. Select a container in your project. In **Custom widgets**, select your definition and choose **Insert**. To share it, choose **Export widget** and enter a new path.
 
-En **Widgets → Mi biblioteca** crea una definición o abre **Añadir desde archivo**. Importa [Tarjeta de proceso](../examples/tarjeta-de-proceso.widget.json), insértala dos veces y cambia una instancia desde el inspector. Los identificadores y propiedades de cada copia se guardan en el proyecto. Una edición de la definición afecta las próximas inserciones.
+In **Widgets → My library**, create a definition or select **Add from file**. Import the [process card](../examples/tarjeta-de-proceso.widget.json), insert it twice, and use the inspector to change one instance. Each copy's IDs and properties are saved in the project. Editing a definition affects future insertions.
 
-El importador valida la definición antes de incorporarla a la biblioteca. Los límites del código son 256 entradas, 120 bytes para el nombre, 1024 nodos por widget y 16 MiB por archivo de definición. Los recursos de imagen embebidos acompañan al árbol. Consulta [el contrato de la biblioteca](../include/imguistudio/widgets/studio_widget_library.hpp) al modificar importación o persistencia.
+The importer validates a definition before adding it to the library. Limits in code are 256 entries, 120 bytes for a name, 1,024 nodes per widget, and 16 MiB per definition file. Embedded images travel with the tree. See the [library contract](../include/imguistudio/widgets/studio_widget_library.hpp) when changing import or persistence.
 
-## Perilla del catálogo
+## Catalog knob
 
-Abre **Widgets → Mi biblioteca → Catálogo** y usa **Instalar** en la ficha de imgui-knobs. Cuando concluya, inserta **Perilla** desde **Extensiones instaladas**. Configura su rango y valor inicial en el inspector y pruébala en **Vista previa**. [Catálogo de widgets](WIDGETS.md)
+Open **Widgets → My library → Catalog** and choose **Install** on imgui-knobs. Once installation completes, insert a **Knob** from **Installed extensions**. Set its range and initial value in the inspector and try it in **Preview**. [Widget catalog](WIDGETS.md)
 
-**Catálogo** instala la revisión fijada de imgui-knobs. El cliente obtiene cabecera, implementación y licencia y compara cada archivo con las fuentes revisadas. Solo escribe `extensions/imgui-knobs.json` después de validar la descarga y adquirir el lock de la sesión. Esta confirmación deja disponible la perilla integrada en el editor. C++ incorpora las fuentes y el aviso MIT en la exportación. Los destinos sin render de perilla emiten un marcador y un aviso.
+The **Catalog** installs the pinned imgui-knobs revision. The client fetches header, implementation, and license and compares each file with reviewed sources. It writes `extensions/imgui-knobs.json` after validating the download and acquiring a session lock. This enables the knob compiled into the editor. C++ exports include sources and the MIT notice. Targets without knob rendering emit a placeholder and a diagnostic.
 
-Al retirar la extensión deja de aparecer en la paleta. Un nodo que ya está en un proyecto conserva sus datos. Instala la extensión otra vez para recuperar su vista previa.
+Removing the extension hides its palette entry. Nodes already in a project retain their data. Reinstall the extension to restore preview.
 
-## Aportar una extensión
+## Contribute an extension
 
-Documenta el origen, revisión, licencia, widget que habilita y destinos afectados. El adaptador nativo, la validación de archivos y el soporte de exportación se revisan en conjunto. Incluye un proyecto pequeño y los avisos que se esperan en destinos parciales. Usa `NativeExtensionCatalogTest` para comprobar instalación, rechazo de contenido alterado y exportación C++.
+Document its origin, revision, license, widget, and affected targets. Review the native adapter, file verification, and export support together. Include a small project and expected diagnostics for partial targets. Use `NativeExtensionCatalogTest` for installation, rejection of changed content, and C++ export.
 
-[Implementación del catálogo](../src/services/studio_extensions.cpp) · [Revisión de imgui-knobs](../third_party/imgui-knobs/SOURCE.md)
+[Catalog implementation](../src/services/studio_extensions.cpp) · [imgui-knobs revision](../third_party/imgui-knobs/SOURCE.md)

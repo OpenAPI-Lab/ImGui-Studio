@@ -1,4 +1,4 @@
-# ImGui Studio · iOS C++
+# ImGui Studio · iOS C++20
 
 [Español](#español) · [English](#english)
 

@@ -1,38 +1,38 @@
-# Helpers de controles en código generado
+# Generated control helpers
 
-[English](EMITTED_CONTROLS.en.md)
+[Español](EMITTED_CONTROLS.es.md)
 
-Estas cabeceras contienen implementaciones emitidas literalmente y helpers que traducen nodos a los tipos del destino. Compilar ImGui Studio solo valida el contenedor C++. Cualquier cambio en un bloque emitido requiere compilar o interpretar el lenguaje generado.
+These headers contain emitted implementations and helpers that translate nodes to target types. Compiling ImGui Studio validates the C++ container. A changed emitted block also needs compilation or interpretation in its target language.
 
-## Contrato de los archivos
+## File contracts
 
-| Archivo | Qué hace | Por qué existe y qué conservar |
+| File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
-| [studio_codegen_titlebar.hpp](../../include/imguistudio/export/detail/studio_codegen_titlebar.hpp) | Incluye métodos emitidos de título para salidas nativas. | Conserva posiciones, balance de estilos y pulsos de botón por fotograma. |
-| [studio_managed_titlebar.hpp](../../include/imguistudio/export/detail/studio_managed_titlebar.hpp) | Convierte el árbol en elementos como `Button` y `WindowTitle`. | Centraliza selección de hijos visibles y datos del título para que todos los bindings reciban la misma entrada. |
-| [studio_titlebar_csharp.hpp](../../include/imguistudio/export/detail/studio_titlebar_csharp.hpp) | Implementa el chrome emitido con ImGui.NET. | Las variantes de campo embebido y botón dedicado tienen distinta visibilidad al plegar. |
-| [studio_titlebar_java.hpp](../../include/imguistudio/export/detail/studio_titlebar_java.hpp) | Implementa el encabezado emitido con imgui-java. | Comprueba clics, etiquetas e IDs dentro del alcance de cada ventana. |
-| [studio_titlebar_python.hpp](../../include/imguistudio/export/detail/studio_titlebar_python.hpp) | Emite los helpers de iconos y encabezado para imgui-bundle. | Conserva los retornos de cada fotograma y el orden de las llamadas del binding. |
-| [studio_titlebar_rust.hpp](../../include/imguistudio/export/detail/studio_titlebar_rust.hpp) | Emite `TitleButton`, `TitleAppearance`, `WindowMode` y `TitleContext`. | Separa configuración, estado y contexto temporal. Compila el host si cambian préstamos o callbacks. |
-| [studio_codegen_image.hpp](../../include/imguistudio/export/detail/studio_codegen_image.hpp) | Describe recursos y emite adaptadores C/C++ para dibujar imágenes. | Conserva la independencia del recurso respecto al backend, además de tamaño y estado de clic. |
-| [studio_managed_images.hpp](../../include/imguistudio/export/detail/studio_managed_images.hpp) | Incluye cargadores y dibujo emitidos para Python y C#. | El backend proporciona texturas vivas durante el dibujo y las libera al cerrar. |
-| [studio_images_java_rust.hpp](../../include/imguistudio/export/detail/studio_images_java_rust.hpp) | Compone helpers de carga, textura y dibujo para Java y Rust. | Java usa recursos del classpath y Rust incorpora recursos durante la compilación. Verifica ambos empaquetados. |
-| [studio_codegen_animation.hpp](../../include/imguistudio/export/detail/studio_codegen_animation.hpp) | Emite bindings C/C++ y funciones de la animación nativa. | Mantén la forma de calcular el ciclo y de restaurar el estilo al terminar de dibujar los hijos. |
-| [studio_managed_animation.hpp](../../include/imguistudio/export/detail/studio_managed_animation.hpp) | Recopila hijos escalados y emite lógica de animación para Python y C#. | Conservar unidades y tamaños evita que el layout y la fase de animación diverjan. |
-| [studio_animation_java.hpp](../../include/imguistudio/export/detail/studio_animation_java.hpp) | Emite los helpers de animación con imgui-java. | La capa emitida debe equilibrar los cambios de estilo al salir del contenedor. |
-| [studio_animation_rust.hpp](../../include/imguistudio/export/detail/studio_animation_rust.hpp) | Emite estructuras `AnimationStyle` y `Animation` para controlar los efectos. | Comprueba el alcance del estilo y las medidas usadas con hijos de altura automática. |
-| [studio_codegen_chart2d.hpp](../../include/imguistudio/export/detail/studio_codegen_chart2d.hpp) | Emite bindings y funciones compartidas más los modos 2D de C/C++. | Las rutas C y C++ usan firmas de binding distintas. Prueba ambas y los modos con datos vacíos. |
-| [studio_codegen_chart3d.hpp](../../include/imguistudio/export/detail/studio_codegen_chart3d.hpp) | Emite la proyección y dibujo 3D para C/C++. | Conserva orientación inicial, controles de órbita y orden de dibujo. |
-| [studio_chart2d_csharp.hpp](../../include/imguistudio/export/detail/studio_chart2d_csharp.hpp) | Emite muestreo y modos 2D para ImGui.NET. | Comprueba el tamaño de la serie y el dibujo por coordenadas del binding. |
-| [studio_chart2d_java.hpp](../../include/imguistudio/export/detail/studio_chart2d_java.hpp) | Emite muestreo y modos 2D para imgui-java. | Comprueba los límites de arrays y los overloads del draw list. |
-| [studio_chart2d_python.hpp](../../include/imguistudio/export/detail/studio_chart2d_python.hpp) | Emite el muestreo y helpers 2D de Python, incluido el gráfico circular. | Comprueba la escala automática y la forma de los argumentos de imgui-bundle. |
-| [studio_chart2d_rust.hpp](../../include/imguistudio/export/detail/studio_chart2d_rust.hpp) | Emite `chart_samples` con su buffer de índices y el renderer `Chart2d`. | El tamaño del buffer fija el límite de muestreo. Preserva slices válidos para series cortas y vacías. |
-| [studio_chart3d_csharp.hpp](../../include/imguistudio/export/detail/studio_chart3d_csharp.hpp) | Emite el estado, proyección y render 3D para C#. | Comprueba que la entrada modifique solo el estado de la vista generada. |
-| [studio_chart3d_java.hpp](../../include/imguistudio/export/detail/studio_chart3d_java.hpp) | Emite proyección, caras y render 3D con imgui-java. | Verifica color, orden de caras y generación del estado de órbita. |
-| [studio_chart3d_python.hpp](../../include/imguistudio/export/detail/studio_chart3d_python.hpp) | Emite las funciones matemáticas y de dibujo 3D de Python. | Comprueba proyección y datos inválidos en el destino, además de la sintaxis. |
-| [studio_chart3d_rust.hpp](../../include/imguistudio/export/detail/studio_chart3d_rust.hpp) | Emite `Chart3dState` y los tipos de puntos, caras y cámara. | El tamaño de la serie está en el tipo. Conserva consistencia entre el estado emitido y el helper. |
+| [studio_codegen_titlebar.hpp](../../include/imguistudio/export/detail/studio_codegen_titlebar.hpp) | Contains emitted title-bar helpers for native targets. | Preserve placement, style stack balance, and per-frame button pulses. |
+| [studio_managed_titlebar.hpp](../../include/imguistudio/export/detail/studio_managed_titlebar.hpp) | Converts the tree to elements such as `Button` and `WindowTitle`. | Centralizes visible-child selection and title data so bindings receive consistent input. |
+| [studio_titlebar_csharp.hpp](../../include/imguistudio/export/detail/studio_titlebar_csharp.hpp) | Implements emitted window controls with ImGui.NET. | Embedded fields and dedicated buttons have different visibility when collapsed. |
+| [studio_titlebar_java.hpp](../../include/imguistudio/export/detail/studio_titlebar_java.hpp) | Implements the emitted header with imgui-java. | Check clicks, labels, and IDs within the window's scope. |
+| [studio_titlebar_python.hpp](../../include/imguistudio/export/detail/studio_titlebar_python.hpp) | Emits icon and header helpers for imgui-bundle. | Preserve per-frame return values and binding call order. |
+| [studio_titlebar_rust.hpp](../../include/imguistudio/export/detail/studio_titlebar_rust.hpp) | Emits `TitleButton`, `TitleAppearance`, `WindowMode`, and `TitleContext`. | Separates configuration, state, and frame context. Compile the host when changing borrows or callbacks. |
+| [studio_codegen_image.hpp](../../include/imguistudio/export/detail/studio_codegen_image.hpp) | Describes assets and emits C/C++ drawing adapters. | Preserve resource independence from the backend as well as size and click state. |
+| [studio_managed_images.hpp](../../include/imguistudio/export/detail/studio_managed_images.hpp) | Contains emitted loaders and drawing for Python and C#. | The backend supplies live textures for drawing and releases them during shutdown. |
+| [studio_images_java_rust.hpp](../../include/imguistudio/export/detail/studio_images_java_rust.hpp) | Composes loading, texture, and drawing helpers for Java and Rust. | Java uses classpath resources and Rust includes assets at build time. Check both packaging paths. |
+| [studio_codegen_animation.hpp](../../include/imguistudio/export/detail/studio_codegen_animation.hpp) | Emits C/C++ bindings and native animation helpers. | Preserve cycle calculation and style restoration after drawing the children. |
+| [studio_managed_animation.hpp](../../include/imguistudio/export/detail/studio_managed_animation.hpp) | Collects scaled children and emits animation logic for Python and C#. | Preserving units and dimensions keeps layout and animation phase consistent. |
+| [studio_animation_java.hpp](../../include/imguistudio/export/detail/studio_animation_java.hpp) | Emits imgui-java animation helpers. | The emitted layer must balance style changes when leaving the container. |
+| [studio_animation_rust.hpp](../../include/imguistudio/export/detail/studio_animation_rust.hpp) | Emits `AnimationStyle` and `Animation` for applying effects. | Check style scope and measurement used with auto-height children. |
+| [studio_codegen_chart2d.hpp](../../include/imguistudio/export/detail/studio_codegen_chart2d.hpp) | Emits bindings and shared functions plus C/C++ 2D modes. | C and C++ use different binding signatures. Test both and the empty-data modes. |
+| [studio_codegen_chart3d.hpp](../../include/imguistudio/export/detail/studio_codegen_chart3d.hpp) | Emits projection and 3D drawing for C/C++. | Preserve initial orientation, orbit controls, and draw order. |
+| [studio_chart2d_csharp.hpp](../../include/imguistudio/export/detail/studio_chart2d_csharp.hpp) | Emits sampling and 2D modes for ImGui.NET. | Check series size and draw coordinates in the binding. |
+| [studio_chart2d_java.hpp](../../include/imguistudio/export/detail/studio_chart2d_java.hpp) | Emits sampling and 2D modes for imgui-java. | Check array bounds and draw-list overloads. |
+| [studio_chart2d_python.hpp](../../include/imguistudio/export/detail/studio_chart2d_python.hpp) | Emits Python sampling and 2D helpers, including the pie path. | Check automatic scale and imgui-bundle argument shapes. |
+| [studio_chart2d_rust.hpp](../../include/imguistudio/export/detail/studio_chart2d_rust.hpp) | Emits buffer-backed `chart_samples` and the `Chart2d` renderer. | The buffer size bounds sampling. Keep slices valid for short and empty series. |
+| [studio_chart3d_csharp.hpp](../../include/imguistudio/export/detail/studio_chart3d_csharp.hpp) | Emits state, projection, and 3D rendering for C#. | Check that input changes only the generated view's state. |
+| [studio_chart3d_java.hpp](../../include/imguistudio/export/detail/studio_chart3d_java.hpp) | Emits projection, faces, and 3D rendering through imgui-java. | Verify color, face order, and emitted orbit state. |
+| [studio_chart3d_python.hpp](../../include/imguistudio/export/detail/studio_chart3d_python.hpp) | Emits Python 3D math and drawing functions. | Check projection and invalid data in the target as well as syntax. |
+| [studio_chart3d_rust.hpp](../../include/imguistudio/export/detail/studio_chart3d_rust.hpp) | Emits `Chart3dState` and point, face, and view types. | The series length is part of the type. Keep emitted state and the helper consistent. |
 
-## Verificación
+## Verification
 
-Para una propiedad nueva, prueba el inspector y compila el destino que consume el helper. Repite el ejemplo [Barra de título](../TITLE_BAR.md), [Estado y progreso](../../examples/estado-y-progreso.json) o [Imágenes y entrada](../../examples/vulkan-imagenes.json), según la ruta. Incluye el archivo generado y el rango del nodo si falla un compilador.
+For a new property, check the inspector and compile the target that consumes the helper. Repeat [Title bars](../TITLE_BAR.md), [Status and progress](../../examples/estado-y-progreso.json), or [Images and input](../../examples/vulkan-imagenes.json) as applicable. Include the emitted file and node range when reporting a compiler failure.
 

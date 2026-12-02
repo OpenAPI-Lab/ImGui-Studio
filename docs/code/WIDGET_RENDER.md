@@ -1,25 +1,25 @@
-# Implementación de widgets y recursos
+# Widget and resource implementation
 
-[English](WIDGET_RENDER.en.md)
+[Español](WIDGET_RENDER.es.md)
 
-El modelo guarda valores y recursos. Los helpers interpretan esos datos y el renderer administra los objetos gráficos de la sesión. Este límite permite reutilizar la misma entrada en varios backends.
+The model stores values and assets. Helpers interpret them and the renderer owns the session's graphics objects. This boundary lets multiple backends consume the same input.
 
-## Contrato de los archivos
+## File contracts
 
-| Archivo | Qué hace | Por qué existe y qué conservar |
+| File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
-| [studio_images.hpp](../../src/widgets/studio_images.hpp) | Define `ImageImport` y la interfaz de `NativeImageCache`. | Distingue el recurso serializado de la textura dependiente del contexto. |
-| [studio_images.cpp](../../src/widgets/studio_images.cpp) | Importa imágenes, decodifica con stb, crea texturas y libera entradas del caché. | El caché evita subir cada imagen por fotograma. La liberación requiere que el contexto aún esté disponible. |
-| [studio_chart2d.hpp](../../src/widgets/studio_chart2d.hpp) | `sampleIndices`, `cartesian`, `pie` y `render` dibujan los modos 2D. | El muestreo acota el dibujo. Comprueba escalas, series vacías y correspondencia entre cursor y datos. |
-| [studio_chart3d.hpp](../../src/widgets/studio_chart3d.hpp) | `Projection` y las funciones de puntos y caras proyectan los modos 3D en el draw list. | La orientación afecta el orden visual de las caras. Conserva rangos y separación entre orientación del diseño y órbita temporal. |
-| [studio_widget_library.hpp](../../include/imguistudio/widgets/studio_widget_library.hpp) | `StudioWidgetLibrary` valida, lee y escribe definiciones. `instantiateLibraryWidget` copia y reasigna IDs. | Las instancias deben ser independientes y conservar recursos propios después de insertar. |
-| [studio_image_data.hpp](../../include/imguistudio/widgets/studio_image_data.hpp) | Valida el recurso base64, sus dimensiones y límites. `ExportAssets` organiza recursos de salida. | El exportador necesita bytes validados y el backend decide cómo crear la textura. Comprueba PNG, JPEG y entradas rechazadas. |
-| [studio_window_appearance.hpp](../../include/imguistudio/widgets/studio_window_appearance.hpp) | Registra propiedades numéricas, colores y presets de ventana, además de elegibilidad para el título. | El modelo y el generador necesitan las mismas reglas para preservar valores y reproducir la apariencia. |
-| [studio_numeric_format.hpp](../../include/imguistudio/widgets/studio_numeric_format.hpp) | `safeNumericFormat` acepta formatos compatibles con el valor numérico esperado. | Protege el contrato variádico de Dear ImGui. Si se rechaza un formato, conserva el original en el diseño y usa un formato válido al dibujar. |
-| [studio_knob.hpp](../../include/imguistudio/widgets/studio_knob.hpp) | `knobSettings` interpreta rango, valor y velocidad de la perilla. | Un ajuste compartido mantiene coherencia entre preview y C++. Prueba rangos degenerados y valores fuera de rango. |
-| [studio_status_widgets.hpp](../../include/imguistudio/widgets/studio_status_widgets.hpp) | Implementa `toggle`, `spinner`, `ring` y `circularProgress` encima de Dear ImGui. | CMake inserta este código en proyectos generados que lo usan. Conserva su dependencia directa de Dear ImGui. |
+| [studio_images.hpp](../../src/widgets/studio_images.hpp) | Defines `ImageImport` and `NativeImageCache`. | Separates serialized asset data from context-owned textures. |
+| [studio_images.cpp](../../src/widgets/studio_images.cpp) | Imports images, decodes with stb, creates textures, and releases cache entries. | The cache avoids per-frame uploads. Release requires a live graphics context. |
+| [studio_chart2d.hpp](../../src/widgets/studio_chart2d.hpp) | `sampleIndices`, `cartesian`, `pie`, and `render` draw the 2D modes. | Sampling bounds drawing work. Check scales, empty series, and pointer-to-data mapping. |
+| [studio_chart3d.hpp](../../src/widgets/studio_chart3d.hpp) | `Projection` and point and face helpers project 3D modes onto the draw list. | Orientation affects visual face order. Preserve ranges and keep design orientation separate from transient orbit. |
+| [studio_widget_library.hpp](../../include/imguistudio/widgets/studio_widget_library.hpp) | `StudioWidgetLibrary` validates, reads, and writes definitions. `instantiateLibraryWidget` copies and remaps IDs. | Instances must remain independent and retain the assets they need after insertion. |
+| [studio_image_data.hpp](../../include/imguistudio/widgets/studio_image_data.hpp) | Validates base64 asset data, dimensions, and bounds. `ExportAssets` organizes output assets. | Exporters require validated bytes and the backend decides how to create textures. Check PNG, JPEG, and rejected inputs. |
+| [studio_window_appearance.hpp](../../include/imguistudio/widgets/studio_window_appearance.hpp) | Registers numeric properties, colors, window presets, and title eligibility. | The model and generator need common rules to preserve values and reproduce appearance. |
+| [studio_numeric_format.hpp](../../include/imguistudio/widgets/studio_numeric_format.hpp) | `safeNumericFormat` accepts formats compatible with the expected numeric value. | Preserves Dear ImGui's variadic contract. When a format is rejected, keep the original in the design and render with a valid fallback. |
+| [studio_knob.hpp](../../include/imguistudio/widgets/studio_knob.hpp) | `knobSettings` interprets a knob's range, value, and speed. | Shared settings keep preview and C++ consistent. Test degenerate ranges and values outside the range. |
+| [studio_status_widgets.hpp](../../include/imguistudio/widgets/studio_status_widgets.hpp) | Implements `toggle`, `spinner`, `ring`, and `circularProgress` on top of Dear ImGui. | CMake embeds this code in generated projects that use it. Keep its direct Dear ImGui dependency contract. |
 
-## Verificación
+## Verification
 
-Abre [Estado y progreso](../../examples/estado-y-progreso.json) y [el proyecto de imágenes](../../examples/vulkan-imagenes.json). Ejecuta `StatusWidgetExportTest`, `NativeImagePreviewTest` y `NativeWidgetPreviewTest`. Comprueba los recursos tanto en el editor como en el host exportado del backend afectado. [Biblioteca](../WIDGET_LIBRARY.md)
+Open [Status and progress](../../examples/estado-y-progreso.json) and [the image project](../../examples/vulkan-imagenes.json). Run `StatusWidgetExportTest`, `NativeImagePreviewTest`, and `NativeWidgetPreviewTest`. Check assets in both the editor and the affected exported backend. [Library](../WIDGET_LIBRARY.md)
 

@@ -92,7 +92,7 @@ inline std::filesystem::path findSiblingCompiler(const std::filesystem::path& ca
 }
 
 inline std::filesystem::path findCargo(const std::string& configured) {
-  if (!configured.empty()) return findExecutable(std::filesystem::u8path(configured));
+  if (!configured.empty()) return findExecutable(pathFromUtf8(configured));
   if (auto path = findExecutable("cargo"); !path.empty()) return path;
 #if defined(_WIN32)
   constexpr auto homeName = "USERPROFILE";
@@ -102,9 +102,9 @@ inline std::filesystem::path findCargo(const std::string& configured) {
   constexpr auto executable = "cargo";
 #endif
   if (const auto* cargoHome = std::getenv("CARGO_HOME"); cargoHome && *cargoHome)
-    if (auto path = findExecutable(std::filesystem::u8path(cargoHome)/"bin"/executable); !path.empty()) return path;
+    if (auto path = findExecutable(pathFromUtf8(cargoHome)/"bin"/executable); !path.empty()) return path;
   if (const auto* home = std::getenv(homeName); home && *home)
-    return findExecutable(std::filesystem::u8path(home)/".cargo"/"bin"/executable);
+    return findExecutable(pathFromUtf8(home)/".cargo"/"bin"/executable);
   return {};
 }
 
@@ -197,7 +197,7 @@ inline constexpr const char* javacName = "javac";
 struct Tools { std::filesystem::path java, javac; };
 inline Tools findTools(const std::string& home) {
   if (!home.empty()) {
-    const auto bin = std::filesystem::u8path(home) / "bin";
+    const auto bin = pathFromUtf8(home) / "bin";
     return {findExecutable(bin / javaName),findExecutable(bin / javacName)};
   }
   const auto javac = findExecutable(javacName);
@@ -263,67 +263,67 @@ class NativeBuild {
         if (javaTools_.java.empty() || javaTools_.javac.empty())
           return fail("Se necesitan java y javac del mismo JDK. Configure la carpeta del JDK 17 o posterior.");
         if (settings.javaBinding.empty()) return fail("Indique la carpeta de JAR de imgui-java, LWJGL y sus nativos.");
-        const auto jars = std::filesystem::absolute(std::filesystem::u8path(settings.javaBinding));
+        const auto jars = std::filesystem::absolute(pathFromUtf8(settings.javaBinding));
         if (!std::filesystem::is_directory(jars)) return fail("Directorio de JAR inexistente");
-        if (root.u8string().find(JavaBuild::classpathSeparator) != std::string::npos ||
-            jars.u8string().find(JavaBuild::classpathSeparator) != std::string::npos)
+        if (pathToUtf8(root).find(JavaBuild::classpathSeparator) != std::string::npos ||
+            pathToUtf8(jars).find(JavaBuild::classpathSeparator) != std::string::npos)
           return fail("La ruta contiene el separador de classpath de Java");
         const std::filesystem::directory_iterator end;
         const bool hasJar = std::any_of(std::filesystem::directory_iterator(jars),end,[](const auto& entry) {
           return entry.is_regular_file() && entry.path().extension() == ".jar";
         });
         if (!hasJar) return fail("La carpeta de dependencias Java no contiene JAR");
-        javaJarClasspath_ = (jars / "*").generic_u8string();
+        javaJarClasspath_ = pathToUtf8(jars / "*", true);
         if (!prepareExport(project,root,generateJavaBundle(project))) return false;
         return launch({javaTools_.javac,source_,{"-version"}},BuildPhase::CheckingJava);
       }
       if (settings.target == BuildTarget::Python) {
-        python_ = findExecutable(std::filesystem::u8path(settings.python));
+        python_ = findExecutable(pathFromUtf8(settings.python));
         if (python_.empty()) return fail("Python no encontrado. Configure la ruta a CPython.");
         pythonBinding_.clear();
         if (!settings.pythonBinding.empty()) {
-          const auto folder = std::filesystem::absolute(std::filesystem::u8path(settings.pythonBinding));
+          const auto folder = std::filesystem::absolute(pathFromUtf8(settings.pythonBinding));
           if (!std::filesystem::is_directory(folder)) return fail("Directorio de imgui-bundle inexistente");
-          pythonBinding_ = folder.u8string();
+          pythonBinding_ = pathToUtf8(folder);
         }
         if (!prepareExport(project,root,generatePythonBundle(project))) return false;
         return launch(pythonCommand(PythonBuild::check,source_ / "main.py"),BuildPhase::Checking);
       }
       if (settings.target == BuildTarget::CSharp) {
-        dotnet_ = findExecutable(std::filesystem::u8path(settings.dotnet));
+        dotnet_ = findExecutable(pathFromUtf8(settings.dotnet));
         if (dotnet_.empty()) return fail("dotnet no encontrado. Configure la ruta a un SDK .NET compatible con net8.0.");
         if (!prepareExport(project,root,generateCSharpBundle(project))) return false;
-        return launch({dotnet_,source_,{"restore","StudioExport.csproj","--packages",(root / "nuget-packages").u8string(),
+        return launch({dotnet_,source_,{"restore","StudioExport.csproj","--packages",pathToUtf8(root / "nuget-packages"),
           "--tl:off","--disable-build-servers"}},BuildPhase::Restoring);
       }
-      cmake_ = findExecutable(std::filesystem::u8path(settings.cmake));
+      cmake_ = findExecutable(pathFromUtf8(settings.cmake));
       if (cmake_.empty()) return fail("CMake no encontrado. Configure su ejecutable o PATH.");
       const bool c = settings.target == BuildTarget::C;
       const bool vulkan = !c && settings.cppRenderer == CppRenderer::Vulkan;
-      const auto cppCompiler = findExecutable(std::filesystem::u8path(settings.compiler));
+      const auto cppCompiler = findExecutable(pathFromUtf8(settings.compiler));
       if (!settings.compiler.empty() && cppCompiler.empty()) return fail("Compilador C++ no encontrado");
-      const auto cCompiler = c ? findExecutable(std::filesystem::u8path(settings.cCompiler)) : std::filesystem::path{};
+      const auto cCompiler = c ? findExecutable(pathFromUtf8(settings.cCompiler)) : std::filesystem::path{};
       if (c && !settings.cCompiler.empty() && cCompiler.empty()) return fail("Compilador C no encontrado");
       const std::pair<const char*,std::string> dependencies[] = {
         {"GLFW",settings.glfwSource},{"IMGUI",c ? settings.cImguiSource : settings.imguiSource},
         {"CIMGUI",c ? settings.cimguiSource : ""}
       };
       for (const auto& dependency : dependencies)
-        if (!dependency.second.empty() && !std::filesystem::is_directory(std::filesystem::u8path(dependency.second)))
+        if (!dependency.second.empty() && !std::filesystem::is_directory(pathFromUtf8(dependency.second)))
           return fail(std::string("Directorio de dependencia inexistente: ")+dependency.first);
-      if (vulkan && !settings.vulkanRoot.empty() && !std::filesystem::is_directory(std::filesystem::u8path(settings.vulkanRoot)))
+      if (vulkan && !settings.vulkanRoot.empty() && !std::filesystem::is_directory(pathFromUtf8(settings.vulkanRoot)))
         return fail("No se encuentra el directorio del SDK de Vulkan.");
       if (!prepareExport(project,root,c ? generateCBundle(project) : generateCppBundle(project,settings.cppRenderer))) return false;
-      ProcessCommand command{cmake_,source_,{"-S",source_.u8string(),"-B",build_.u8string(),"-DCMAKE_BUILD_TYPE=" + settings.configuration}};
+      ProcessCommand command{cmake_,source_,{"-S",pathToUtf8(source_),"-B",pathToUtf8(build_),"-DCMAKE_BUILD_TYPE=" + settings.configuration}};
       if (vulkan && !settings.vulkanRoot.empty())
-        command.arguments.push_back("-DVulkan_ROOT=" + std::filesystem::absolute(std::filesystem::u8path(settings.vulkanRoot)).u8string());
+        command.arguments.push_back("-DVulkan_ROOT=" + pathToUtf8(std::filesystem::absolute(pathFromUtf8(settings.vulkanRoot))));
       if (!settings.generator.empty()) { command.arguments.push_back("-G"); command.arguments.push_back(settings.generator); }
-      if (!cppCompiler.empty()) command.arguments.push_back("-DCMAKE_CXX_COMPILER=" + cppCompiler.u8string());
-      if (!cCompiler.empty()) command.arguments.push_back("-DCMAKE_C_COMPILER=" + cCompiler.u8string());
+      if (!cppCompiler.empty()) command.arguments.push_back("-DCMAKE_CXX_COMPILER=" + pathToUtf8(cppCompiler));
+      if (!cCompiler.empty()) command.arguments.push_back("-DCMAKE_C_COMPILER=" + pathToUtf8(cCompiler));
       for (const auto& dependency : dependencies)
         if (!dependency.second.empty())
           command.arguments.push_back(std::string("-DFETCHCONTENT_SOURCE_DIR_") + dependency.first + "=" +
-            std::filesystem::absolute(std::filesystem::u8path(dependency.second)).u8string());
+            pathToUtf8(std::filesystem::absolute(pathFromUtf8(dependency.second))));
       return launch(command,BuildPhase::Configuring);
     } catch (const std::exception& error) { return fail(error.what()); }
   }
@@ -334,15 +334,15 @@ class NativeBuild {
     if (!std::filesystem::is_regular_file(executable_,fileError)) return fail("El artefacto compilado ya no existe o no es accesible");
     error_.clear(); exit_.reset();
     ProcessCommand command{executable_,source_,{}};
-    if (settings_.target == BuildTarget::CSharp) command = {dotnet_,source_,{executable_.u8string()}};
+    if (settings_.target == BuildTarget::CSharp) command = {dotnet_,source_,{pathToUtf8(executable_)}};
     if (settings_.target == BuildTarget::Java) {
       command = {javaTools_.java,source_,{}};
 #if defined(__APPLE__)
       command.arguments.push_back("-XstartOnFirstThread");
 #endif
       command.arguments.insert(command.arguments.end(),{"--enable-native-access=ALL-UNNAMED",
-        "-Djava.io.tmpdir="+(source_ / "tmp").u8string(),
-        "-cp",build_.u8string()+JavaBuild::classpathSeparator+source_.u8string()+
+        "-Djava.io.tmpdir="+pathToUtf8(source_ / "tmp"),
+        "-cp",pathToUtf8(build_)+JavaBuild::classpathSeparator+pathToUtf8(source_)+
           JavaBuild::classpathSeparator+javaJarClasspath_,"Main"});
     }
     if (settings_.target == BuildTarget::Python) {
@@ -395,25 +395,25 @@ class NativeBuild {
       if (directoryError) { fail("No se pudo crear la carpeta temporal de Java: "+directoryError.message()); return; }
       launch({javaTools_.javac,source_,{"-J-Duser.language=en","-J-Duser.country=US","-J-Dfile.encoding=UTF-8",
         "--release","17","-encoding","UTF-8","-proc:none","-cp",javaJarClasspath_,
-        "-d",build_.u8string(),"Main.java","StudioUI.java"}},BuildPhase::Building);
+        "-d",pathToUtf8(build_),"Main.java","StudioUI.java"}},BuildPhase::Building);
     } else if (phase_ == BuildPhase::CheckingRust) {
-      ProcessCommand command{cargo_,source_,{"build","--bin","studio-export","--target-dir",build_.u8string(),
+      ProcessCommand command{cargo_,source_,{"build","--bin","studio-export","--target-dir",pathToUtf8(build_),
         "--message-format=json","--color=never","--jobs","2"}};
       if (findExecutable("rustc").empty()) {
         const auto compiler = RustBuild::findSiblingCompiler(cargo_);
         if (!compiler.empty()) {
           command.arguments.push_back("--config");
-          command.arguments.push_back("build.rustc=" + Json(compiler.u8string()).dump());
+          command.arguments.push_back("build.rustc=" + Json(pathToUtf8(compiler)).dump());
         }
       }
       if (settings_.configuration == "Release") command.arguments.push_back("--release");
       if (settings_.rustOffline) command.arguments.push_back("--offline");
       launch(command,BuildPhase::Building);
     } else if (phase_ == BuildPhase::Configuring) {
-      launch({cmake_,source_,{"--build",build_.u8string(),"--config",settings_.configuration,"--parallel","2","--target",cmakeTarget()}},BuildPhase::Building);
+      launch({cmake_,source_,{"--build",pathToUtf8(build_),"--config",settings_.configuration,"--parallel","2","--target",cmakeTarget()}},BuildPhase::Building);
     } else if (phase_ == BuildPhase::Restoring) {
       launch({dotnet_,source_,{"build","StudioExport.csproj","--no-restore","--configuration",settings_.configuration,
-        "--output",build_.u8string(),"--tl:off","--disable-build-servers","-p:UseAppHost=false"}},BuildPhase::Building);
+        "--output",pathToUtf8(build_),"--tl:off","--disable-build-servers","-p:UseAppHost=false"}},BuildPhase::Building);
     } else if (phase_ == BuildPhase::Building) {
       if (settings_.target == BuildTarget::Rust) {
         std::error_code fileError;
@@ -484,13 +484,13 @@ class NativeBuild {
     }
     try {
       const auto kind = event->value("reason", std::string{});
-      const auto manifest = std::filesystem::u8path(event->value("manifest_path", std::string{}));
+      const auto manifest = pathFromUtf8(event->value("manifest_path", std::string{}));
       std::error_code pathError;
       const bool local = diagnosticPathKey(manifest) == diagnosticPathKey(source_ / "Cargo.toml") ||
         (!manifest.empty() && std::filesystem::equivalent(manifest, source_ / "Cargo.toml", pathError));
       if (kind == "compiler-artifact" && local && event->at("executable").is_string() &&
           event->at("target").value("name", std::string{}) == "studio-export") {
-        const auto path = std::filesystem::u8path(event->at("executable").get<std::string>()).lexically_normal();
+        const auto path = pathFromUtf8(event->at("executable").get<std::string>()).lexically_normal();
         if (!path.is_absolute()) return;
         const auto actual = std::filesystem::canonical(path);
         const auto prefix = diagnosticPathKey(std::filesystem::canonical(build_)) + '/';
@@ -508,7 +508,7 @@ class NativeBuild {
         if (message.at("code").is_object()) d.code = message.at("code").value("code", std::string{});
         for (const auto& span : message.at("spans")) {
           if (!local || !span.value("is_primary",false)) continue;
-          d.file = std::filesystem::u8path(span.value("file_name", std::string{}));
+          d.file = pathFromUtf8(span.value("file_name", std::string{}));
           if (d.file.is_relative()) d.file = source_ / d.file;
           d.file = d.file.lexically_normal();
           d.line = span.value("line_start",size_t{0});
@@ -521,7 +521,7 @@ class NativeBuild {
     } catch (const std::exception&) { append("[Mensaje JSON de Cargo invalido]\n"); }
   }
   ProcessCommand pythonCommand(const char* launcher,const std::filesystem::path& script) const {
-    return {python_,source_,{"-E","-B","-u","-X","utf8","-c",launcher,pythonBinding_,script.u8string()}};
+    return {python_,source_,{"-E","-B","-u","-X","utf8","-c",launcher,pythonBinding_,pathToUtf8(script)}};
   }
   const char* cmakeTarget() const { return settings_.target == BuildTarget::C ? "studio_export_c" : "studio_export"; }
   bool prepareExport(const StudioProject& project,const std::filesystem::path& root,CppBundle bundle) {
@@ -545,7 +545,7 @@ class NativeBuild {
       if (range != nodeRanges_.end()) { d.file = source_ / uiHeader(); d.line = range->second.first; }
       diagnostics_.push_back(std::move(d));
     }
-    append(std::string("Proyecto exportado (") + buildTargetLabel(settings_.target) + "): " + source_.u8string() + "\n");
+    append(std::string("Proyecto exportado (") + buildTargetLabel(settings_.target) + "): " + pathToUtf8(source_) + "\n");
     append("Avisos de generacion: " + std::to_string(generated.diagnostics.size()) + ". Revisar codegen_report.txt.\n");
     return true;
   }
@@ -560,7 +560,7 @@ class NativeBuild {
     phase_ = BuildPhase::Failed; append("ERROR: " + message + "\n"); return false;
   }
   bool launch(const ProcessCommand& command, BuildPhase phase) {
-    append("\n> " + command.executable.u8string());
+    append("\n> " + pathToUtf8(command.executable));
     for (const auto& arg : command.arguments) append(" " + CppCodegen::quote(arg));
     append("\n");
     if (!process_.start(command)) return fail(process_.error());

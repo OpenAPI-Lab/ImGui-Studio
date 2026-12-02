@@ -1,15 +1,15 @@
-# Seguridad y reportes
+# Security and reporting
 
-[English](SECURITY.en.md)
+[Español](SECURITY.es.md)
 
 
-Si un fallo puede exponer datos o ejecutar acciones inesperadas, usa el canal privado de GitHub si está habilitado. Si no encuentras uno, pide al mantenedor un canal privado antes de compartir detalles. Incluye versión, plataforma, impacto, pasos mínimos y registros redactados. Los errores generales se reportan mediante [el flujo de contribuciones](CONTRIBUTING.md).
+For issues that can expose data or execute unintended actions, use GitHub private reporting if enabled. If you cannot find a private channel, ask the maintainer for one before sharing details. Include the version, platform, impact, minimal reproduction, and redacted logs. Use the [contribution workflow](CONTRIBUTING.md) for ordinary issues.
 
-## Datos y ejecución
+## Data and execution
 
-- Los JSON de proyecto y de widget pueden incluir imágenes embebidas. Revisa su contenido antes de adjuntarlos. Mantén credenciales, historial y datos privados fuera de informes públicos.
-- Run / Build ejecuta herramientas y, al pulsar Run, la aplicación que generan. Los SDK y rutas seleccionados pasan a la cadena de compilación con los permisos de la cuenta que ejecuta el editor.
-- Al enviar una consulta, el asistente transmite la consulta, contexto reciente y un resumen del diseño al proveedor elegido. Sus propuestas pasan por revisión y se aplican mediante una acción explícita. Las claves se manejan por separado de los proyectos.
-- El catálogo comprueba los archivos fijados de imgui-knobs. La vista previa usa el adaptador integrado en la compilación.
+- Project and widget JSON can contain embedded images. Inspect them before attaching them. Keep credentials, history, and private data out of public reports.
+- Run / Build executes tools and, when you select Run, the application they produce. Selected SDKs and paths enter the build chain with the permissions of the account running the editor.
+- Sending a prompt sends it, recent context, and a design summary to the selected provider. Proposals are reviewed and applied through an explicit action. Keys are handled separately from projects.
+- The catalog verifies pinned imgui-knobs files. Preview uses the adapter built into the editor.
 
-Consulta los [contratos del proyecto](docs/PROJECT_FORMAT.md) y la [referencia técnica](docs/REFERENCE.md) para conocer la persistencia y el alcance de las operaciones.
+See the [project contracts](docs/PROJECT_FORMAT.md) and [technical reference](docs/REFERENCE.md) for persistence and operation boundaries.

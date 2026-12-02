@@ -1,27 +1,27 @@
-# Actualizaciones del editor
+# Editor updates
 
-[English](UPDATES.en.md)
+[Español](UPDATES.es.md)
 
-| Archivo | Qué hace | Qué debe preservar un cambio |
+| File | What it does | Behavior to preserve |
 | --- | --- | --- |
-| [studio_updates.hpp](../../src/services/studio_updates.hpp) | Define las preferencias, los metadatos y los estados del panel. | Mantener un trabajo de red a la vez y permitir cancelarlo. |
-| [studio_updates.cpp](../../src/services/studio_updates.cpp) | Selecciona la versión, verifica los bytes y guarda la descarga. | Exigir una versión posterior y un EXE con nombre, arquitectura, tamaño y SHA-256 correctos. |
-| [studio_update_panel.cpp](../../src/editor/studio_update_panel.cpp) | Muestra los ajustes, el resultado, las notas y las acciones. | La descarga requiere un clic. El usuario abre el instalador desde el Explorador. |
-| [studio_upgrade.nsh](../../packaging/studio_upgrade.nsh) | Detecta el EXE ya instalado, compara su versión y conserva su carpeta. | Mantener el flujo de CPack para instalaciones nuevas y detener degradaciones o archivos en uso. |
-| [verify_updates.cpp](../../tests/verify_updates.cpp) | Prueba canales, orden numérico, etiquetas y selección del instalador. | Incluir casos de rechazo al cambiar el formato de versiones o archivos. |
+| [studio_updates.hpp](../../src/services/studio_updates.hpp) | Defines preferences, release metadata, and panel states. | Allow one network job at a time and keep it cancellable. |
+| [studio_updates.cpp](../../src/services/studio_updates.cpp) | Chooses a release, verifies installer bytes, and saves the download. | Require a newer release and a matching EXE name, architecture, size, and SHA-256. |
+| [studio_update_panel.cpp](../../src/editor/studio_update_panel.cpp) | Displays settings, results, notes, and actions. | Require a click to download. The user opens the installer from Explorer. |
+| [studio_upgrade.nsh](../../packaging/studio_upgrade.nsh) | Detects an installed EXE, compares versions, and preserves the directory. | Keep the CPack flow for fresh installs and stop when downgrading or when the EXE is in use. |
+| [verify_updates.cpp](../../tests/verify_updates.cpp) | Tests channels, numeric ordering, tags, and installer selection. | Add rejection cases when changing the release or asset format. |
 
-## Consulta
+## Checks
 
-`StudioApp` carga `updates.json` desde su carpeta de estado. La búsqueda al iniciar y la inclusión de preliminares están desactivadas inicialmente. Si una consulta de inicio encuentra una versión, Studio abre el panel. `StudioUpdates::poll` recibe el resultado en el hilo gráfico y el cierre pide cancelar el trabajo pendiente.
+`StudioApp` loads `updates.json` from its state directory. Startup checks and pre-releases default to off. When a startup check finds a release, Studio opens the panel. `StudioUpdates::poll` reads the result on the UI thread and shutdown requests cancellation of the active job.
 
-El servicio lee hasta 30 publicaciones públicas y compara los tres números de las etiquetas `vX.Y.Z`. Ignora borradores, etiquetas antiguas sin números y versiones iguales o anteriores. Muestra las notas como texto. `STUDIO_UPDATE_NETWORK=OFF` desactiva las consultas. [API de GitHub Releases](https://docs.github.com/en/rest/releases/releases#list-releases)
+The service reads up to 30 public releases and compares the three numbers in `vX.Y.Z` tags. It skips drafts, legacy unnumbered tags, and equal or older releases. It displays notes as plain text. `STUDIO_UPDATE_NETWORK=OFF` disables checks. [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#list-releases)
 
-## Descarga e instalación
+## Download and installation
 
-En Windows, la descarga requiere que coincidan la versión y arquitectura del EXE y que GitHub publique su SHA-256. El transporte usa HTTPS y limita redirecciones y tamaño. Tras la verificación, el archivo se guarda en una carpeta única bajo `updates/` con la marca de zona de Internet. Linux y macOS enlazan a la publicación para elegir el paquete a mano.
+On Windows, the asset version and architecture must match and GitHub must provide its SHA-256. The transport uses HTTPS, limits redirects and size, and verifies the bytes before saving to a unique folder under `updates/` with the Internet zone marker. Linux and macOS link to the release so users can choose a package.
 
-El instalador consulta la entrada de registro que usan los instaladores publicados de Windows y lee la versión del EXE instalado. Ofrece actualizar una versión anterior o reinstalar la misma versión en la carpeta registrada. El instalador mantiene las preferencias y los proyectos en sus ubicaciones de usuario. CPack genera la lista de archivos y el desinstalador.
+The installer reads the public Windows installers' registry entry and the installed EXE version. It offers to update an older version or reinstall the same version in the recorded directory. Preferences and projects stay in their user locations. CPack generates the payload and uninstaller.
 
-## Cómo contribuir
+## Contributing
 
-Ejecuta `StudioUpdatesTest` si modificas la selección de versiones. Para validar el instalador, parte de la versión anterior en un entorno aislado y comprueba una carpeta personalizada, una preferencia de usuario y el arranque posterior. La instalación automática queda pendiente de firma Authenticode, verificación de la identidad del firmante y validación del ciclo en Windows. [Guía de compilación](../BUILD_AND_TEST.md)
+Run `StudioUpdatesTest` when changing release selection. To verify the installer, start from the previous installer in an isolated environment and test a custom path, a user preference, and editor startup after the upgrade. Automatic installation is pending Authenticode signing, verification of the expected publisher, and a Windows upgrade test. [Build guide](../BUILD_AND_TEST.md)

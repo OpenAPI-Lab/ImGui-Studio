@@ -25,7 +25,6 @@ inline constexpr std::array<EditorPalette, 6> editorPalettes{{
 
 struct EditorAppearance {
   size_t palette = 0;
-  int rounding = 10;
 };
 
 inline EditorAppearance loadEditorAppearance(const std::filesystem::path& state) {
@@ -38,15 +37,11 @@ inline EditorAppearance loadEditorAppearance(const std::filesystem::path& state)
     for (size_t i = 0; i < editorPalettes.size(); ++i)
       if (*name == editorPalettes[i].id) appearance.palette = i;
   }
-  if (const auto radius = parsed.find("rounding"); radius != parsed.end() && radius->is_number_integer()) {
-    const auto number = radius->get<double>();
-    if (number >= 0 && number <= 18) appearance.rounding = static_cast<int>(number);
-  }
   return appearance;
 }
 
 inline ProjectSaveResult saveEditorAppearance(const std::filesystem::path& state, const EditorAppearance& appearance) {
-  const Json contents{{"palette", editorPalettes[appearance.palette].id}, {"rounding", appearance.rounding}};
+  const Json contents{{"palette", editorPalettes[appearance.palette].id}};
   return writeTextFileAtomically(contents.dump(2) + "\n", state / "appearance.json", 4096);
 }
 
@@ -61,7 +56,7 @@ inline void applyEditorAppearance(const EditorAppearance& appearance) {
   if (palette.light) ImGui::StyleColorsLight(&style);
   else ImGui::StyleColorsDark(&style);
 
-  const float radius = static_cast<float>(appearance.rounding);
+  constexpr float radius = 10.0f;
   style.WindowRounding = radius;
   style.PopupRounding = radius;
   style.ChildRounding = radius * 0.8f;

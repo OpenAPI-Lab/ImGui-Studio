@@ -8,7 +8,7 @@ int main() {
   const std::map<std::string,std::pair<size_t,size_t>> ranges = {{"root",{10,100}},{"child",{20,35}},{"other",{40,50}}};
   DiagnosticStream stream; std::vector<BuildDiagnostic> out;
   stream.reset(source / "build",source,ranges,"Compilando");
-  const auto ui = (source / "ui.hpp").generic_u8string();
+  const auto ui = pathToUtf8(source / "ui.hpp", true);
   const std::string input = "\x1b[31m"+ui+":25:7: error: invalid expression\x1b[0m\r\n"
     "../ui.hpp:42: warning: deprecated control\n"
     "external.hpp:25:2: note: declared here\n"

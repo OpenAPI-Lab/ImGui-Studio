@@ -121,7 +121,7 @@ inline constexpr char titleBarBuildScript[] = R"RS(fn main() {
         }
     }
     build.cpp(true)
-        .std("c++14")
+        .std("c++20")
         .include(headers)
         .file("studio_title_bar.cpp")
         .compile("studio_title_bar");

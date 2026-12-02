@@ -1,11 +1,11 @@
-# Validación reproducible
+# Reproducible validation
 
-[English](VALIDATION.en.md)
+[Español](VALIDATION.es.md)
 
 
-Incluye en el informe el commit probado, sistema, arquitectura, compilador, backend gráfico o destino, comandos y resultado. Usa una copia de un [proyecto de ejemplo](WORKFLOW.md#qué-ejemplo-abrir) y una carpeta de salida aparte para facilitar la reproducción.
+Record the tested commit, OS, architecture, compiler, graphics backend or export target, commands, and result. Use a copy of an [example project](WORKFLOW.md#example-projects) and a separate output directory so others can reproduce it.
 
-## Cambios de modelo y exportación
+## Model and exporter changes
 
 ```sh
 cmake -S . -B build/check-core -G Ninja -DBUILD_STUDIO_GUI=OFF -DCMAKE_BUILD_TYPE=Debug
@@ -13,9 +13,9 @@ cmake --build build/check-core --target verify_core verify_persistence verify_se
 ctest --test-dir build/check-core -R 'CoreAndCodegenTest|ProjectPersistenceTest|SessionRecoveryTest|DocumentEditingTest|CppExportGenerationTest' --output-on-failure
 ```
 
-Esta selección incluye generación C++, Android y Apple. Para un cambio de formato, abre un proyecto guardado previamente, guarda una copia y comprueba los campos afectados. Los tests usan fixtures preexistentes y carpetas de salida del build.
+This selection includes C++, Android, and Apple generation. For format changes, open an earlier project, save a copy, and verify affected fields. The tests use existing fixtures and build-local output directories.
 
-## Cambios de servicios y herramientas
+## Service and tool changes
 
 ```sh
 cmake -S . -B build/check-editor -G Ninja -DCMAKE_BUILD_TYPE=Debug
@@ -23,20 +23,20 @@ cmake --build build/check-editor --target verify_assistant verify_extensions ver
 ctest --test-dir build/check-editor -R 'AssistantApiTest|AssistantLoopbackTest|NativeExtensionCatalogTest|BuildProfilesPersistenceTest|BuildDiagnosticsTest' --output-on-failure
 ```
 
-Usa `ctest --test-dir build/check-editor -N` para ver si se habilitó Loopback. Requiere libcurl y Python. La prueba simula al proveedor en la máquina local.
+Use `ctest --test-dir build/check-editor -N` to see whether Loopback was registered. It requires libcurl and Python and simulates the provider on the local machine.
 
-## Cambios gráficos
+## Graphics changes
 
-Compila `imgui_studio` y ejecuta `--smoke-test`. Para un cambio visual, abre además el proyecto de ejemplo y reproduce el gesto o el estado modificado. En Ubuntu con WSLg se han usado estos comandos para probar ambos caminos:
+Build `imgui_studio` and run `--smoke-test`. For visible changes, also open the sample project and repeat the affected gesture or state transition. On Ubuntu under WSLg, these commands exercise both paths:
 
 ```sh
 env -u DISPLAY XDG_SESSION_TYPE=wayland ./build/check-editor/bin/imgui_studio --smoke-test
 env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 ./build/check-editor/bin/imgui_studio --smoke-test
 ```
 
-La segunda ejecución usa XWayland en WSLg. Para diagnósticos Android indica si el APK solo se compiló o también arrancó. Si se ejecutó, registra API, arquitectura y dispositivo o emulador. Reporta arranque, entrada, imágenes, giro y reanudación cuando correspondan. Marca por separado la generación y la ejecución en macOS e iOS.
+The second run uses XWayland on WSLg. For Android, specify whether the APK was built and whether it ran. Record the API, architecture, and device or emulator when applicable. Check startup, input, images, rotation, and resume for affected changes. Track source generation and execution separately for macOS and iOS.
 
-En Windows con Visual Studio 2026 y un CMake que reconozca ese generador, esta es la comprobación gráfica local:
+On Windows with Visual Studio 2026 and a CMake version that recognizes its generator, run this local graphics check:
 
 ```powershell
 cmake -S . -B build/check-msvc -G "Visual Studio 18 2026" -A x64 -DBUILD_CORE_TEST=OFF -DSTUDIO_ASSISTANT_NETWORK=OFF -DSTUDIO_CATALOG_NETWORK=OFF
@@ -45,29 +45,28 @@ $editor = Start-Process .\build\check-msvc\bin\Release\imgui_studio.exe -Argumen
 $editor.ExitCode
 ```
 
-El código de salida habitual de una prueba aprobada es `0`. El ejecutable con MSVC queda en el subdirectorio de la configuración seleccionada. Las conexiones opcionales se desactivan para esta comprobación gráfica.
+A successful check returns exit code `0`. The MSVC executable is under the selected configuration's subdirectory. Optional networking is disabled for this graphics check.
 
-Consulta la [matriz de alcance](CAPABILITIES.md) para distinguir lo que se verificó localmente y lo que queda pendiente.
+See the [support matrix](CAPABILITIES.md) for local evidence and pending checks.
 
-### Selector de proyectos y apariencia
+### Project picker and appearance
 
-Ejecuta `SessionRecoveryUiTest` en una compilación con GUI y pruebas habilitadas. Cubre selección en el navegador integrado, subcarpetas, nombres con acentos, carga inválida, cancelación desde un aviso de cambios y persistencia de paleta. Para probar el diálogo nativo, abre una instancia normal de Windows y repite **Abrir proyecto**, **Guardar como**, el aviso de reemplazo y **Cancelar**. Anota qué selector apareció.
+Run `SessionRecoveryUiTest` in a build with GUI and tests enabled. It covers built-in picker selection, subfolders, filenames with accents, invalid loads, cancellation from an unsaved-changes prompt, and palette persistence. To exercise the native dialog, launch a regular Windows instance and repeat **Open project**, **Save As**, the overwrite prompt, and **Cancel**. Record which picker appeared.
 
-Para cambios visuales, elige una paleta oscura y **Porcelain** en [Apariencia de Studio](WORKFLOW.md#personalizar-la-apariencia-de-studio). Cambia el radio y reabre el editor para comprobar el ajuste. Usa el mismo proyecto antes y después para comprobar que sus colores y radios se conservan en la vista previa.
+For appearance changes, choose a dark palette and **Porcelain** in [Studio appearance](WORKFLOW.md#customize-studio-appearance). Change the radius and reopen the editor to check persistence. Use the same project before and after to check that its own colors and radii stay the same in Preview.
 
-## Ejecutar una exportación C++ completa
+## Run a complete C++ export
 
-En un build con GUI y pruebas activadas, ejecuta:
+In a build with the GUI and tests enabled, run:
 
 ```sh
 cmake --build build/check-editor --target verify_build generated_window_chrome generated_full_window_chrome
 ctest --test-dir build/check-editor -R '^(NativeProjectBuildTest|GeneratedCpp_window_chrome|GeneratedCppWindowChromeSmoke)$' --output-on-failure
 ```
 
-La primera prueba usa el controlador de Run / Build con CMake y Ninja. Comprueba
-compilación, arranque, cancelación, cambios del diseño y fallos del toolchain.
-Las otras ejecutan el título generado y su host. Para conectar una acción
-propia al título, usa [el ejemplo del botón Ayuda](../examples/title-bar-action/README.md).
+The first test exercises the Run / Build controller with CMake and Ninja. It
+checks compilation, startup, cancellation, design changes, and toolchain
+failures. The other tests run the generated title bar and its host. To connect
+an application action to a title bar button, see the [Help example](../examples/title-bar-action/README.md).
 
-Para un cambio de renderizador Vulkan, ejecuta las dos comprobaciones de la
-[guía de Vulkan](VULKAN.md#pruebas-del-repositorio).
+For Vulkan renderer changes, run both checks in the [Vulkan guide](VULKAN.md#repository-tests).

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "imguistudio/project/studio_utf8_path.hpp"
+
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -38,7 +40,7 @@ struct ProjectFileBrowser {
       const auto& item = *entry;
       if (item.is_directory(typeError)) listed.push_back({item.path(), true});
       else if (item.is_regular_file(typeError)) {
-        auto extension = item.path().extension().u8string();
+        auto extension = pathToUtf8(item.path().extension());
         for (auto& c : extension) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
         if (extension == ".json") listed.push_back({item.path(), false});
       }
@@ -57,7 +59,7 @@ struct ProjectFileBrowser {
     if (folder.empty() || filename.empty() || filename == "." || filename == ".." ||
         filename.find_first_of("/\\") != std::string::npos ||
         filename.find('\0') != std::string::npos) return std::nullopt;
-    auto name = std::filesystem::u8path(filename);
+    auto name = pathFromUtf8(filename);
     if (name.has_root_path()) return std::nullopt;
     if (name.extension().empty()) name += ".json";
     return folder / name;

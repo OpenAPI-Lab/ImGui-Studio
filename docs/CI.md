@@ -1,41 +1,41 @@
-# Comprobaciones de GitHub
+# GitHub checks
 
-[English](CI.en.md)
+[Español](CI.es.md)
 
-[Repository checks](../.github/workflows/checks.yml) se ejecuta en los pull requests y al subir cambios a `main`, cuando GitHub Actions está habilitado para el repositorio. Usa Ubuntu 24.04 con Ninja y Windows con Visual Studio 2022.
+[Repository checks](../.github/workflows/checks.yml) runs on pull requests and pushes to `main` when GitHub Actions is enabled for the repository. It uses Ubuntu 24.04 with Ninja and Windows with Visual Studio 2022.
 
-| Comprobación | Qué verifica |
+| Check | What it verifies |
 | --- | --- |
-| Documentación | Existencia de los enlaces internos y sus títulos. Comprueba que cada archivo de `src/` e `include/` aparezca en los dos mapas. |
-| Núcleo | Compilación sin GUI, persistencia, edición del árbol y recuperación de sesiones. |
-| Exportación | Generación de proyectos C++, Android y Apple a partir de los diseños de prueba. |
+| Documentation | Internal link targets and headings. It checks that every file in `src/` and `include/` appears in both source maps. |
+| Core | Headless compilation, persistence, tree editing, and session recovery. |
+| Export | Generation of C++, Android, and Apple projects from test designs. |
 
-El flujo trabaja con permisos de lectura. Los proyectos generados requieren sus propias pruebas de ejecución. Para cambios de interfaz, paquetes o renderizado, adjunta la evidencia que corresponda según la [guía de validación](VALIDATION.md).
+The workflow uses read-only permissions. Generated projects have their own runtime checks. For UI, packaging, or rendering changes, attach relevant evidence using the [validation guide](VALIDATION.md).
 
-## Compilación gráfica bajo demanda
+## On-demand desktop build
 
-En **Actions → Desktop build → Run workflow**, elige una plataforma para comprobar el editor gráfico. [El flujo manual](../.github/workflows/desktop.yml) usa Release y las dependencias gráficas de cada sistema.
+In **Actions → Desktop build → Run workflow**, choose one platform to check the GUI editor. [The manual workflow](../.github/workflows/desktop.yml) uses Release and each platform's graphics dependencies.
 
-| Plataforma | Prueba configurada |
+| Platform | Configured check |
 | --- | --- |
-| Ubuntu | Compilación y arranque con Xvfb, X11 y OpenGL de software. |
-| Windows | Compilación con MSVC y comprobación del archivo `imgui_studio.exe`. |
-| macOS | Compilación y comprobación del ejecutable y del `Info.plist` dentro del `.app`. |
+| Ubuntu | Build and startup under Xvfb with X11 and software OpenGL. |
+| Windows | MSVC build and check for `imgui_studio.exe`. |
+| macOS | Build and check the executable and `Info.plist` inside the `.app`. |
 
-Para verificar Wayland, inicia el editor dentro de una sesión Wayland como se indica en [Validación reproducible](VALIDATION.md#cambios-gráficos). En macOS queda por comprobar la apertura de la ventana en una sesión gráfica.
+To check Wayland, start the editor in a Wayland session as described in [Reproducible validation](VALIDATION.md#graphics-changes). macOS window startup still needs verification in a graphical session.
 
-## Imágenes de disco para macOS
+## macOS disk images
 
-Con el flujo en la rama principal, ejecuta **Actions → macOS packages → Run workflow**. Descarga los artefactos `ImGuiStudio-macOS-arm64` y `ImGuiStudio-macOS-x86_64` del resultado. Cada uno contiene el DMG para macOS 15 o posterior y su suma SHA-256. El flujo monta la imagen y comprueba la arquitectura, las bibliotecas, la licencia y la documentación del editor. La firma Developer ID, la notarización y el arranque gráfico se verifican aparte. Para publicar, adjunta cada DMG y su suma a la versión correspondiente en GitHub Releases. [Flujo de empaquetado](../.github/workflows/macos-package.yml)
+Once the workflow is on the default branch, run **Actions → macOS packages → Run workflow**. Download `ImGuiStudio-macOS-arm64` and `ImGuiStudio-macOS-x86_64` from the completed run. Each artifact holds a DMG for macOS 15 or later and its SHA-256 checksum. The workflow mounts the image and checks the editor architecture, libraries, license, and documentation. Developer ID signing, notarization, and graphical startup are verified separately. To publish, attach each DMG and its checksum to the matching GitHub Release. [Packaging workflow](../.github/workflows/macos-package.yml)
 
-## Repetir la comprobación de documentación
+## Repeat the documentation check
 
-Desde la raíz, ejecuta `python tools/check_docs.py` o `python3 tools/check_docs.py`. El script señala enlaces relativos con rutas o títulos incorrectos. Comprueba que cada documento de raíz, `docs/` y `examples/` tenga su versión en el otro idioma y un enlace para cambiar de idioma. También comprueba los enlaces de los README de los complementos y dependencias y las plantillas de GitHub. Al añadir o mover archivos de código propio, actualiza ambos mapas y los capítulos de [referencia del código](code/README.md).
+From the root, run `python tools/check_docs.py` or `python3 tools/check_docs.py`. The script identifies invalid relative link paths and headings. It checks that each Markdown document under the root, `docs/`, and `examples/` has an alternate-language file and a language switch. It also checks links in pack and dependency README files and GitHub templates. When adding or moving first-party code, update both source maps and the [code reference](code/README.md) chapters.
 
-Consulta [los pasos de compilación y prueba](VALIDATION.md#cambios-de-modelo-y-exportación) para reproducir el núcleo en tu máquina.
+See the [build and test steps](VALIDATION.md#model-and-exporter-changes) to reproduce the core check on your machine.
 
-La configuración remota se verifica en la pestaña **Actions** cuando se ejecuta en GitHub. Un resultado local solo cubre las herramientas y el entorno anotados en ese resultado.
+Verify the hosted configuration in the **Actions** tab once the workflow runs on GitHub. Local results cover the tools and environment recorded with that run.
 
-El flujo manual [Apple export build](../.github/workflows/apple-exports.yml)
-está dedicado a las [apps exportadas para macOS e iOS](APPLE_EXPORTS.md).
-Compila los proyectos generados con Xcode y comprueba sus bundles.
+The manual [Apple export build workflow](../.github/workflows/apple-exports.yml)
+checks [generated macOS and iOS apps](APPLE_EXPORTS.md). It builds the
+projects with Xcode and checks their bundles.

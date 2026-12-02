@@ -9,11 +9,11 @@ int main() {
   using namespace ImGuiStudio;
   const auto root = std::filesystem::temp_directory_path() / nextId("studio_ui_test");
   std::filesystem::create_directory(root);
-  const auto recent = root / std::filesystem::u8path("Proyecto reciente ñ.json");
+  const auto recent = root / pathFromUtf8("Proyecto reciente ñ.json");
   const auto saved = createDefaultProject("Proyecto reciente");
   assert(!saved.nodes.front().props.showCollapseArrow);
   assert(writeTextFileAtomically(projectToJson(saved).dump(), recent));
-  assert(writeTextFileAtomically(Json::array({recent.u8string()}).dump(), root / "recent_projects.json"));
+  assert(writeTextFileAtomically(Json::array({pathToUtf8(recent)}).dump(), root / "recent_projects.json"));
   const auto localeDir = root / "locales";
   std::filesystem::create_directory(localeDir);
   const auto veryLong = std::string(400, 'W');
@@ -72,6 +72,11 @@ int main() {
     assert(window && window->Active && window->DC.ChildWindows.Size == 1);
     return window->DC.ChildWindows[0];
   };
+  const auto welcomeSection = [&](const char* name) -> ImGuiWindow* {
+    for (auto* child : welcomeContent()->DC.ChildWindows)
+      if (std::string_view(child->Name).find(name) != std::string_view::npos) return child;
+    return nullptr;
+  };
   const auto popupOpen = [](const char* name) {
     const auto* parent = ImGui::FindWindowByName("Debug##Default");
     assert(parent);
@@ -98,14 +103,24 @@ int main() {
     ImGui::ActivateItemByID(ImHashStr("###project_entry", 0, entryId));
     frame(editor); frame(editor);
   };
-  const auto chooseLanguage = [&](StudioApp& editor, const char* option) {
+  const auto openWelcomeSettings = [&](StudioApp& editor) {
     const auto* content = welcomeContent();
-    ImGui::ActivateItemByID(ImHashStr("###Language", 0, content->ID));
+    ImGui::ActivateItemByID(ImHashStr("###WelcomeSettings", 0, content->ID));
+    frame(editor); frame(editor);
+    const auto& popups = ImGui::GetCurrentContext()->OpenPopupStack;
+    assert(popups.Size == 1 && popups[0].Window);
+    assert(popups[0].PopupId == ImHashStr("##WelcomeSettingsMenu", 0, content->ID));
+    return popups[0].Window;
+  };
+  const auto chooseLanguage = [&](StudioApp& editor, const char* option) {
+    auto* settingsMenu = openWelcomeSettings(editor);
+    ImGui::ActivateItemByID(settingsMenu->GetID("###Language"));
     frame(editor);
     auto* languages = ImGui::FindWindowByName("##Combo_00");
     assert(languages && languages->Active);
     ImGui::ActivateItemByID(languages->GetID(option));
     frame(editor); frame(editor);
+    assert(!ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId));
   };
   {
     StudioApp editor;
@@ -131,7 +146,8 @@ int main() {
     StudioApp editor;
     frame(editor); frame(editor);
     assert(!popupOpen("###RecoveryTitle"));
-    const auto* content = welcomeContent();
+    auto* content = welcomeSection("##WelcomeProjects");
+    assert(content);
     ImGui::ActivateItemByID(ImHashStr("###WelcomeOpen", 0, content->ID));
     frame(editor); frame(editor);
     auto* fileDialog = ImGui::FindWindowByName("###OpenJson");
@@ -176,19 +192,20 @@ int main() {
     assert(final && final.project->nodes.size() == 2);
   }
   {
-    const auto destinationFolder = root / std::filesystem::u8path(u8"Carpeta de prueba ñ");
+    const auto destinationFolder = root / pathFromUtf8(u8"Carpeta de prueba ñ");
     std::filesystem::create_directory(destinationFolder);
     ProjectFileBrowser browser;
     assert(!browser.selectFolder(root));
     browser.filename = "../invalid";
     assert(!browser.destination());
     assert(!browser.selectFolder(destinationFolder));
-    browser.filename = u8"Copia portátil";
-    assert(browser.destination() == destinationFolder / std::filesystem::u8path(u8"Copia portátil.json"));
+    browser.filename = "Copia portátil";
+    assert(browser.destination() == destinationFolder / pathFromUtf8(u8"Copia portátil.json"));
 
     StudioApp editor;
     frame(editor); frame(editor);
-    const auto* content = welcomeContent();
+    const auto* content = welcomeSection("##WelcomeProjects");
+    assert(content);
     const int first = 0;
     const auto recentId = ImHashData(&first, sizeof(first), content->ID);
     ImGui::ActivateItemByID(ImHashStr("###recent", 0, recentId));
@@ -220,10 +237,10 @@ int main() {
     assert(ImGui::GetActiveID() == field);
     io.AddKeyEvent(ImGuiMod_Ctrl, true); io.AddKeyEvent(ImGuiKey_A, true); frame(editor);
     io.AddKeyEvent(ImGuiKey_A, false); io.AddKeyEvent(ImGuiMod_Ctrl, false); frame(editor);
-    io.AddInputCharactersUTF8(u8"Copia portátil"); frame(editor);
+    io.AddInputCharactersUTF8("Copia portátil"); frame(editor);
     ImGui::ActivateItemByID(dialog->GetID("###Save"));
     frame(editor); frame(editor);
-    const auto copy = loadProjectFile(destinationFolder / std::filesystem::u8path(u8"Copia portátil.json"));
+    const auto copy = loadProjectFile(destinationFolder / pathFromUtf8(u8"Copia portátil.json"));
     assert(copy && projectToJson(*copy.project) == projectToJson(editor.project()));
     assert(!popupOpen("###SaveAs"));
     addWindow(editor);
@@ -269,12 +286,14 @@ int main() {
     assert(editor.shouldClose());
   }
   {
-    assert(saveEditorAppearance(root, EditorAppearance{5, 14}));
+    const Json legacyAppearance{{"palette", "porcelain"}, {"rounding", 14}};
+    assert(writeTextFileAtomically(legacyAppearance.dump(), root / "appearance.json"));
     StudioApp editor;
     frame(editor); frame(editor);
-    assert(ImGui::GetStyle().WindowRounding == 14.0f);
+    assert(ImGui::GetStyle().WindowRounding == 10.0f);
     assert(editor.workspaceColor().x == editorColor(editorPalettes[5].workspace).x);
-    ImGui::ActivateItemByID(welcomeContent()->GetID("###EditorAppearance"));
+    auto* settingsMenu = openWelcomeSettings(editor);
+    ImGui::ActivateItemByID(settingsMenu->GetID("###EditorAppearance"));
     frame(editor); frame(editor);
     auto* settings = ImGui::FindWindowByName("###EditorAppearance");
     assert(settings && settings->Active);
@@ -301,12 +320,24 @@ int main() {
     }
     chooseLanguage(editor, "###locale_en-wide");
     assert(Json::parse(readTextFile(root / "language.json", 8192).text).at("language") == "en-wide");
-    auto* content = welcomeContent();
-    assert(content->ContentSizeIdeal.x < content->Size.x);
-    ImGui::ActivateItemByID(content->GetID("###WelcomeNew"));
+    assert(welcomeContent()->ContentSizeIdeal.x < welcomeContent()->Size.x);
+    auto* news = welcomeSection("##WelcomeNews");
+    assert(news && news->Active && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId));
+    ImGui::ActivateItemByID(news->GetID("###WelcomeNewsDismiss"));
     frame(editor); frame(editor);
-    assert(editor.project().name == "NuevoProyecto");
+    assert(!welcomeSection("##WelcomeNews"));
+    assert(Json::parse(readTextFile(root / "welcome_news.json", 4096).text).contains("dismissed"));
     assert(editor.requestClose());
+
+    StudioApp reopened;
+    frame(reopened); frame(reopened);
+    assert(!welcomeSection("##WelcomeNews"));
+    auto* content = welcomeSection("##WelcomeProjects");
+    assert(content && content->ContentSizeIdeal.x < content->Size.x);
+    ImGui::ActivateItemByID(content->GetID("###WelcomeNew"));
+    frame(reopened); frame(reopened);
+    assert(reopened.project().name == "NuevoProyecto");
+    assert(reopened.requestClose());
   }
   std::string reusableId;
   {
@@ -395,10 +426,10 @@ int main() {
     assert(library.entries().back().node->type == WidgetType::Checkbox);
     assert(projectToJson(editor.project()) == projectToJson(saved));
 
-    const auto path = root / std::filesystem::u8path(u8"widget portátil.json");
+    const auto path = root / pathFromUtf8(u8"widget portátil.json");
     assert(library.exportFile(*library.find(reusableId), path));
     const auto importTab = selectTab("###LibraryImport");
-    type(ImHashStr("##LibraryImportPath", 0, importTab), path.u8string());
+    type(ImHashStr("##LibraryImportPath", 0, importTab), pathToUtf8(path));
     activate(ImHashStr("###LibraryImport", 0, importTab));
     assert(library.load(root) && library.entries().size() == 3);
 
@@ -490,8 +521,12 @@ int main() {
       frame(app); frame(app);
     };
     const auto drag = [&](const char* divider, float dx, float dy) {
-      const auto center = panel(divider)->Rect().GetCenter();
+      const auto bounds = panel(divider)->Rect();
+      const bool vertical = dx != 0;
+      assert((vertical ? bounds.GetWidth() : bounds.GetHeight()) == 4.0f);
+      const auto center = bounds.GetCenter();
       io.AddMousePosEvent(center.x, center.y); frame(editor);
+      assert(ImGui::GetMouseCursor() == (vertical ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS));
       io.AddMouseButtonEvent(ImGuiMouseButton_Left, true); frame(editor);
       auto* splitter = panel(divider);
       if (ImGui::GetActiveID() != splitter->GetID("##Resize")) {

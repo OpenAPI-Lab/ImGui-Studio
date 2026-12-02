@@ -1,30 +1,30 @@
-# Código de compilación y empaquetado
+# Build and packaging code
 
-[English](DISTRIBUTION.en.md)
+[Español](DISTRIBUTION.es.md)
 
-CMake conecta fuentes, dependencias y pruebas. CPack añade los archivos de distribución. Las comprobaciones de cada plataforma verifican artefactos desde su destino final.
+CMake wires sources, dependencies, and tests together. CPack adds distribution files. Platform verifiers exercise artifacts from their installed locations.
 
-## Contrato de los archivos
+## File contracts
 
-| Archivo | Qué hace | Por qué existe y qué conservar |
+| File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
-| [CMakeLists.txt](../../CMakeLists.txt) | Declara versión, requisito de CMake y punto de entrada. | Hace que el repositorio pueda configurarse desde su raíz. |
-| [ImGuiStudio.cmake](../../cmake/ImGuiStudio.cmake) | Registra objetivos, dependencias fijadas, complementos y CTest. | La opción sin GUI mantiene el núcleo independiente de la pila gráfica. |
-| [StudioPackaging.cmake](../../packaging/StudioPackaging.cmake) | Instala ejecutable, licencias, guías y recursos. Define generadores CPack. | Declara bibliotecas GLFW cargadas en ejecución para que el DEB pueda resolverlas. |
-| [make_icons.py](../../packaging/make_icons.py) | Genera los iconos que espera cada tipo de paquete. | La compilación prepara los recursos reproducibles antes de instalar. |
-| [imgui-studio.desktop](../../packaging/imgui-studio.desktop) | Declara la entrada de menú de Linux. | El comando y el icono deben coincidir con los nombres instalados. |
-| [verify_package.py](../../packaging/verify_package.py) | Comprueba sumas, carga instalada y arranque del ZIP o DEB. | Compara la documentación con su fuente. El DEB se instala y retira bajo una raíz aislada. |
-| [verify_windows_installer.ps1](../../packaging/verify_windows_installer.ps1) | Verifica preflight y, en modo completo, instalación, accesos, registro y retirada. | El preflight detecta conflictos antes de tocar una instalación. El ciclo real necesita el entorno adecuado. |
-| [studio_status_source.hpp.in](../../packaging/studio_status_source.hpp.in) | Incrusta la implementación de los controles de estado. | El exportador puede copiar el helper sin depender de archivos del editor en ejecución. |
-| [studio_knobs_sources.hpp.in](../../packaging/studio_knobs_sources.hpp.in) | Incrusta cabecera, implementación y licencia fijadas de la perilla. | Las comprobaciones del catálogo y las exportaciones usan la revisión revisada. |
-| [studio_vulkan_source.hpp.in](../../packaging/studio_vulkan_source.hpp.in) | Incrusta el host Vulkan y su adaptador de imágenes. | Los proyectos emitidos pueden construirse de forma independiente. |
-| [check_docs.py](../../tools/check_docs.py) | Comprueba enlaces, traducciones e inventario de código. | Detecta rutas movidas y archivos con documentación ausente en CI. |
-| [checks.yml](../../.github/workflows/checks.yml) | Ejecuta el verificador del repositorio y pruebas centrales. | Las contribuciones se verifican sin una sesión gráfica. |
-| [desktop.yml](../../.github/workflows/desktop.yml) | Compila el editor gráfico para un host elegido. | Permite verificar configuración de plataforma de forma controlada. |
-| [apple-exports.yml](../../.github/workflows/apple-exports.yml) | Compila proyectos exportados macOS e iOS con Xcode. | Comprueba la aplicación que genera Studio y su bundle. |
-| [macos-package.yml](../../.github/workflows/macos-package.yml) | Genera y comprueba el DMG del editor para Intel y Apple Silicon. | Comprueba el contenido real de la imagen mediante montaje y validación del bundle. |
+| [CMakeLists.txt](../../CMakeLists.txt) | Declares project version, CMake requirement, and entry point. | Makes the repository configurable from its root. |
+| [ImGuiStudio.cmake](../../cmake/ImGuiStudio.cmake) | Registers targets, pinned dependencies, packs, and CTest. | The GUI-off configuration keeps core independent of graphics dependencies. |
+| [StudioPackaging.cmake](../../packaging/StudioPackaging.cmake) | Installs the executable, licenses, guides, and resources and configures CPack. | Declares runtime-loaded GLFW libraries so the DEB can resolve them. |
+| [make_icons.py](../../packaging/make_icons.py) | Generates the icons expected by each package type. | The build prepares reproducible assets before installation. |
+| [imgui-studio.desktop](../../packaging/imgui-studio.desktop) | Declares the Linux application menu entry. | The command and icon must match the installed names. |
+| [verify_package.py](../../packaging/verify_package.py) | Checks contents, checksums, and packaged ZIP or DEB startup. | Compares packaged documentation to source. The DEB is installed and removed under an isolated root. |
+| [verify_windows_installer.ps1](../../packaging/verify_windows_installer.ps1) | Verifies preflight and, in full mode, installation, shortcuts, registry, and removal. | Preflight detects conflicts before touching an installation. The full cycle needs the appropriate environment. |
+| [studio_status_source.hpp.in](../../packaging/studio_status_source.hpp.in) | Embeds the implementation of status widgets. | Export can copy the helper without relying on editor source files at runtime. |
+| [studio_knobs_sources.hpp.in](../../packaging/studio_knobs_sources.hpp.in) | Embeds the pinned knob header, implementation, and license. | Catalog checks and generated exports use the reviewed revision. |
+| [studio_vulkan_source.hpp.in](../../packaging/studio_vulkan_source.hpp.in) | Embeds the Vulkan host and image adapter. | Emitted projects can build independently. |
+| [check_docs.py](../../tools/check_docs.py) | Checks links, language pairs, and source inventory. | Detects moved paths and missing documentation in CI. |
+| [checks.yml](../../.github/workflows/checks.yml) | Runs repository verification and core tests. | Contributions can be checked without a graphics session. |
+| [desktop.yml](../../.github/workflows/desktop.yml) | Builds the graphical editor on a selected host. | Provides a controlled check of platform build configuration. |
+| [apple-exports.yml](../../.github/workflows/apple-exports.yml) | Builds macOS and iOS exports with Xcode. | Checks the application Studio generates and its bundle. |
+| [macos-package.yml](../../.github/workflows/macos-package.yml) | Builds and verifies the Intel and Apple Silicon editor DMGs. | Checks actual disk image contents by mounting it and validating the bundle. |
 
-## Verificación
+## Verification
 
-Ejecuta `python tools/check_docs.py` y la [prueba del paquete](../BUILD_AND_TEST.md#distribución) del host. Si cambias un área de instalación, comprueba su contenido en el artefacto generado y que el editor arranque desde él. [Flujos de GitHub](../CI.md)
+Run `python tools/check_docs.py` and the appropriate host [package test](../BUILD_AND_TEST.md#distribution). When changing an install layout, inspect the generated artifact and confirm the editor can launch from it. [GitHub workflows](../CI.md)
 

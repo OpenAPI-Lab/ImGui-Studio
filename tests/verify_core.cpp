@@ -48,13 +48,13 @@ int main() {
   assert(history.snapshots().size() == 2);
   assert(history.snapshots().front().kind == SnapshotKind::RevertBackup);
 
-  // 4. Generate Dear ImGui C++17 code
+  // 4. Generate Dear ImGui C++ code
   const std::string hpp = generateCppCode(*restored, CppEmitMode::Header);
   assert(hpp.find("ImGui::Begin(\"Ventana Principal###studio_") != std::string::npos);
   assert(hpp.find("ImGui::Button(\"Compilar\"") != std::string::npos);
   assert(hpp.find("ImGui::SliderFloat(\"Escala\"") != std::string::npos);
   assert(hpp.find("ImGui::End();") != std::string::npos);
 
-  std::cout << "[OK] C++17 ImGui Studio core, snapshots, and codegen verified.\n";
+  std::cout << "[OK] C++20 ImGui Studio core, snapshots, and codegen verified.\n";
   return 0;
 }

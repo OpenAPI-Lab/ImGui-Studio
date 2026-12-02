@@ -179,7 +179,7 @@ int main() {
   // Disk round trip, replacement, Unicode paths and failed-save preservation.
   const auto directory = std::filesystem::temp_directory_path() / nextId("studio_io_test");
   std::filesystem::create_directory(directory);
-  const auto file = directory / std::filesystem::u8path(u8"interfaz_á_日本.json");
+  const auto file = directory / pathFromUtf8(u8"interfaz_á_日本.json");
   const auto original = fixture("scene_inspector.json");
   project = *projectFromJson(original).project;
   auto saved = saveProjectFile(project, file);
@@ -220,7 +220,7 @@ int main() {
   assert(firstCopy.children[0].varName == firstCopy.children[1].varName);
   assert(firstCopy.children[0].varName != secondCopy.children[0].varName);
   assert(firstCopy.children[0].imguiId != secondCopy.children[0].imguiId);
-  const auto widgetPath = directory / std::filesystem::u8path(u8"componente_é_日本.json");
+  const auto widgetPath = directory / pathFromUtf8(u8"componente_é_日本.json");
   assert(library.exportFile(originalWidget, widgetPath));
   assert(!library.exportFile(originalWidget, widgetPath));
   const auto separate = directory / "imported";

@@ -1,22 +1,22 @@
-# Cómo funciona el código
+# How the code works
 
-[English](README.en.md)
+[Español](README.es.md)
 
-Usa este índice cuando quieras saber qué hace un archivo, por qué se separó y qué comportamiento debe conservar una contribución. Cada capítulo enlaza el código, presenta el contrato y señala pruebas concretas. El [mapa de fuentes](../SOURCE_MAP.md) sirve para localizar rápidamente un nombre de archivo.
+Use this index to find what a file does, why it has a separate role, and what a contribution must preserve. Each chapter links to the code, describes its contract, and identifies concrete tests. The [source map](../SOURCE_MAP.md) provides a quick file lookup.
 
-| Capítulo | Dónde empezar |
+| Chapter | Where to start |
 | --- | --- |
-| [Modelo, serialización y persistencia](PROJECT.md) | JSON, validación del árbol, movimientos, guardado, historial y recuperación. |
-| [Arranque, interfaz y lienzo](EDITOR.md) | Bucle gráfico, estado del editor, selección y renderizado de preview. |
-| [Widgets y recursos](WIDGET_RENDER.md) | Caché de texturas, gráficos, campos, biblioteca y dibujo compartido. |
-| [Localización](LOCALIZATION.md) | Claves estables, fuentes y catálogos de traducción. |
-| [Motor de compilación](BUILD.md) | Perfiles, procesos, intentos de exportación y diagnóstico. |
-| [Asistente y extensiones](SERVICES.md) | Integración con proveedores, secretos, catálogo y propuestas. |
-| [Actualizaciones del editor](UPDATES.md) | Consulta de releases, verificación de descargas e instalación en Windows. |
-| [Generadores y bundles](EXPORTERS.md) | Cómo se convierte el diseño en archivos de código y recursos. |
-| [Helpers emitidos](EMITTED_CONTROLS.md) | Controles auxiliares en los lenguajes de destino. |
-| [Hosts y plantillas](RUNTIMES.md) | Ventanas, entrada, texturas y ciclo de vida en Vulkan, Android y Apple. |
-| [Compilación y empaquetado](DISTRIBUTION.md) | CMake, CI, CPack y comprobación de artefactos. |
-| [Pruebas y fixtures](TESTS.md) | Qué comprueba cada prueba y por qué existe. |
+| [Model, serialization, and persistence](PROJECT.md) | JSON, tree validation, movement, saves, history, and recovery. |
+| [Startup, editor UI, and canvas](EDITOR.md) | Graphics loop, editor state, selection, and preview rendering. |
+| [Widgets and resources](WIDGET_RENDER.md) | Texture cache, charts, fields, library, and shared drawing. |
+| [Localization](LOCALIZATION.md) | Stable keys, fonts, and translation catalogs. |
+| [Build engine](BUILD.md) | Profiles, processes, export attempts, and diagnostics. |
+| [Assistant and extensions](SERVICES.md) | Providers, secrets, extension catalog, and proposals. |
+| [Editor updates](UPDATES.md) | Release checks, download verification, and Windows updates. |
+| [Generators and bundles](EXPORTERS.md) | How a design becomes source files and resources. |
+| [Emitted helpers](EMITTED_CONTROLS.md) | Widget support code in target languages. |
+| [Hosts and templates](RUNTIMES.md) | Windows, input, textures, and lifecycles in Vulkan, Android, and Apple targets. |
+| [Build and packaging](DISTRIBUTION.md) | CMake, CI, CPack, and artifact verification. |
+| [Tests and fixtures](TESTS.md) | What each test verifies and why it exists. |
 
-Para enviar el primer cambio, sigue la [guía de contribución](../../CONTRIBUTING.md). El [ejemplo de progreso circular](../EXTENDING.md#ejemplo-para-orientarte-en-el-código) sigue una propiedad desde la serialización hasta el código emitido.
+Follow the [contribution guide](../../CONTRIBUTING.md) for your first change. The [circular progress walkthrough](../EXTENDING.md#example-code-walkthrough) traces a property from serialization to emitted code.

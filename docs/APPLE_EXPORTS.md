@@ -1,32 +1,32 @@
-# Exportar a macOS e iOS
+# Export to macOS and iOS
 
-[English](APPLE_EXPORTS.en.md)
+[Español](APPLE_EXPORTS.es.md)
 
-Desde ImGui Studio puedes generar proyectos C++ para macOS e iOS usando sus
-complementos. En macOS, el host usa AppKit. En iOS, usa UIKit y escenas con
-entrada de un dedo. Los dos renderizan con Metal.
+ImGui Studio generates C++20 projects for macOS and iOS using their optional
+packs. The macOS host uses AppKit. The iOS host uses UIKit scenes with
+single-finger input. Both use Metal to render and build their native hosts in Objective-C++20.
 
-## Preparar los complementos
+## Prepare the packs
 
 ```sh
 cmake -S . -B build/packs -G Ninja -DBUILD_STUDIO_GUI=OFF -DBUILD_CORE_TEST=OFF
 cmake --build build/packs --target studio_macos_pack studio_ios_pack
 ```
 
-En `build/packs/optional-packs/` encontrarás los ZIP. Descomprime el destino
-que quieras usar. En **Código generado → C++**, elige **Exportar macOS** o
-**Exportar iOS**, selecciona la carpeta con `template.version` e indica una
-carpeta de salida nueva.
+Look under `build/packs/optional-packs/` for the ZIPs. Extract the target you
+want to use. Under **Generated code → C++**, select **Export macOS** or
+**Export iOS**, point to the directory with `template.version`, and choose a
+new output directory.
 
-El proyecto generado contiene `ui.hpp`, el host Objective-C++ en `main.mm`,
-CMake, `Info.plist` y `codegen_report.txt`. El host carga las texturas del
-diseño y las libera al desmontar el renderizador. Conecta las acciones de
-tu aplicación después de `RenderStudioUI`.
+The generated project contains `ui.hpp`, the Objective-C++ host in
+`main.mm`, CMake, `Info.plist`, and `codegen_report.txt`. The host loads
+design textures and releases them during renderer teardown. Connect your
+application actions after `RenderStudioUI`.
 
-## Compilar con Xcode
+## Build with Xcode
 
-Se necesita una Mac con Xcode, los SDK del destino y CMake 3.24 o posterior
-para compilar el proyecto generado. Desde la carpeta exportada de macOS:
+Building the generated project requires a Mac with Xcode, the target SDKs,
+and CMake 3.24 or later. From the macOS export directory:
 
 ```sh
 cmake -S . -B build-macos -G Xcode
@@ -34,7 +34,7 @@ cmake --build build-macos --config Debug --target studio_export
 open build-macos/Debug/studio_export.app
 ```
 
-Desde la carpeta exportada de iOS, configura el SDK del simulador:
+From the iOS export directory, configure the simulator SDK:
 
 ```sh
 cmake -S . -B build-simulator -G Xcode -DCMAKE_SYSTEM_NAME=iOS \
@@ -43,19 +43,19 @@ cmake --build build-simulator --config Debug --target studio_export
 open build-simulator/StudioExport.xcodeproj
 ```
 
-En Xcode, elige el esquema `studio_export` y un simulador. Para probar en
-un dispositivo, configura un build aparte con `CMAKE_OSX_SYSROOT=iphoneos`,
-un identificador propio en `STUDIO_BUNDLE_ID` y un equipo de firma en Xcode.
-El teclado en pantalla y la composición IME en iOS requieren integración
-adicional. [Toolchains Apple en CMake](https://cmake.org/cmake/help/latest/manual/cmake-toolchains.7.html#cross-compiling-for-ios-tvos-visionos-or-watchos)
+Select the `studio_export` scheme and an iOS simulator in Xcode. For a
+device build, use a separate directory with `CMAKE_OSX_SYSROOT=iphoneos`,
+a unique `STUDIO_BUNDLE_ID`, and a signing team in Xcode. On-screen
+keyboard and IME support require additional iOS integration.
+[Apple toolchains in CMake](https://cmake.org/cmake/help/latest/manual/cmake-toolchains.7.html#cross-compiling-for-ios-tvos-visionos-or-watchos)
 
-## Qué cubre cada prueba
+## What each check covers
 
-`AppleCppExportGenerationTest` descomprime ambos ZIP y comprueba que los
-proyectos se generan a partir del mismo diseño. `AppleCppExportBuildTest`
-puede habilitarse con `-DSTUDIO_TEST_APPLE_BUILD=ON` en una Mac y usa Xcode
-para compilar el proyecto macOS y el de iOS Simulator. Verifica la presencia
-de ambos ejecutables y la sintaxis de sus `Info.plist`.
+`AppleCppExportGenerationTest` extracts both ZIPs and verifies generation
+from the same design. Set `-DSTUDIO_TEST_APPLE_BUILD=ON` on a Mac for
+`AppleCppExportBuildTest`. It uses Xcode to compile both the macOS project
+and iOS Simulator project and checks for the executables and valid
+`Info.plist` files.
 
 ```sh
 cmake -S . -B build/check-apple -G Ninja -DBUILD_STUDIO_GUI=OFF -DSTUDIO_TEST_APPLE_BUILD=ON
@@ -63,10 +63,10 @@ cmake --build build/check-apple --target verify_codegen
 ctest --test-dir build/check-apple -R '^AppleCppExportBuildTest$' --output-on-failure
 ```
 
-Ejecuta estos comandos desde la raíz de ImGui Studio para compilar una
-exportación de prueba para cada plataforma.
+Run these commands from the ImGui Studio root to build a test export for
+each platform.
 
-El [flujo manual Apple export build](../.github/workflows/apple-exports.yml)
-configura esa compilación en un runner macOS. La generación ya se ha
-verificado en Windows y WSL. Quedan pendientes el primer build en Xcode,
-el arranque gráfico, las pruebas táctiles y la firma para dispositivo.
+The [manual Apple export build workflow](../.github/workflows/apple-exports.yml)
+configures those builds on a macOS runner. Generation has been verified on
+Windows and WSL. The first Xcode build, GUI startup, touch, and device
+signing remain pending.

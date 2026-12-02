@@ -60,12 +60,12 @@ def check(root):
     documented_code = {False: set(), True: set()}
     errors = []
     for doc in paired_documents:
-        if doc.name.endswith(".en.md"):
-            alternate = doc.name[:-len(".en.md")] + ".md"
-            switch = f"[Español]({alternate})"
-        else:
-            alternate = f"{doc.stem}.en.md"
+        if doc.name.endswith(".es.md"):
+            alternate = doc.name[:-len(".es.md")] + ".md"
             switch = f"[English]({alternate})"
+        else:
+            alternate = f"{doc.stem}.es.md"
+            switch = f"[Español]({alternate})"
         if doc.with_name(alternate) not in contents or switch not in contents[doc][:8]:
             errors.append(f"{doc.relative_to(root)}: missing language switch or alternate: {alternate}")
 
@@ -81,7 +81,7 @@ def check(root):
                 checked += 1
                 target = (doc.parent / unquote(link.path)).resolve() if link.path else doc
                 if in_code_reference and line.startswith("| [") and link.path:
-                    documented_code[doc.name.endswith(".en.md")].add(target)
+                    documented_code[not doc.name.endswith(".es.md")].add(target)
                 location = f"{doc.relative_to(root)}:{number}"
                 if root not in (target, *target.parents):
                     errors.append(f"{location}: link leaves the repository: {url}")
@@ -97,7 +97,7 @@ def check(root):
         file for folder in ("src", "include") for file in (root / folder).rglob("*")
         if file.is_file()
     ]
-    for name in ("SOURCE_MAP.md", "SOURCE_MAP.en.md"):
+    for name in ("SOURCE_MAP.md", "SOURCE_MAP.es.md"):
         index = root / "docs" / name
         destinations = {
             match[1] or match[2]

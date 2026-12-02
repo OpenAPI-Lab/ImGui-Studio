@@ -1,16 +1,16 @@
-# Conectar el botón Ayuda a una acción
+# Connect the Help button to an action
 
-[English](README.en.md)
+[Español](README.es.md)
 
-Este ejemplo usa [Barra de título](../barra-de-titulo.json) y el exportador **C++ / OpenGL**. El botón **Ayuda** vive dentro del título del panel. El exportador registra el clic en `state.chrome_help` durante el fotograma. El host usa ese pulso para mantener abierta una ventana de ayuda entre fotogramas.
+This example uses the [title bar project](../barra-de-titulo.json) and the **C++ / OpenGL** exporter. **Ayuda** means Help and appears in the panel title. The exporter records the click in `state.chrome_help` for that frame. The host uses that pulse to keep a help window open across frames.
 
-## Integrar y ejecutar
+## Integrate and run
 
-1. Abre `barra-de-titulo.json` en ImGui Studio. En **Código generado**, exporta el proyecto C++ con OpenGL a una carpeta nueva.
-2. Copia [title_bar_help.hpp](title_bar_help.hpp) junto a `ui.hpp` y `main.cpp`.
-3. En `main.cpp`, agrega `#include "title_bar_help.hpp"` después de `#include "ui.hpp"`. Agrega `bool helpOpen = false;` junto a la variable `state`, antes del bucle de render.
-4. Llama a `RenderTitleBarHelp(state, helpOpen);` inmediatamente después de `RenderStudioUI(state);` y antes de `ImGui::Render()`. Si el archivo tiene ambas llamadas en una línea, sepáralas.
-5. Desde la carpeta exportada, configura y compila el proyecto.
+1. Open `barra-de-titulo.json` in ImGui Studio. In **Generated code**, export the C++ project with OpenGL to a new directory.
+2. Copy [title_bar_help.hpp](title_bar_help.hpp) next to `ui.hpp` and `main.cpp`.
+3. In `main.cpp`, add `#include "title_bar_help.hpp"` after `#include "ui.hpp"`. Add `bool helpOpen = false;` beside `state`, before the render loop.
+4. Call `RenderTitleBarHelp(state, helpOpen);` immediately after `RenderStudioUI(state);` and before `ImGui::Render()`. Split the calls if the export puts them on the same line.
+5. Configure and build from the exported directory.
 
 ```sh
 cmake -S . -B build -G Ninja
@@ -18,6 +18,6 @@ cmake --build build --target studio_export
 ctest --test-dir build --output-on-failure
 ```
 
-Ejecuta `build/studio_export.exe` en Windows o `./build/studio_export` en Linux. Pulsa **Ayuda**, cierra esa ventana y pulsa el botón de nuevo. El diseño genera el evento y el host decide qué hacer al recibirlo. El encabezado usa el tipo generado para este proyecto. Si cambias el nombre del proyecto o del control, revisa `ui.hpp` y actualiza el ejemplo según corresponda.
+Run `build/studio_export.exe` on Windows or `./build/studio_export` on Linux. Click **Ayuda**, close the help window, and click the button again. The design emits the event and the host decides what to do with it. The header uses this project's generated type. If you rename the project or control, consult `ui.hpp` and adjust the example.
 
-La prueba rápida del proyecto exportado cubre el arranque gráfico. Las pruebas del repositorio `GeneratedCpp_window_chrome` y `GeneratedCppWindowChromeSmoke` comprueban por separado el control de título y la ejecución de su host.
+The exported project's smoke test covers graphics startup. The repository's `GeneratedCpp_window_chrome` and `GeneratedCppWindowChromeSmoke` tests exercise the title bar control and its host separately.

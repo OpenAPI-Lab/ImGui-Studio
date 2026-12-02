@@ -1,21 +1,21 @@
-# Arquitectura
+# Architecture
 
-[English](ARCHITECTURE.en.md)
+[Español](ARCHITECTURE.es.md)
 
 
-| Capa | Responsabilidad y motivo |
+| Layer | Responsibility and rationale |
 | --- | --- |
-| Host gráfico | [src/app/main.cpp](../src/app/main.cpp) inicia GLFW, OpenGL, Dear ImGui y las fuentes. Mantiene el ciclo de eventos y entrega cada fotograma a `StudioApp`. |
-| Editor | [studio_ui.cpp](../src/editor/studio_ui.cpp) coordina diálogos, paneles y sesión. [studio_canvas.cpp](../src/editor/studio_canvas.cpp) interpreta selección, geometría y arrastre. |
-| Documento | [studio_types.hpp](../include/imguistudio/project/studio_types.hpp) define nodos, propiedades, estilo y lienzo. [studio_document_edit.hpp](../include/imguistudio/project/studio_document_edit.hpp) valida ediciones estructurales para que UI y otros llamadores compartan las mismas reglas. |
-| Vista previa | [studio_preview.cpp](../src/editor/studio_preview.cpp) dibuja controles del documento y recoge estado transitorio. La interacción de la vista previa se separa de las propiedades guardadas. |
-| Disco | [studio_serialization.hpp](../include/imguistudio/project/studio_serialization.hpp) interpreta el JSON. [studio_project_io.hpp](../include/imguistudio/project/studio_project_io.hpp) se ocupa de leer y reemplazar archivos. [studio_session_store.hpp](../include/imguistudio/project/studio_session_store.hpp) gestiona historial, recuperación y concurrencia. |
-| Exportación | Los generadores recorren el documento y producen código, rangos por nodo y diagnósticos. El empaquetador agrega el host y, cuando procede, dependencias o recursos. |
-| Build | [studio_build.hpp](../include/imguistudio/build/studio_build.hpp) exporta una copia del documento vivo, configura el toolchain y gestiona el artefacto. [studio_process.hpp](../include/imguistudio/build/studio_process.hpp) captura salida y controla el subproceso. |
-| Servicios | `studio_assistant_*` separa proveedor HTTP, almacenamiento de credenciales y validación de propuestas. `studio_extensions.*` gestiona la instalación verificada del catálogo. |
+| Graphics host | [src/app/main.cpp](../src/app/main.cpp) starts GLFW, OpenGL, Dear ImGui, and the fonts. It owns the event loop and hands each frame to `StudioApp`. |
+| Editor | [studio_ui.cpp](../src/editor/studio_ui.cpp) coordinates dialogs, panels, and the session. [studio_canvas.cpp](../src/editor/studio_canvas.cpp) handles selection, geometry, and dragging. |
+| Document | [studio_types.hpp](../include/imguistudio/project/studio_types.hpp) defines nodes, properties, style, and canvas settings. [studio_document_edit.hpp](../include/imguistudio/project/studio_document_edit.hpp) validates structural operations so callers share rules. |
+| Preview | [studio_preview.cpp](../src/editor/studio_preview.cpp) draws controls and holds transient state. Preview interactions are separated from saved properties. |
+| Disk | [studio_serialization.hpp](../include/imguistudio/project/studio_serialization.hpp) interprets JSON. [studio_project_io.hpp](../include/imguistudio/project/studio_project_io.hpp) reads and replaces files. [studio_session_store.hpp](../include/imguistudio/project/studio_session_store.hpp) handles history, recovery, and concurrency. |
+| Export | Generators visit the document and produce code, node line ranges, and diagnostics. Bundling adds the host and applicable dependencies or resources. |
+| Build | [studio_build.hpp](../include/imguistudio/build/studio_build.hpp) exports the live design, configures the toolchain, and manages the artifact. [studio_process.hpp](../include/imguistudio/build/studio_process.hpp) captures output and controls child processes. |
+| Services | `studio_assistant_*` separates provider HTTP, credential storage, and proposal validation. `studio_extensions.*` manages verified catalog installation. |
 
-## Recorrido de un cambio
+## Trace a change
 
-Un arrastre parte de la geometría observada en la vista previa. El lienzo calcula el destino y el editor confirma una edición del árbol. El documento resultante puede guardarse o exportarse. Durante la edición, la recuperación escribe checkpoints por separado. Una compilación toma el diseño vivo y escribe su propia carpeta de salida.
+Dragging starts from geometry observed in preview. The canvas computes the destination and the editor commits a tree edit. The resulting document can be saved or exported. Recovery writes separate checkpoints while editing. A build takes the live design and writes its own output directory.
 
-La diferencia entre modelo, render y ejecución explica por qué un nodo puede conservarse en JSON aunque un exportador emita un marcador. Consulta [el formato](PROJECT_FORMAT.md), [la exportación](EXPORTING.md) y [el mapa de fuentes](SOURCE_MAP.md).
+The distinction between model, rendering, and execution explains why JSON can retain a node when a particular exporter emits a placeholder. See the [format](PROJECT_FORMAT.md), [exports](EXPORTING.md), and [source map](SOURCE_MAP.md).

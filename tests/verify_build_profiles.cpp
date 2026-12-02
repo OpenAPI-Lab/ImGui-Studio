@@ -8,7 +8,7 @@ namespace fs = std::filesystem;
 static void write(const fs::path& path,const std::string& bytes) { assert(writeTextFileAtomically(bytes,path,2*kMaxBuildProfilesBytes)); }
 int main(int argc,char** argv) {
   if (argc == 3 && std::string(argv[1]) == "--read") {
-    BuildProfileStore fresh; assert(fresh.load(fs::u8path(argv[2]),"unused"));
+    BuildProfileStore fresh; assert(fresh.load(pathFromUtf8(argv[2]),"unused"));
     const auto& profile = fresh.document().active();
     assert(profile.name == "Release portable"); assert(profile.settings.configuration == "Release");
     assert(profile.settings.generator == "Ninja"); assert(profile.workspace == "workspace with spaces");
@@ -27,7 +27,7 @@ int main(int argc,char** argv) {
   assert(second.load(path,"ignored")); assert(second.document().activeId == id);
   assert(second.document().active().source.at("settings").at("futureSetting") == 123.123456789);
   // A new OS process reads the saved active profile; no globals/session memory.
-  NativeProcess process; assert(process.start({fs::absolute(fs::u8path(argv[0])),root,{"--read",path.u8string()}}));
+  NativeProcess process; assert(process.start({fs::absolute(pathFromUtf8(argv[0])),root,{"--read",pathToUtf8(path)}}));
   std::string output; const auto deadline = std::chrono::steady_clock::now()+std::chrono::seconds(10);
   while (process.running() && std::chrono::steady_clock::now()<deadline) {
     process.poll(); output += process.takeOutput(); std::this_thread::sleep_for(std::chrono::milliseconds(2));

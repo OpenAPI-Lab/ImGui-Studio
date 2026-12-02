@@ -1177,6 +1177,9 @@ static void generateCase(const fs::path& directory, const StudioProject& project
     for (const auto& file : generateCBundle(cProject).files) write(directory / "c_app" / file.first,file.second);
   }
   else assert(exportCBundle(cProject,directory / "c_app"));
+  const auto cCmake = readTextFile(directory / "c_app" / "CMakeLists.txt", ProjectJson::kMaxProjectBytes);
+  assert(cCmake && cCmake.text.find("cxx_std_20") != std::string::npos);
+  assert(cCmake.text.find("C_STANDARD 11 C_STANDARD_REQUIRED YES") != std::string::npos);
   if (edge || chrome) {
     const auto& root = project.nodes.front();
     const auto title = root.label + "###studio_" + CppCodegen::hexId(root.id) + "_" + CppCodegen::hexId(root.imguiId);
@@ -1206,6 +1209,9 @@ int main(void) {
   }
   assert(!exportCBundle(project,directory / "c_app"));
   const auto rust = generateRustBundle(project);
+  if (rust.generated.hasTitleButtons) {
+    assert(rust.files.at("build.rs").find(".std(\"c++20\")") != std::string::npos);
+  }
   assert(rust.generated.error.empty() && rust.generated.nodeLines.size() == header.nodeLines.size());
   if (chrome) assert(rust.generated.complete());
   if (edge) {
@@ -1490,6 +1496,8 @@ static int generateVulkanCase(const fs::path& output) {
   const auto gl = generateCppBundle(*project.project);
   auto vk = generateCppBundle(*project.project,CppRenderer::Vulkan);
   assert(vk.generated.complete() && vk.generated.hasImageTextures);
+  assert(gl.files.at("CMakeLists.txt").find("set(CMAKE_CXX_STANDARD 20)") != std::string::npos);
+  assert(vk.files.at("CMakeLists.txt").find("set(CMAKE_CXX_STANDARD 20)") != std::string::npos);
   assert(gl.files.at("ui.hpp") == vk.files.at("ui.hpp"));
   assert(!gl.files.count("studio_vulkan.hpp") && !gl.files.count("studio_vulkan_images.hpp"));
   assert(gl.files.at("CMakeLists.txt").find("Vulkan::Vulkan") == std::string::npos);
@@ -1562,6 +1570,7 @@ static int generateAndroidCase(const fs::path& pack, const fs::path& output) {
   assert(bundle.files.at("main.cpp").find("LoadStudioImages(state") != std::string::npos);
   assert(bundle.files.at("main.cpp").find("ReleaseStudioImages(state") != std::string::npos);
   assert(bundle.files.at("main.cpp").find("STUDIO_IMAGE_ADAPTER") == std::string::npos);
+  assert(bundle.files.at("CMakeLists.txt").find("cxx_std_20") != std::string::npos);
   assert(bundle.files.at("CMakeLists.txt").find("imgui-knobs.cpp") != std::string::npos);
   assert(bundle.files.count("LICENSE.imgui-knobs.txt"));
   const auto exported = exportAndroidCppBundle(project, pack, output);
@@ -1591,6 +1600,8 @@ static int generateAppleCases(const fs::path& packs, const fs::path& output) {
     assert(bundle.generated.complete() && bundle.generated.hasImageTextures && bundle.generated.hasKnobs);
     assert(bundle.files.at("ui.hpp") == expected.code);
     const auto& cmake = bundle.files.at("CMakeLists.txt");
+    assert(cmake.find("CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES") != std::string::npos);
+    assert(cmake.find("OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED YES") != std::string::npos);
     assert(cmake.find(ios ? "set(studio_target \"iOS\")" : "set(studio_target \"Darwin\")") != std::string::npos);
     assert(cmake.find("@STUDIO_APPLE_") == std::string::npos);
     assert(cmake.find("FetchContent_Declare(stb") != std::string::npos);
@@ -1613,14 +1624,14 @@ static int generateAppleCases(const fs::path& packs, const fs::path& output) {
 }
 
 int main(int argc, char** argv) {
-  if (argc == 4 && std::string_view(argv[1]) == "--apple") return generateAppleCases(fs::u8path(argv[2]),fs::u8path(argv[3]));
-  if (argc == 4 && std::string_view(argv[1]) == "--android") return generateAndroidCase(fs::u8path(argv[2]),fs::u8path(argv[3]));
-  if (argc == 3 && std::string_view(argv[1]) == "--vulkan") return generateVulkanCase(fs::u8path(argv[2]));
+  if (argc == 4 && std::string_view(argv[1]) == "--apple") return generateAppleCases(pathFromUtf8(argv[2]),pathFromUtf8(argv[3]));
+  if (argc == 4 && std::string_view(argv[1]) == "--android") return generateAndroidCase(pathFromUtf8(argv[2]),pathFromUtf8(argv[3]));
+  if (argc == 3 && std::string_view(argv[1]) == "--vulkan") return generateVulkanCase(pathFromUtf8(argv[2]));
   assert(sanitizeIdent("__class__") == "value_class");
   assert(CppCodegen::number(48) == "48.0f");
   assert(escapeString(std::string("\0" "7",2)) == "\\0007");
   if (argc != 2) { std::cerr << "Expected output directory\n"; return 1; }
-  const auto output = fs::absolute(fs::u8path(argv[1])); fs::create_directories(output);
+  const auto output = fs::absolute(pathFromUtf8(argv[1])); fs::create_directories(output);
   for (const auto* name : {"blank","scene_inspector","render_settings","debug_console","all_widgets"}) {
     const auto loaded = loadProjectFile(fs::path(STUDIO_FIXTURES_DIR) / (std::string(name) + ".json"));
     assert(loaded); generateCase(output / name,*loaded.project,false);
@@ -1659,6 +1670,7 @@ int main(int argc, char** argv) {
   assert(fs::remove(destination));
   // Stable scaffold consumed by the independent configure/build verification.
   const auto bundle = generateCppBundle(edge);
+  assert(bundle.files.at("CMakeLists.txt").find("set(CMAKE_CXX_STANDARD 20)") != std::string::npos);
   fs::create_directories(output / "scaffold");
   for (const auto& file : bundle.files) write(output / "scaffold" / file.first,file.second);
   std::cout << "Generated eight cases, three modes; export preservation verified.\n";

@@ -23,6 +23,15 @@ namespace {
 
 constexpr size_t kRecentProjectLimit = 10;
 constexpr size_t kRecentFileLimit = 256 * 1024;
+constexpr char kWelcomeNewsId[] = "workspace-1.0.2";
+
+bool beginEditorPanel(const char* id, ImGuiWindowFlags flags) {
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+  const bool visible = ImGui::Begin(id, nullptr, flags);
+  ImGui::PopStyleVar(2);
+  return visible;
+}
 
 void selectCppRenderer(const std::string& label, CppRenderer& renderer) {
   if (ImGui::BeginCombo(label.c_str(),cppRendererLabel(renderer))) {
@@ -85,9 +94,9 @@ void clipCanvasWindow(ImVec2 minimum, ImVec2 maximum) {
 std::optional<std::filesystem::path> browseForJsonFile(const StudioLocale& locale, std::string& error,
     const std::filesystem::path& initialFolder = {}, const std::string* suggestedFilename = nullptr) {
   std::array<wchar_t, 32768> selected{};
-  auto filter = std::filesystem::u8path(locale.text(StudioText::JsonFilter)).wstring();
+  auto filter = pathFromUtf8(locale.text(StudioText::JsonFilter)).wstring();
   filter.append(L"\0*.json\0", 8);
-  filter.append(std::filesystem::u8path(locale.text(StudioText::AllFiles)).wstring());
+  filter.append(pathFromUtf8(locale.text(StudioText::AllFiles)).wstring());
   filter.append(L"\0*.*\0", 5);
   OPENFILENAMEW picker{};
   picker.lStructSize = sizeof(picker);
@@ -97,12 +106,12 @@ std::optional<std::filesystem::path> browseForJsonFile(const StudioLocale& local
   picker.nMaxFile = static_cast<DWORD>(selected.size());
   picker.Flags = OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER;
   const auto folder = initialFolder.wstring();
-  const auto title = std::filesystem::u8path(locale.text(
+  const auto title = pathFromUtf8(locale.text(
       suggestedFilename ? StudioText::SaveAs : StudioText::OpenJson)).wstring();
   picker.lpstrInitialDir = folder.empty() ? nullptr : folder.c_str();
   picker.lpstrTitle = title.c_str();
   if (suggestedFilename) {
-    const auto suggested = std::filesystem::u8path(*suggestedFilename).wstring();
+    const auto suggested = pathFromUtf8(*suggestedFilename).wstring();
     std::copy_n(suggested.begin(), std::min(suggested.size(), selected.size() - 1), selected.begin());
     picker.lpstrDefExt = L"json";
     picker.Flags |= OFN_OVERWRITEPROMPT;
@@ -208,6 +217,12 @@ StudioApp::StudioApp(bool persistenceEnabled, std::optional<StudioProject> initi
       locale_.load(state);
       appearance_ = loadEditorAppearance(state);
       layout_ = loadEditorLayout(state);
+      const auto welcomeNews = readTextFile(state / "welcome_news.json", 4096);
+      if (welcomeNews) {
+        const auto stored = Json::parse(welcomeNews.text, nullptr, false);
+        const auto dismissed = stored.find("dismissed");
+        welcomeNewsDismissed_ = dismissed != stored.end() && *dismissed == kWelcomeNewsId;
+      }
       updates_.load(state);
     }
     catch (const std::filesystem::filesystem_error&) { /* The default language is still usable. */ }
@@ -229,7 +244,7 @@ StudioApp::StudioApp(bool persistenceEnabled, std::optional<StudioProject> initi
     } catch (const std::exception& e) { libraryStatus_ = e.what(); }
     try {
       if (!buildProfiles_.load(defaultStudioStateDirectory() / "build_profiles.json",
-          (std::filesystem::current_path() / "build" / "studio-projects").u8string()))
+          pathToUtf8(std::filesystem::current_path() / "build" / "studio-projects")))
         buildProfileStatus_ = "Perfiles en modo de sesion: " + buildProfiles_.error();
       const auto initialized = recoverySession_.initialize(defaultStudioStateDirectory());
       if (!initialized) fileStatus_ = std::string(tr(StudioText::RecoveryUnavailable)) + initialized.error;
@@ -249,7 +264,7 @@ StudioApp::StudioApp(bool persistenceEnabled, std::optional<StudioProject> initi
           if (!item.is_string()) continue;
           const auto& name = item.get_ref<const std::string&>();
           if (!name.empty() && name.find('\0') == std::string::npos)
-            recentProjects_.push_back(std::filesystem::u8path(name));
+            recentProjects_.push_back(pathFromUtf8(name));
         }
       }
     } catch (const std::exception&) {
@@ -436,7 +451,7 @@ void StudioApp::persistSession() {
   RecoveryDocument document;
   document.project = project_; document.snapshots = snapshots_;
   document.past = past_; document.future = future_;
-  document.originalPath = projectPath_.empty() ? recoveryOriginPath_ : projectPath_.u8string();
+  document.originalPath = projectPath_.empty() ? recoveryOriginPath_ : pathToUtf8(projectPath_);
   document.savedAtMs = nowUnixMs();
   const auto saved = recoverySession_.checkpoint(document);
   if (saved) recoveryDirty_ = false;
@@ -604,7 +619,7 @@ void StudioApp::rememberProject(const std::filesystem::path& path) {
     recentProjects_.insert(recentProjects_.begin(), std::move(normalized));
     if (recentProjects_.size() > kRecentProjectLimit) recentProjects_.pop_back();
     auto list = Json::array();
-    for (const auto& recent : recentProjects_) list.push_back(recent.u8string());
+    for (const auto& recent : recentProjects_) list.push_back(pathToUtf8(recent));
     const auto saved = writeTextFileAtomically(list.dump(), defaultStudioStateDirectory() / "recent_projects.json", kRecentFileLimit);
     if (!saved) fileStatus_ += std::string("\n") + tr(StudioText::SaveRecentsError) + saved.error;
   } catch (const std::exception&) {
@@ -678,11 +693,6 @@ void StudioApp::renderAppearance() {
       }
       ImGui::EndCombo();
     }
-    ImGui::TextUnformatted(tr(StudioText::EditorRounding));
-    ImGui::SetNextItemWidth(-1.0f);
-    if (ImGui::SliderInt("##EditorRounding", &appearance_.rounding, 0, 18, "%d", ImGuiSliderFlags_AlwaysClamp))
-      appearanceDirty_ = true;
-    save |= ImGui::IsItemDeactivatedAfterEdit();
   }
   ImGui::End();
   if (!save) return;
@@ -701,57 +711,163 @@ void StudioApp::renderWelcome() {
   ImGui::SetNextWindowPos(viewport->WorkPos);
   ImGui::SetNextWindowSize(viewport->WorkSize);
   const auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
+  const ImVec4 panelColor = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+  ImGui::PushStyleColor(ImGuiCol_WindowBg, workspaceColor());
   if (ImGui::Begin("##StudioWelcome", nullptr, flags)) {
-    const float width = std::min(680.0f, ImGui::GetContentRegionAvail().x);
+    const float width = std::min(1080.0f, std::max(1.0f, ImGui::GetContentRegionAvail().x - 28.0f));
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (viewport->WorkSize.x - width) * 0.5f));
-    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), viewport->WorkSize.y * 0.12f));
+    ImGui::SetCursorPosY(std::max(ImGui::GetCursorPosY(), std::min(38.0f, viewport->WorkSize.y * 0.035f)));
     if (ImGui::BeginChild("##WelcomeContent", ImVec2(width, 0))) {
-      ImGui::TextUnformatted("ImGui Studio");
-      ImGui::SetNextItemWidth(std::min(210.0f, width * 0.45f));
-      if (ImGui::BeginCombo(label(StudioText::Language, width * 0.44f).c_str(),
-                           locale_.name(locale_.selected()).c_str())) {
-        renderLanguageChoices();
-        ImGui::EndCombo();
-      }
-      const auto appearanceLabel = label(StudioText::EditorAppearance, width * 0.4f);
-      sameLineIfFits(appearanceLabel.c_str());
-      if (ImGui::Button(appearanceLabel.c_str())) showAppearance_ = true;
-      const auto updatesLabel = label(StudioText::StudioUpdatesTitle, width - 24.0f);
-      sameLineIfFits(updatesLabel.c_str());
-      if (ImGui::Button(updatesLabel.c_str())) showUpdates_ = true;
-      ImGui::Spacing();
-      const float buttonMin = std::min(155.0f, width * 0.4f);
-      const auto welcomeButton = [&](const std::string& title) {
-        const float textWidth = ImGui::CalcTextSize(title.c_str(), nullptr, true).x;
-        const float width = std::max(buttonMin, textWidth + 2 * ImGui::GetStyle().FramePadding.x);
-        return ImGui::Button(title.c_str(), ImVec2(width, 38));
-      };
-      if (welcomeButton(label(StudioText::WelcomeNew, width - 30.0f))) requestAction(PendingAction::New);
-      const auto openLabel = label(StudioText::WelcomeOpen, width - 30.0f);
-      sameLineIfFits(openLabel.c_str(), buttonMin);
-      if (welcomeButton(openLabel)) requestAction(PendingAction::Open);
-      ImGui::Spacing();
-      ImGui::SeparatorText(tr(StudioText::Recents));
-      if (recentProjects_.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tr(StudioText::RecentsEmpty));
-        ImGui::PopTextWrapPos();
-      }
-      std::optional<std::filesystem::path> chosen;
-      for (size_t i = 0; i < recentProjects_.size(); ++i) {
-        const auto& recent = recentProjects_[i];
-        ImGui::PushID(static_cast<int>(i));
-        if (ImGui::Selectable((recent.filename().u8string() + "###recent").c_str())) chosen = recent;
-        ImGui::TextWrapped("%s", recent.u8string().c_str());
-        ImGui::PopID();
-        if (chosen) break;
-      }
-      if (chosen) openProject(*chosen);
-      if (fileDialog_ == FileDialog::None && !fileError_.empty()) ImGui::TextWrapped("%s", fileError_.c_str());
+      renderWelcomeToolbar(width);
+      ImGui::Dummy(ImVec2(0, 10));
+      const float available = std::max(1.0f, ImGui::GetContentRegionAvail().x - 4.0f);
+      const bool compact = available < 830.0f;
+      const float gap = 24.0f;
+      const float projectWidth = compact ? available : std::floor((available - gap) * 0.53f);
+      ImGui::PushStyleColor(ImGuiCol_ChildBg, panelColor);
+      renderWelcomeProjects(projectWidth);
+      if (compact) ImGui::Spacing();
+      else ImGui::SameLine(0, gap);
+      renderWelcomeFeature(compact ? available : available - projectWidth - gap, compact);
+      ImGui::PopStyleColor();
     }
     ImGui::EndChild();
   }
   ImGui::End();
+  ImGui::PopStyleColor();
+}
+
+void StudioApp::renderWelcomeToolbar(float width) {
+  constexpr char settingsPopup[] = "##WelcomeSettingsMenu";
+  const auto& style = ImGui::GetStyle();
+  const float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - 4.0f;
+  ImGui::BeginGroup();
+  if (images_) {
+    const auto icon = images_->appIconTexture();
+    if (icon.id) {
+      ImGui::Image(icon.id, ImVec2(30, 30));
+      ImGui::SameLine(0, 9);
+    }
+  }
+  ImGui::SetWindowFontScale(1.75f);
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextUnformatted("ImGui Studio");
+  ImGui::SetWindowFontScale(1.0f);
+  ImGui::EndGroup();
+
+  const float labelWidth = width * 0.22f;
+  const auto settings = label(StudioText::WelcomeSettings, labelWidth);
+  const auto updates = label(StudioText::StudioUpdatesTitle, labelWidth);
+  const float actionsWidth = ImGui::CalcTextSize(settings.c_str(), nullptr, true).x +
+    ImGui::CalcTextSize(updates.c_str(), nullptr, true).x + 4 * style.FramePadding.x + style.ItemSpacing.x;
+  if (ImGui::GetItemRectSize().x + style.ItemSpacing.x + actionsWidth < width)
+    ImGui::SameLine(right - actionsWidth);
+  if (ImGui::Button(settings.c_str(), ImVec2(0, 30))) ImGui::OpenPopup(settingsPopup);
+  const auto settingsAnchor = ImGui::GetItemRectMax();
+  ImGui::SameLine();
+  if (ImGui::Button(updates.c_str(), ImVec2(0, 30))) showUpdates_ = true;
+
+  if (ImGui::IsPopupOpen(settingsPopup)) {
+    ImGui::SetNextWindowPos(ImVec2(settingsAnchor.x, settingsAnchor.y + 5),
+      ImGuiCond_Appearing, ImVec2(1, 0));
+    ImGui::SetNextWindowSize(ImVec2(std::min(280.0f, width), 0), ImGuiCond_Appearing);
+  }
+  if (ImGui::BeginPopup(settingsPopup)) {
+    const float available = ImGui::GetContentRegionAvail().x;
+    ImGui::SetNextItemWidth(available * 0.60f);
+    if (ImGui::BeginCombo(label(StudioText::Language, available * 0.33f).c_str(),
+                         locale_.name(locale_.selected()).c_str())) {
+      renderLanguageChoices();
+      ImGui::EndCombo();
+      if (pendingLanguage_) ImGui::CloseCurrentPopup();
+    }
+    if (ImGui::MenuItem(label(StudioText::EditorAppearance, available - 8.0f).c_str())) showAppearance_ = true;
+    ImGui::EndPopup();
+  }
+  ImGui::Separator();
+}
+
+void StudioApp::renderWelcomeProjects(float width) {
+  constexpr auto flags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY;
+  std::optional<std::filesystem::path> chosen;
+  if (ImGui::BeginChild("##WelcomeProjects", ImVec2(width, 0), flags)) {
+    const auto& style = ImGui::GetStyle();
+    const float available = ImGui::GetContentRegionAvail().x;
+    const bool stack = available < 320.0f;
+    const float actionWidth = stack ? available : std::floor((available - style.ItemSpacing.x) * 0.5f);
+    const float textWidth = std::max(1.0f, actionWidth - 2 * style.FramePadding.x);
+    const ImVec2 actionSize(actionWidth, 38);
+    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+    if (ImGui::Button(label(StudioText::WelcomeNew, textWidth).c_str(), actionSize))
+      requestAction(PendingAction::New);
+    ImGui::PopStyleColor();
+    if (!stack) ImGui::SameLine();
+    if (ImGui::Button(label(StudioText::WelcomeOpen, textWidth).c_str(), actionSize))
+      requestAction(PendingAction::Open);
+    ImGui::Spacing();
+    ImGui::SeparatorText(tr(StudioText::Recents));
+    if (recentProjects_.empty()) {
+      ImGui::PushTextWrapPos(0.0f);
+      ImGui::TextDisabled("%s", tr(StudioText::RecentsEmpty));
+      ImGui::PopTextWrapPos();
+    }
+    for (size_t i = 0; i < recentProjects_.size(); ++i) {
+      const auto& recent = recentProjects_[i];
+      ImGui::PushID(static_cast<int>(i));
+      if (ImGui::Selectable((pathToUtf8(recent.filename()) + "###recent").c_str())) chosen = recent;
+      ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+      ImGui::TextWrapped("%s", pathToUtf8(recent).c_str());
+      ImGui::PopStyleColor();
+      ImGui::PopID();
+      if (chosen) break;
+    }
+    if (fileDialog_ == FileDialog::None && !fileError_.empty()) ImGui::TextWrapped("%s", fileError_.c_str());
+  }
+  ImGui::EndChild();
+  if (chosen) openProject(*chosen);
+}
+
+void StudioApp::renderWelcomeFeature(float width, bool compact) {
+  ImGui::BeginGroup();
+  const auto artwork = [&] {
+    if (!images_) return;
+    const auto image = images_->welcomeTexture();
+    if (image.id) {
+      const auto pos = ImGui::GetCursorScreenPos();
+      const float height = compact ? std::min(136.0f, width * 0.36f) : width * 0.60f;
+      const float cropY = std::min(1.0f, (height / width) * (static_cast<float>(image.width) / image.height));
+      const float cropX = std::min(1.0f, (width / height) * (static_cast<float>(image.height) / image.width));
+      ImGui::GetWindowDrawList()->AddImageRounded(image.id, pos, ImVec2(pos.x + width, pos.y + height),
+        ImVec2((1 - cropX) * 0.5f, (1 - cropY) * 0.5f),
+        ImVec2((1 + cropX) * 0.5f, (1 + cropY) * 0.5f), IM_COL32_WHITE, 10);
+      ImGui::Dummy(ImVec2(width, height));
+    }
+  };
+  if (!compact) artwork();
+  if (!welcomeNewsDismissed_) {
+    constexpr auto flags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY;
+    if (ImGui::BeginChild("##WelcomeNews", ImVec2(width, 0), flags)) {
+      ImGui::SeparatorText(tr(StudioText::WelcomeNewsTitle));
+      ImGui::TextWrapped("%s", tr(StudioText::WelcomeNewsBody));
+      const auto notes = label(StudioText::UpdateViewRelease);
+      ImGui::TextLinkOpenURL(notes.c_str(), studioReleasesPage);
+      const auto dismiss = label(StudioText::WelcomeNewsDismiss);
+      sameLineIfFits(dismiss.c_str());
+      if (ImGui::SmallButton(dismiss.c_str())) {
+        welcomeNewsDismissed_ = true;
+        if (persistenceEnabled_) {
+          try {
+            const auto result = writeTextFileAtomically(Json{{"dismissed", kWelcomeNewsId}}.dump() + "\n",
+              defaultStudioStateDirectory() / "welcome_news.json", 4096);
+            if (!result) fileError_ = tr(StudioText::WelcomeNewsSaveError);
+          } catch (const std::exception&) { fileError_ = tr(StudioText::WelcomeNewsSaveError); }
+        }
+      }
+    }
+    ImGui::EndChild();
+  }
+  if (compact) artwork();
+  ImGui::EndGroup();
 }
 
 bool StudioApp::saveProject(bool saveAs) {
@@ -780,7 +896,7 @@ bool StudioApp::saveProjectTo(const std::filesystem::path& path, bool allowRepla
   fileError_.clear();
   if (!same) projectPath_ = destination;
   savedState_ = projectToJson(project_).dump();
-  fileStatus_ = std::string(tr(StudioText::SavedStatus)) + projectPath_.u8string();
+  fileStatus_ = std::string(tr(StudioText::SavedStatus)) + pathToUtf8(projectPath_);
   rememberProject(projectPath_);
   if (!same || !historyFile_) bindHistory(projectPath_, false);
   recoveryOriginPath_.clear();
@@ -798,14 +914,14 @@ void StudioApp::requestProjectPicker(FileDialog mode) {
   auto previous = projectPath_;
   if (previous.empty()) {
     if (mode == FileDialog::Open && !recentProjects_.empty()) previous = recentProjects_.front();
-    if (mode == FileDialog::SaveAs) previous = std::filesystem::u8path(recoveryOriginPath_);
+    if (mode == FileDialog::SaveAs) previous = pathFromUtf8(recoveryOriginPath_);
   }
   std::error_code error;
   fileBrowser_.folder = previous.empty() ? projectFileHome() : std::filesystem::absolute(previous, error).parent_path();
   if (error || fileBrowser_.folder.empty()) fileBrowser_.folder = projectFileHome();
   if (mode == FileDialog::SaveAs)
     fileBrowser_.filename = projectPath_.empty() ?
-      (recoveryOriginPath_.empty() ? "project.json" : "recovered-project.json") : projectPath_.filename().u8string();
+      (recoveryOriginPath_.empty() ? "project.json" : "recovered-project.json") : pathToUtf8(projectPath_.filename());
   openProjectPicker_ = true;
 }
 
@@ -836,7 +952,7 @@ void StudioApp::renderProjectFilePicker() {
           continuePendingAction();
           return;
         }
-        if (!opening) fileBrowser_.filename = selected->filename().u8string();
+        if (!opening) fileBrowser_.filename = pathToUtf8(selected->filename());
         fileBrowser_.folder = selected->parent_path();
       } else if (fileError_.empty()) {
         fileDialog_ = FileDialog::None;
@@ -860,14 +976,14 @@ void StudioApp::renderProjectFilePicker() {
   ImGui::BeginDisabled(parent.empty() || parent == fileBrowser_.folder);
   if (ImGui::Button(label(StudioText::ParentFolder).c_str())) selectFolder(parent);
   ImGui::EndDisabled();
-  ImGui::TextWrapped("%s", fileBrowser_.folder.u8string().c_str());
+  ImGui::TextWrapped("%s", pathToUtf8(fileBrowser_.folder).c_str());
   std::optional<ProjectFileBrowser::Entry> selection;
   if (ImGui::BeginChild("##ProjectDirectory", ImVec2(0, std::min(220.0f, ImGui::GetMainViewport()->WorkSize.y * 0.35f)),
                         ImGuiChildFlags_Borders)) {
     int row = 0;
     for (const auto& entry : fileBrowser_.entries) {
       ImGui::PushID(row++);
-      const auto name = entry.path.filename().u8string();
+      const auto name = pathToUtf8(entry.path.filename());
       const auto caption = (entry.directory ? name + "/" : name) + "###project_entry";
       const bool selected = !entry.directory && (opening ? entry.path == selectedProjectFile_ : name == fileBrowser_.filename);
       if (ImGui::Selectable(caption.c_str(), selected)) selection = entry;
@@ -883,7 +999,7 @@ void StudioApp::renderProjectFilePicker() {
       fileError_.clear();
     }
     else {
-      fileBrowser_.filename = selection->path.filename().u8string();
+      fileBrowser_.filename = pathToUtf8(selection->path.filename());
       confirmOverwrite_ = false;
     }
   }
@@ -1000,15 +1116,15 @@ void StudioApp::renderProjectDialogs() {
     ImGui::PopTextWrapPos();
     if (!fileError_.empty()) ImGui::TextWrapped("%s", fileError_.c_str());
     if (ImGui::Button(label(StudioText::Export, width - 12.0f).c_str())) {
-      const auto path = std::filesystem::u8path(projectPathBuf_);
-      const auto result = android ? exportAndroidCppBundle(project_,std::filesystem::u8path(packPath),path) :
-        macos || ios ? exportAppleCppBundle(project_,std::filesystem::u8path(packPath),path,
+      const auto path = pathFromUtf8(projectPathBuf_);
+      const auto result = android ? exportAndroidCppBundle(project_,pathFromUtf8(packPath),path) :
+        macos || ios ? exportAppleCppBundle(project_,pathFromUtf8(packPath),path,
                                             ios ? AppleCppTarget::IOS : AppleCppTarget::MacOS) :
         python ? exportPythonBundle(project_,path) : csharp ? exportCSharpBundle(project_,path) :
         java ? exportJavaBundle(project_,path) : c ? exportCBundle(project_,path) :
         rust ? exportRustBundle(project_,path) : exportCppBundle(project_,path,exportCppRenderer_);
       if (result) {
-        fileStatus_ = std::string(tr(StudioText::Exported)) + path.u8string() + "\n" + tr(StudioText::CheckExportReport);
+        fileStatus_ = std::string(tr(StudioText::Exported)) + pathToUtf8(path) + "\n" + tr(StudioText::CheckExportReport);
         fileDialog_ = FileDialog::None;
         ImGui::CloseCurrentPopup();
       } else fileError_ = std::string(tr(StudioText::ExportError)) + result.error;
@@ -1096,7 +1212,7 @@ void StudioApp::renderFrame() {
   const ImGuiViewport* vp = ImGui::GetMainViewport();
   const float availW = vp->WorkSize.x;
   const float availH = vp->WorkSize.y;
-  constexpr float gap = 6;
+  constexpr float gap = 4;
   const bool widgets = layout_.widgets && !layout_.canvasOnly;
   const bool hierarchy = layout_.hierarchy && !layout_.canvasOnly;
   const bool inspector = layout_.inspector && !layout_.canvasOnly;
@@ -1126,6 +1242,9 @@ void StudioApp::renderFrame() {
   const float rightX = centerX + centerW + rightGap;
   const float bottomY = vp->WorkPos.y + availH;
 
+  // Match the panel backgrounds across the invisible resize strips.
+  ImGui::GetBackgroundDrawList()->AddRectFilled(vp->WorkPos,
+    {vp->WorkPos.x + availW, bottomY}, ImGui::GetColorU32(ImGuiCol_WindowBg));
   widgetShortcutFocus_ = false;
   if (widgets) renderWidgetPalette(vp->WorkPos.x, vp->WorkPos.y, leftW, widgetH);
   if (hierarchy) renderHierarchy(vp->WorkPos.x, bottomY - hierarchyH, leftW, hierarchyH);
@@ -1367,7 +1486,7 @@ void StudioApp::renderWidgetLibrary() {
             ImGui::InputTextWithHint("##LibraryExportPath", tr(StudioText::Path), &libraryExportPath_);
             ImGui::BeginDisabled(libraryExportPath_.empty());
             if (ImGui::Button(label(StudioText::Export).c_str())) {
-              const auto result = widgetLibrary_.exportFile(*selected, std::filesystem::u8path(libraryExportPath_));
+              const auto result = widgetLibrary_.exportFile(*selected, pathFromUtf8(libraryExportPath_));
               libraryStatus_ = result ? std::string(tr(StudioText::Exported)) + libraryExportPath_ : result.error;
               if (result) exportLibraryWidget_ = false;
             }
@@ -1417,12 +1536,12 @@ void StudioApp::renderWidgetLibrary() {
         ImGui::InputTextWithHint("##LibraryImportPath", tr(StudioText::Path), &libraryImportPath_);
 #ifdef _WIN32
         if (ImGui::Button(label(StudioText::Browse).c_str()))
-          if (const auto picked = browseForJsonFile(locale_, libraryStatus_)) libraryImportPath_ = picked->u8string();
+          if (const auto picked = browseForJsonFile(locale_, libraryStatus_)) libraryImportPath_ = pathToUtf8(*picked);
         ImGui::SameLine();
 #endif
         ImGui::BeginDisabled(libraryImportPath_.empty());
         if (ImGui::Button(label(StudioText::LibraryImport).c_str())) {
-          const auto result = widgetLibrary_.importFile(std::filesystem::u8path(libraryImportPath_));
+          const auto result = widgetLibrary_.importFile(pathFromUtf8(libraryImportPath_));
           libraryStatus_ = result ? tr(StudioText::LibrarySaved) : result.error;
           if (result) {
             librarySelection_ = result.id;
@@ -1638,12 +1757,14 @@ bool StudioApp::renderPanelSplitter(const char* id, ImVec2 pos, ImVec2 size, boo
         layoutDirty_ = true;
       }
     }
-    const auto color = ImGui::GetColorU32(hovered || active ? ImGuiCol_SeparatorActive : ImGuiCol_Separator);
-    const ImVec2 center(pos.x + size.x * 0.5f, pos.y + size.y * 0.5f);
-    const float length = std::min(15.0f, (vertical ? size.y : size.x) * 0.5f);
-    const ImVec2 span(vertical ? 0 : length, vertical ? length : 0);
-    ImGui::GetWindowDrawList()->AddLine({center.x - span.x, center.y - span.y},
-      {center.x + span.x, center.y + span.y}, color, 2);
+    if (hovered || active) {
+      const auto color = ImGui::GetColorU32(active ? ImGuiCol_SeparatorActive : ImGuiCol_SeparatorHovered);
+      const ImVec2 center(pos.x + size.x * 0.5f, pos.y + size.y * 0.5f);
+      const float length = std::min(15.0f, (vertical ? size.y : size.x) * 0.5f);
+      const ImVec2 span(vertical ? 0 : length, vertical ? length : 0);
+      ImGui::GetWindowDrawList()->AddLine({center.x - span.x, center.y - span.y},
+        {center.x + span.x, center.y + span.y}, color, 2);
+    }
   }
   ImGui::End();
   ImGui::PopStyleVar(4);
@@ -1655,7 +1776,7 @@ void StudioApp::renderWidgetPalette(float x, float y, float width, float height)
   ImGui::SetNextWindowSize(ImVec2(width, height), ImGuiCond_Always);
   const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
-  if (ImGui::Begin("##WidgetPalette", nullptr, flags)) {
+  if (beginEditorPanel("##WidgetPalette", flags)) {
     renderPanelHeading(StudioText::Widgets, layout_.widgets);
     if (!widgetDraft_ && ImGui::Button(label(StudioText::Library, std::max(36.0f, width - 36.0f)).c_str(),
                                       ImVec2(-1.0f, 0.0f))) showWidgetLibrary_ = true;
@@ -1711,7 +1832,7 @@ void StudioApp::renderHierarchy(float x, float y, float width, float height) {
   ImGui::SetNextWindowSize(ImVec2(width, height), ImGuiCond_Always);
   const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
-  if (ImGui::Begin("##Hierarchy", nullptr, flags)) {
+  if (beginEditorPanel("##Hierarchy", flags)) {
     widgetShortcutFocus_ |= ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
     renderPanelHeading(StudioText::Hierarchy, layout_.hierarchy);
     const auto location = locateNode(project_.nodes, selectedNodeId());
@@ -1837,7 +1958,7 @@ void StudioApp::renderCenterCanvas(float x, float y, float w, float h) {
                            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar |
                            ImGuiWindowFlags_NoBringToFrontOnFocus;
 
-  if (ImGui::Begin("##CenterCanvas", nullptr, flags)) {
+  if (beginEditorPanel("##CenterCanvas", flags)) {
     widgetShortcutFocus_ |= ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 p0 = ImGui::GetCursorScreenPos();
@@ -2004,7 +2125,7 @@ bool StudioApp::renderImageProperties(ImGuiNode& node, const StudioProject& edit
   const bool load = ImGui::Button(surfaceLabel(StudioText::ImportImage).c_str());
   ImGui::EndDisabled();
   if (load) {
-    auto imported = importImage(std::filesystem::u8path(imagePath_));
+    auto imported = importImage(pathFromUtf8(imagePath_));
     imageError_ = std::move(imported.error);
     if (imported.asset) {
       const auto previous = asset;
@@ -2031,7 +2152,7 @@ void StudioApp::renderRightInspector(float x, float y, float w, float h) {
   ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
                            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
 
-  if (ImGui::Begin("##RightInspector", nullptr, flags)) {
+  if (beginEditorPanel("##RightInspector", flags)) {
     widgetShortcutFocus_ |= ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
     renderPanelHeading(StudioText::Inspector, layout_.inspector);
 
@@ -2127,7 +2248,7 @@ void StudioApp::renderCodeDrawer(float x, float y, float w, float h) {
   ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
                            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
 
-  if (ImGui::Begin("##CodeDrawer", nullptr, flags)) {
+  if (beginEditorPanel("##CodeDrawer", flags)) {
     renderPanelHeading(StudioText::GeneratedCode, layout_.code);
     const bool compact = ImGui::GetContentRegionAvail().x < 450.0f;
     ImGui::SetNextItemWidth(compact ? 95.0f : 135.0f);
@@ -2241,14 +2362,14 @@ void StudioApp::renderBuildWindow() {
     ImGui::BeginDisabled(!persistenceEnabled_ || !buildProfiles_.writable());
     if (ImGui::Button(surfaceLabel(StudioText::SaveProfiles).c_str())) {
       const auto result = buildProfiles_.save();
-      buildProfileStatus_ = result ? std::string(tr(StudioText::SavedStatus)) + buildProfiles_.path().u8string() : result.error;
+      buildProfileStatus_ = result ? std::string(tr(StudioText::SavedStatus)) + pathToUtf8(buildProfiles_.path()) : result.error;
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(!persistenceEnabled_ || buildProfiles_.path().empty());
     if (ImGui::Button(surfaceLabel(StudioText::ReloadProfiles).c_str())) {
       const auto path = buildProfiles_.path();
-      const bool loaded = buildProfiles_.load(path,(std::filesystem::current_path() / "build" / "studio-projects").u8string());
+      const bool loaded = buildProfiles_.load(path,pathToUtf8(std::filesystem::current_path() / "build" / "studio-projects"));
       buildProfileStatus_ = loaded ? tr(StudioText::ProfilesRestored) : buildProfiles_.error();
     }
     ImGui::EndDisabled();
@@ -2327,7 +2448,7 @@ void StudioApp::renderBuildWindow() {
     if (ImGui::Button(surfaceLabel(StudioText::DetectTools).c_str())) {
       const auto found = detectToolchain();
       const auto pathOrStatus = [&](const std::filesystem::path& path, StudioText status = StudioText::MissingTool) {
-        return path.empty() ? std::string(tr(status)) : path.u8string();
+        return path.empty() ? std::string(tr(status)) : pathToUtf8(path);
       };
       if (rust) {
         const auto cargo = RustBuild::findCargo(buildSettings_.cargo);
@@ -2336,13 +2457,13 @@ void StudioApp::renderBuildWindow() {
         const auto tools = JavaBuild::findTools(buildSettings_.jdkHome);
         toolchainStatus_ = "javac: " + pathOrStatus(tools.javac) + "\njava: " + pathOrStatus(tools.java);
       } else if (python) {
-        if (!found.python.empty()) buildSettings_.python = found.python.u8string();
+        if (!found.python.empty()) buildSettings_.python = pathToUtf8(found.python);
         toolchainStatus_ = "Python (PATH): " + pathOrStatus(found.python);
       } else if (csharp) {
-        if (!found.dotnet.empty()) buildSettings_.dotnet = found.dotnet.u8string();
+        if (!found.dotnet.empty()) buildSettings_.dotnet = pathToUtf8(found.dotnet);
         toolchainStatus_ = "dotnet: " + pathOrStatus(found.dotnet);
       } else {
-        if (!found.cmake.empty()) buildSettings_.cmake = found.cmake.u8string();
+        if (!found.cmake.empty()) buildSettings_.cmake = pathToUtf8(found.cmake);
         toolchainStatus_ = "CMake: " + pathOrStatus(found.cmake) +
           "\nC++ (PATH): " + pathOrStatus(found.compiler, StudioText::DetectByCmake) +
           "\nC (PATH): " + pathOrStatus(found.cCompiler, StudioText::DetectByCmake);
@@ -2360,13 +2481,13 @@ void StudioApp::renderBuildWindow() {
         ImGui::InputText(surfaceLabel(StudioText::ImguiSources).c_str(),&buildSettings_.imguiSource);
       }
     }
-    if (ImGui::Button(surfaceLabel(StudioText::CompileNow).c_str())) nativeBuild_.build(project_,std::filesystem::u8path(buildWorkspace_),buildSettings_);
+    if (ImGui::Button(surfaceLabel(StudioText::CompileNow).c_str())) nativeBuild_.build(project_,pathFromUtf8(buildWorkspace_),buildSettings_);
     ImGui::SameLine();
-    const bool canRun = nativeBuild_.canRun(project_,buildSettings_,std::filesystem::u8path(buildWorkspace_));
+    const bool canRun = nativeBuild_.canRun(project_,buildSettings_,pathFromUtf8(buildWorkspace_));
     ImGui::BeginDisabled(!canRun);
-    if (ImGui::Button(surfaceLabel(StudioText::RunNow).c_str())) nativeBuild_.run(project_,buildSettings_,std::filesystem::u8path(buildWorkspace_));
+    if (ImGui::Button(surfaceLabel(StudioText::RunNow).c_str())) nativeBuild_.run(project_,buildSettings_,pathFromUtf8(buildWorkspace_));
     ImGui::SameLine();
-    if (ImGui::Button(surfaceLabel(StudioText::TestStartup).c_str())) nativeBuild_.run(project_,buildSettings_,std::filesystem::u8path(buildWorkspace_),true);
+    if (ImGui::Button(surfaceLabel(StudioText::TestStartup).c_str())) nativeBuild_.run(project_,buildSettings_,pathFromUtf8(buildWorkspace_),true);
     ImGui::EndDisabled();
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -2379,7 +2500,7 @@ void StudioApp::renderBuildWindow() {
       ImGui::TextWrapped("%s", surfaceText(StudioText::RebuildHint));
     if (!nativeBuild_.error().empty()) ImGui::TextWrapped("%s",nativeBuild_.error().c_str());
     if (!nativeBuild_.sourceDirectory().empty())
-      ImGui::TextWrapped("%s: %s", tr(StudioText::OutputPath), nativeBuild_.sourceDirectory().u8string().c_str());
+      ImGui::TextWrapped("%s: %s", tr(StudioText::OutputPath), pathToUtf8(nativeBuild_.sourceDirectory()).c_str());
     if (ImGui::CollapsingHeader(("Diagnosticos ("+std::to_string(nativeBuild_.diagnostics().size())+")###BuildDiagnostics").c_str())) {
       ImGui::BeginChild("DiagnosticsList",ImVec2(0,170),true);
       ImGui::TextDisabled("%s", surfaceText(StudioText::BuildLogHint));
@@ -2388,10 +2509,10 @@ void StudioApp::renderBuildWindow() {
       for (const auto& d : nativeBuild_.diagnostics()) {
         ImGui::PushID(static_cast<int>(index++));
         auto summary = d.message.substr(0,d.message.find('\n')); if (summary.size() > 180) summary = summary.substr(0,180)+"...";
-        const bool expanded = ImGui::TreeNode("##Diagnostic","[%s] %s:%zu %s",diagnosticSeverityLabel(d.severity),d.file.filename().u8string().c_str(),d.line,summary.c_str());
+        const bool expanded = ImGui::TreeNode("##Diagnostic","[%s] %s:%zu %s",diagnosticSeverityLabel(d.severity),pathToUtf8(d.file.filename()).c_str(),d.line,summary.c_str());
         if (expanded) {
         ImGui::TextWrapped("[%s] %s%s%s",d.stage.c_str(),d.code.c_str(),d.code.empty()?"":": ",d.message.c_str());
-        if (!d.file.empty()) ImGui::TextWrapped("%s:%zu:%zu",d.file.u8string().c_str(),d.line,d.column);
+        if (!d.file.empty()) ImGui::TextWrapped("%s:%zu:%zu",pathToUtf8(d.file).c_str(),d.line,d.column);
         const bool mapped = !d.nodeId.empty() && currentBuild && findNodeById(project_.nodes,d.nodeId);
         if (!d.nodeId.empty()) {
           ImGui::BeginDisabled(!mapped);
@@ -2403,7 +2524,7 @@ void StudioApp::renderBuildWindow() {
         if (source && ImGui::SmallButton(surfaceLabel(StudioText::ShowExportedCode).c_str())) {
           diagnosticSourceLines_.clear(); std::istringstream lines(*source); std::string line;
           while (std::getline(lines,line)) diagnosticSourceLines_.push_back(line);
-          diagnosticSourceTitle_ = d.file.u8string(); diagnosticSourceLine_ = d.line;
+          diagnosticSourceTitle_ = pathToUtf8(d.file); diagnosticSourceLine_ = d.line;
           showDiagnosticSource_ = true; scrollDiagnosticSource_ = true;
         }
         ImGui::TreePop(); }

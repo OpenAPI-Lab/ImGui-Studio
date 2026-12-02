@@ -27,7 +27,7 @@ class StudioLocale {
       std::error_code fileError;
       const auto& path = it->path();
       if (!it->is_regular_file(fileError) || path.extension() != ".json") continue;
-      auto id = path.stem().u8string();
+      auto id = pathToUtf8(path.stem());
       if (!validId(id) || std::any_of(choices_.begin(), choices_.end(),
           [&](const Choice& choice) { return choice.id == id; })) continue;
       const auto pack = readJson(path);

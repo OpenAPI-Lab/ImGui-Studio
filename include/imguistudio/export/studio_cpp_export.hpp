@@ -87,7 +87,7 @@ inline bool replaceCppTemplateMarker(std::string& content, std::string_view mark
 
 inline CppBundle generateCppBundle(const StudioProject& project, CppRenderer renderer = CppRenderer::OpenGL) {
   CppBundle bundle = generateCppInterfaceBundle(project,
-    std::string("C++17 / Dear ImGui 1.91.5 / GLFW 3.4 / ") + cppRendererLabel(renderer));
+    std::string("C++20 / Dear ImGui 1.91.5 / GLFW 3.4 / ") + cppRendererLabel(renderer));
   if (!bundle.generated.error.empty()) return bundle;
   const bool vulkan = renderer == CppRenderer::Vulkan;
   bundle.files["main.cpp"] = vulkan ? CppCodegen::vulkanMain(project, bundle.generated.stateType, bundle.generated.hasImageTextures) :
@@ -110,7 +110,7 @@ endif()
 )CMAKE" : "";
   bundle.files["CMakeLists.txt"] = std::string(R"CMAKE(cmake_minimum_required(VERSION 3.16)
 project(StudioExport LANGUAGES C CXX)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 if(CMAKE_VERSION VERSION_GREATER_EQUAL "4.0" AND NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
@@ -152,12 +152,12 @@ enable_testing()
 add_test(NAME ExportSmoke COMMAND studio_export --smoke-test)
 )CMAKE";
   bundle.files["README.md"] = std::string("# Proyecto C++ exportado con ") + cppRendererLabel(renderer) + "\n\n" +
-    (vulkan ? R"README(Requiere compilador C++17, CMake >= 3.16 y GLFW con su entorno gráfico.
+    (vulkan ? R"README(Requiere compilador C++20, CMake >= 3.16 y GLFW con su entorno gráfico.
 En Windows usa el SDK de Vulkan o los encabezados y la biblioteca de tu
 toolchain. En Ubuntu/Debian usa libvulkan-dev. Ambas plataformas requieren
 un controlador Vulkan que pueda presentar la ventana. Para un SDK ubicado
 en otra carpeta, pasa -DVulkan_ROOT=/ruta/al/sdk al configurar.
-)README" : "Requiere compilador C++17, CMake >= 3.16, OpenGL y dependencias de plataforma de GLFW.\n") +
+)README" : "Requiere compilador C++20, CMake >= 3.16, OpenGL y dependencias de plataforma de GLFW.\n") +
     R"README(La primera configuración descarga Dear ImGui 1.91.5 y GLFW 3.4 con hashes verificados.
 
 ```sh
@@ -206,7 +206,7 @@ inline ProjectSaveResult writeNewExportDirectory(const std::map<std::string,std:
                                                  size_t fileLimit = ProjectJson::kMaxProjectBytes) {
   try {
     for (const auto& file : files) {
-      const auto name = std::filesystem::u8path(file.first);
+      const auto name = pathFromUtf8(file.first);
       if (name.empty() || name.has_root_path() || name.has_parent_path() || name == "." || name == ".." || file.first.find('\0') != std::string::npos)
         return {false,"Nombre de archivo de exportacion no valido"};
     }

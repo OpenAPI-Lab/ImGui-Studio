@@ -1,13 +1,15 @@
-# Exportar e integrar una interfaz
+# Export and integrate a UI
 
-[English](EXPORTING.en.md)
+[Español](EXPORTING.es.md)
 
 
-En **Código generado** selecciona lenguaje y una carpeta nueva. El editor genera el código del diseño, un host de ejemplo y el informe `codegen_report.txt`. Los rangos del informe relacionan nodos con código. Revisa los avisos antes de integrar un control. La [matriz de capacidades](CAPABILITIES.md) distingue la generación de la ejecución verificada.
+In **Generated code**, choose a language and a new directory. The editor emits design code, a sample host, and `codegen_report.txt`. Report line ranges map nodes to code. Review diagnostics before integrating a control. The [capability matrix](CAPABILITIES.md) distinguishes generation from verified execution.
 
-## C++ en una aplicación existente
+## C++ in an existing application
 
-El proyecto genera `ui.hpp`, una estructura de estado derivada del nombre del proyecto, `ApplyStudioStyle()` y `RenderStudioUI(state)`. El host crea el contexto y los backends de Dear ImGui. Con un proyecto llamado `Monitor`, el patrón es:
+Compile the generated code with a C++20 compiler. Both desktop renderer templates require C++20 in CMake.
+
+Exports include `ui.hpp`, a state type derived from the project name, `ApplyStudioStyle()`, and `RenderStudioUI(state)`. The host creates the Dear ImGui context and backends. For a project named `Monitor`, the integration pattern is:
 
 ```cpp
 #include "ui.hpp"
@@ -20,34 +22,36 @@ struct MonitorView {
 };
 ```
 
-Llama a `initializeStyle()` después de crear el contexto. Ejecuta `drawFrame()`
-entre `ImGui::NewFrame()` e `ImGui::Render()`. El `main.cpp` exportado
-contiene el orden completo. Conserva los recursos y archivos auxiliares.
-Si reemplazas el backend, adapta la carga y liberación de texturas a su ciclo
-de vida. Conecta las acciones leyendo el estado generado después de dibujar.
-El [ejemplo del botón Ayuda](../examples/title-bar-action/README.md) usa ese
-patrón para añadir una acción al host C++ exportado.
+Call `initializeStyle()` after creating the context. Call `drawFrame()`
+between `ImGui::NewFrame()` and `ImGui::Render()`. Generated `main.cpp`
+contains the complete order. Keep resources and helpers together. If you
+replace the backend, adapt texture loading and release to its lifecycle.
+Connect actions by reading the generated state after drawing.
+The [Help button example](../examples/title-bar-action/README.md) uses
+this pattern to add an action to the exported C++ host.
 
-El destino C++ de escritorio ofrece GLFW/OpenGL y Vulkan en Windows y Linux. Vulkan requiere encabezados, cargador y un controlador compatible con presentación. Puedes configurar `Vulkan_ROOT` para un SDK personalizado.
-La [guía de Vulkan](VULKAN.md) muestra cómo probar imágenes, redimensionado y entrada.
+Desktop C++ offers GLFW/OpenGL and Vulkan on Windows and Linux. Vulkan requires headers, a loader, and a driver that supports presentation. Set `Vulkan_ROOT` for a custom SDK location.
+The [Vulkan guide](VULKAN.md) covers images, resizing, and input checks.
 
-## Otros destinos de escritorio
+## Other desktop destinations
 
-| Lenguaje | Punto de entrada y herramienta |
+| Language | Entry point and toolchain |
 | --- | --- |
-| C11 | CMake, cimgui y ejecutable `studio_export_c`. |
-| Python | `main.py` y `requirements.txt`. Usa CPython e imgui-bundle de la versión indicada por el resultado. |
-| C# | `StudioExport.csproj`, SDK .NET 8 e ImGui.NET. |
-| Java | `StudioUI.java` y proyecto Java con dependencias indicadas por el exportador. |
-| Rust | `Cargo.toml`, Cargo e imgui-rs. Los puentes nativos requieren compilador C/C++ cuando el resultado los incluye. |
+| C11 | CMake, cimgui, and the `studio_export_c` executable. The native backend requires C++20. |
+| Python | `main.py` and `requirements.txt`. Use CPython and the emitted imgui-bundle version. |
+| C# | `StudioExport.csproj`, the .NET 8 SDK, and ImGui.NET. |
+| Java | `StudioUI.java` and the generated Java project with its declared dependencies. |
+| Rust | `Cargo.toml`, Cargo, and imgui-rs. The native title bar bridge requires a C++20 compiler when the export includes it. |
 
-## Destinos opcionales
+## Optional destinations
 
-Los targets `studio_android_pack`, `studio_macos_pack` y `studio_ios_pack` generan ZIP por separado. Descomprime el elegido e indica al exportador la carpeta con `template.version`. Se genera un proyecto que se compila con las herramientas del destino.
+The `studio_android_pack`, `studio_macos_pack`, and `studio_ios_pack` targets build separate ZIPs. Extract the desired pack and point the exporter at the directory containing `template.version`. Build the generated project with the platform toolchain.
 
-- [Android](ANDROID.md) usa C++, Gradle, el NDK y OpenGL ES 3.
-- [macOS](../templates/apple/macos/README.md) usa C++, AppKit, Metal y CMake/Xcode.
-- [iOS](../templates/apple/ios/README.md) usa C++, UIKit, Metal y CMake/Xcode.
+- [Android](ANDROID.md) uses C++20, Gradle, the NDK, and OpenGL ES 3.
+- [macOS](../templates/apple/macos/README.md) uses C++20, AppKit, Metal, and CMake/Xcode.
+- [iOS](../templates/apple/ios/README.md) uses C++20, UIKit, Metal, and CMake/Xcode.
 
-La [guía de macOS e iOS](APPLE_EXPORTS.md) explica el uso de Xcode, el
-simulador y la comprobación de ambos proyectos generados.
+The [macOS and iOS guide](APPLE_EXPORTS.md) covers Xcode, the simulator,
+and checks for both generated projects.
+
+The pack README files include Spanish and English instructions.

@@ -1,30 +1,30 @@
-# Proyecto, historial y recuperación
+# Project, history, and recovery
 
-[English](PROJECT_FORMAT.en.md)
+[Español](PROJECT_FORMAT.es.md)
 
 
-## Contrato de archivo
+## File contract
 
-El JSON del proyecto almacena diseño. Incluye el nombre, el árbol de nodos, propiedades, estilo y configuración del lienzo. Los nodos usan identificadores para edición y diagnóstico. La jerarquía se valida al cargar y editar. Si un archivo supera 32 MiB, 100 000 nodos o 128 niveles, la carga falla y el documento abierto se conserva. El lector y escritor preservan datos desconocidos donde el modelo conserva su fuente. La comparación de JSON es semántica y el formato de espacios puede cambiar.
+Project JSON stores design data, including the name, node tree, properties, style, and canvas settings. Node IDs support editing and diagnostics. The tree is validated on load and edit. Files over 32 MiB, 100,000 nodes, or 128 levels fail to load and leave the current document intact. Readers and writers preserve unknown data where the model retains the corresponding source. JSON comparison is semantic and whitespace can change.
 
-[Ejemplo de proyecto](../examples/barra-de-titulo.json) · [Validador y serializador](../include/imguistudio/project/studio_serialization.hpp)
+[Example project](../examples/barra-de-titulo.json) · [Validator and serializer](../include/imguistudio/project/studio_serialization.hpp)
 
-## Tres tipos de persistencia
+## Three persistence layers
 
-| Archivo | Qué contiene | Por qué existe |
+| File | What it holds | Why it exists |
 | --- | --- | --- |
-| `proyecto.json` | Diseño y propiedades persistentes | Permite compartir el diseño y volver a exportarlo. |
-| `proyecto.json.imguistudio/history.json` | Versiones del proyecto | Separa snapshots del diseño portable. Mantiene hasta 35 versiones. |
-| `recovery/` en el directorio de estado | Checkpoints de sesión, historial y undo/redo | Permite recuperar cambios pendientes tras un cierre interrumpido. |
+| `project.json` | Design and persistent properties | Makes the design shareable and exportable again. |
+| `project.json.imguistudio/history.json` | Project versions | Keeps snapshots separate from the portable design. Stores up to 35 versions. |
+| `recovery/` in the state directory | Session checkpoints, history, and undo/redo | Recovers pending changes after an interrupted session. |
 
-Al guardar se comprueba si el archivo cambió en disco y se usa reemplazo mediante un archivo temporal. Los locks coordinan sesiones concurrentes. La mera existencia de un `.lock` no indica que un proceso lo mantenga.
+Saving checks for external changes and uses temporary-file replacement. Locks coordinate concurrent sessions. A `.lock` file's existence alone does not identify an active owner.
 
-**Recuperar copia** abre un documento sin ruta. Usa **Guardar como** para elegir destino. **Descartar** retira la copia confirmada y **Más tarde** la conserva. El último intervalo antes de un checkpoint puede perderse. Las diferencias y los errores del historial se presentan por separado del guardado del proyecto.
+**Recover copy** opens a document without an assigned path. Choose a destination with **Save As**. **Discard** removes the confirmed copy and **Later** keeps it. Changes since the most recent checkpoint may be lost. History conflicts and failures are reported separately from project saves.
 
-## Directorio de estado
+## State directory
 
-Windows usa `%LOCALAPPDATA%/ImGuiStudio`. Linux usa `$XDG_STATE_HOME/ImGuiStudio` o `~/.local/state/ImGuiStudio`. macOS usa `~/Library/Application Support/ImGuiStudio`. Define `IMGUI_STUDIO_STATE_DIR` para aislar una prueba. El directorio contiene también recientes, ajustes de idioma, biblioteca, extensiones y perfiles del editor. Studio guarda la paleta y el redondeo de su interfaz en `appearance.json` y la distribución del editor en `layout.json`. El estilo del diseño se guarda en el JSON del proyecto. [Apariencia de Studio](WORKFLOW.md#personalizar-la-apariencia-de-studio) · [Distribución de paneles](WORKFLOW.md#ajustar-los-paneles)
+Windows uses `%LOCALAPPDATA%/ImGuiStudio`. Linux uses `$XDG_STATE_HOME/ImGuiStudio` or `~/.local/state/ImGuiStudio`. macOS uses `~/Library/Application Support/ImGuiStudio`. Set `IMGUI_STUDIO_STATE_DIR` to isolate a test. This directory also holds recent projects, language settings, the library, extensions, and build profiles. Studio stores its interface palette in `appearance.json` and the editor layout in `layout.json`. Design styling stays in the project JSON. [Studio appearance](WORKFLOW.md#customize-studio-appearance) · [Panel layout](WORKFLOW.md#adjust-the-panels)
 
-## Verificación
+## Verification
 
-`ProjectPersistenceTest` recorre fixtures y escrituras. `DocumentEditingTest` comprueba operaciones válidas e inválidas del árbol. `SessionRecoveryTest` cubre checkpoints, concurrencia y archivos dañados. Consulta el [mapa de pruebas](BUILD_AND_TEST.md).
+`ProjectPersistenceTest` exercises fixtures and writes. `DocumentEditingTest` covers valid and invalid tree operations. `SessionRecoveryTest` covers checkpoints, concurrency, and corrupt files. See the [test map](BUILD_AND_TEST.md).

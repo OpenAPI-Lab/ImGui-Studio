@@ -1,44 +1,52 @@
-# Arranque, interfaz y lienzo
+# Startup, editor UI, and canvas
 
-[English](EDITOR.en.md)
+[Español](EDITOR.es.md)
 
-El host posee GLFW y el contexto ImGui. `StudioApp` coordina el documento y usa al renderer para observar la geometría. El lienzo produce propuestas de edición validadas antes de guardarlas en el historial.
+The host owns GLFW and the ImGui context. `StudioApp` coordinates the document and uses renderer observations for geometry. Canvas interactions produce edit proposals that are validated before entering undo history.
 
-## Contrato de los archivos
+## File contracts
 
-| Archivo | Qué hace | Por qué existe y qué conservar |
+| File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
-| [studio_editor_appearance.hpp](../../src/editor/studio_editor_appearance.hpp) | Define paletas, aplica el redondeo del editor y lee y escribe sus preferencias. | El editor guarda estas opciones en `appearance.json` y el diseño mantiene su propio estilo. |
-| [studio_editor_layout.hpp](../../src/editor/studio_editor_layout.hpp) | Lee y guarda las medidas y visibilidad de los paneles en `layout.json`. | Usa valores predeterminados para campos ausentes o inválidos y guarda el archivo por reemplazo atómico. |
-| [studio_project_file_picker.hpp](../../src/editor/studio_project_file_picker.hpp) | Enumera carpetas y archivos JSON. Para guardar, forma un destino con la carpeta y el nombre. | Ambos flujos usan la misma navegación en el selector integrado. El flujo de guardado añade `.json` si el nombre carece de extensión. |
-| [main.cpp](../../src/app/main.cpp) | Inicializa ventana, OpenGL, ImGui, fuentes y bucle. Implementa las pruebas de arranque y glifos. | Crea y destruye recursos en orden. La ruta de smoke dibuja fotogramas ocultos con persistencia deshabilitada. |
-| [studio_fonts.hpp](../../src/app/studio_fonts.hpp) | `loadStudioFonts` busca fuentes y construye el atlas de la interfaz. | La cobertura depende de los archivos disponibles. Cambia rangos y búsqueda con una prueba de glifos en los seis catálogos. |
-| [studio_ui.hpp](../../src/editor/studio_ui.hpp) | Declara `StudioApp`, selección, estado de proyecto, diálogos e historial. | Concentra el estado que sobrevive un fotograma. Mantén los servicios y el documento bajo el dueño adecuado. |
-| [studio_ui.cpp](../../src/editor/studio_ui.cpp) | `commitChange`, `undo` y `redo` coordinan diseño y efectos de sesión. Contiene los paneles y acciones. | La confirmación central mantiene versiones, exportación y compilaciones sincronizadas con el documento. |
-| [studio_canvas.hpp](../../src/editor/studio_canvas.hpp) | Declara `NativeCanvas` y `CanvasUpdate` para los gestos. | La propuesta comunica selección o edición al editor sin que el gesto posea el archivo del proyecto. |
-| [studio_canvas.cpp](../../src/editor/studio_canvas.cpp) | `hitTest` y `process` eligen geometría visible y resuelven arrastre, tamaño y destinos. | Un gesto pendiente anticipa el destino. El documento cambia al confirmar, con un solo paso de deshacer. |
-| [studio_preview.hpp](../../src/editor/studio_preview.hpp) | Define `PreviewItem`, `PreviewReport`, estado de ventana y `NativePreview`. | Separa geometría observada, limitaciones y valores transitorios de las propiedades del diseño. |
-| [studio_preview.cpp](../../src/editor/studio_preview.cpp) | Dibuja controles nativos y el inspector, registra geometría y restaura estilos personalizados. | La sesión de preview puede editar valores temporales. Los estilos y límites del diseño se aplican localmente para proteger el resto del editor. |
+| [studio_editor_appearance.hpp](../../src/editor/studio_editor_appearance.hpp) | Defines and applies editor palettes and persists the selection. | The editor stores these preferences in `appearance.json`; project render styles remain independent. |
+| [studio_editor_layout.hpp](../../src/editor/studio_editor_layout.hpp) | Reads and writes panel sizes and visibility in `layout.json`. | Fall back for missing or invalid fields and replace the settings file atomically. |
+| [studio_project_file_picker.hpp](../../src/editor/studio_project_file_picker.hpp) | Lists folders and JSON files. For Save, it builds a destination from the folder and filename. | Both flows use the same navigation in the built-in picker. Save adds `.json` when the filename has no extension. |
+| [main.cpp](../../src/app/main.cpp) | Initializes the window, OpenGL, ImGui, fonts, and frame loop. Implements startup and glyph smoke modes. | Creates and destroys resources in order. Smoke mode draws hidden frames with persistence disabled. |
+| [studio_fonts.hpp](../../src/app/studio_fonts.hpp) | `loadStudioFonts` finds fonts and builds the interface atlas. | Coverage depends on available files. Test atlas range or lookup changes against all six catalogs. |
+| [studio_ui.hpp](../../src/editor/studio_ui.hpp) | Declares `StudioApp`, selection, project state, dialogs, and history. | Owns state that spans frames. Keep services and document state with their appropriate owner. |
+| [studio_ui.cpp](../../src/editor/studio_ui.cpp) | `commitChange`, `undo`, and `redo` coordinate design and session effects. Implements panels and actions. | Centralized commits keep history, exports, and builds in sync with the document. |
+| [studio_canvas.hpp](../../src/editor/studio_canvas.hpp) | Declares `NativeCanvas` and `CanvasUpdate` for gestures. | Proposals communicate a selection or edit to the editor without the gesture owning the project file. |
+| [studio_canvas.cpp](../../src/editor/studio_canvas.cpp) | `hitTest` and `process` use visible geometry to resolve drags, resizing, and drop destinations. | An in-progress gesture previews the destination. Commit updates the document in one undo step. |
+| [studio_preview.hpp](../../src/editor/studio_preview.hpp) | Defines `PreviewItem`, `PreviewReport`, window state, and `NativePreview`. | Keeps observed geometry, limitations, and transient values separate from design properties. |
+| [studio_preview.cpp](../../src/editor/studio_preview.cpp) | Renders controls and inspector properties, records geometry, and restores customized style. | Preview can change transient values. Local styling and design constraints keep the rest of the editor isolated. |
 
-## Recorrido de una edición
+## Trace an edit
 
-**Supr** retira la selección de diseño cuando el lienzo, la jerarquía o el inspector tienen el foco y no hay un control activo ni un diálogo abierto. El clic derecho resuelve el destino con `NativeCanvas::hitTest` y selecciona el widget bajo el puntero. **Propiedades** enfoca el inspector. **Eliminar** pasa por `StudioApp::deleteWidgets`, que preserva los contenedores internos de la biblioteca y confirma el borrado como una sola edición que se puede deshacer.
+Open the [canvas example](../../examples/barra-y-lienzo-libre.json) and drag a child. The renderer publishes `PreviewItem`, the canvas resolves the target, and `StudioApp` commits the resulting project. **Esc** cancels before commit. Trace these steps separately to locate a hit-test, validation, or persistence regression.
 
-Abre [el ejemplo de lienzo](../../examples/barra-y-lienzo-libre.json) y arrastra un hijo. El renderer publica `PreviewItem`, el lienzo resuelve el objetivo y `StudioApp` confirma el proyecto devuelto. **Esc** cancela antes de confirmar. Ese recorrido permite localizar un fallo de hit testing, validación o persistencia por separado.
+**Delete** removes the design selection when the canvas, hierarchy, or inspector has focus and no control or dialog is active. A right-click uses `NativeCanvas::hitTest` to select the widget under the pointer. **Properties** focuses the inspector. **Delete** uses `StudioApp::deleteWidgets`, which preserves the library designer's internal containers and commits the removal as one undoable edit.
 
-La distribución pertenece a `StudioApp`. El espacio disponible limita las dimensiones dibujadas. Las medidas preferidas se conservan al achicar la ventana y se aplican de nuevo cuando hay espacio. Arrastrar un separador cambia las preferencias y las guarda al soltarlo. **Solo lienzo** conserva los paneles marcados para restaurarlos al salir. Las operaciones de distribución conservan el documento y su historial. `SessionRecoveryUiTest` comprueba los separadores y recupera la distribución en otro proyecto.
+The layout belongs to `StudioApp`. Available space limits displayed dimensions. Studio keeps the preferred sizes when the window shrinks and uses them again when there is room. Drag the edge between panels to update the sizes and save them on release. The workspace paints the resize strips in the same background as the panels. A resize cursor and handle identify an edge when hovered or dragged. **Canvas only** keeps the panel selections for when the mode ends. Layout edits leave the project and its undo history intact. `SessionRecoveryUiTest` exercises the dividers and restores the layout in a different project.
 
-## Selector de proyectos
+## Start screen
 
-`requestProjectPicker` prepara el modo **Abrir** o **Guardar como**. Empieza en la carpeta del proyecto actual cuando existe. Al abrir desde el inicio usa la carpeta del último reciente si la conoce. Para el primer guardado de una copia recuperada puede usar la carpeta de origen. La carpeta personal es el valor de respaldo.
+The [placeholder app icon](../../assets/app-icon.png) shares the installer’s artwork and appears beside the name on the start screen. GLFW sets it as the window icon on Windows and X11. Desktop packages include the platform icon.
 
-`renderProjectFilePicker` usa `GetOpenFileNameW` o `GetSaveFileNameW` si hay una ventana activa de Windows. El selector integrado usa `ProjectFileBrowser` para enumerar una carpeta y añade `.json` al guardar un nombre sin extensión. Abrir pasa la ruta a `openProject`, que carga y valida antes de reemplazar el diseño. Guardar pasa la ruta a `saveProjectTo`, que conserva la comprobación de cambios externos cuando se guarda sobre el archivo actual. Un resultado inválido deja la selección abierta con su error. Cancelar deja intacto el proyecto actual.
+`renderWelcome` displays projects and news side by side and stacks them when there is less space. CMake embeds the [welcome illustration](../../assets/welcome.jpg) in the executable. `NativeImageCache` decodes it and reuses the OpenGL texture. The announcement is local and links to GitHub. When replacing it, update `kWelcomeNewsId` and the translated card text. `welcome_news.json` stores the dismissed identifier.
 
-## Preferencias visuales
+`renderWelcomeToolbar` places the controls beside the heading. **Settings** uses the shared language picker and opens the appearance panel. **Updates** opens the release panel.
 
-`EditorAppearance` guarda el identificador de la paleta y el redondeo en `appearance.json`, dentro del [directorio de estado](../PROJECT_FORMAT.md#directorio-de-estado). Si una preferencia es inválida, se usa su valor predeterminado. `applyEditorAppearance` configura las superficies de la aplicación y el viewport toma el color de fondo de la paleta. Durante el dibujo del proyecto, el canvas conserva y restaura ese estilo para aplicar las propiedades del diseño en su propio ámbito.
+## Project file picker
 
-## Verificación
+`requestProjectPicker` prepares **Open** or **Save As**. It starts in the current project's folder when available. Opening from the start screen uses the most recent project's folder if known. The first save of a recovered copy can use the original folder. The home directory is the fallback.
 
-Usa `NativeCanvasEditingTest`, `NativeWidgetPreviewTest`, `NativeImagePreviewTest` y `SessionRecoveryUiTest`. La prueba de interfaz comprueba el selector integrado, archivos con acentos, rechazos de JSON inválido, cancelación y persistencia de apariencia. Para verificar el selector del sistema, abre y guarda desde una ventana normal en Windows. Si cambia la geometría, repite una prueba manual con clipping, zoom y una ventana superpuesta. [Lienzo](../CANVAS.md)
+`renderProjectFilePicker` calls `GetOpenFileNameW` or `GetSaveFileNameW` when a Windows window is active. The built-in picker uses `ProjectFileBrowser` to list a folder and appends `.json` when saving a filename without an extension. Open passes the path to `openProject`, which loads and validates the file before replacing the design. Save passes the path to `saveProjectTo`, which keeps the external-change check when saving over the current file. An invalid result leaves the selection open and displays its error. Cancellation leaves the current project intact.
+
+## Appearance preferences
+
+`EditorAppearance` stores the palette identifier in `appearance.json` in the [state directory](../PROJECT_FORMAT.md#state-directory). An invalid preference falls back to its default. `applyEditorAppearance` configures application surfaces and the viewport takes its background from the palette. While drawing the project, the canvas saves and restores that style so design properties apply in their own scope.
+
+## Verification
+
+Use `NativeCanvasEditingTest`, `NativeWidgetPreviewTest`, `NativeImagePreviewTest`, and `SessionRecoveryUiTest`. The UI test covers the built-in picker, filenames with accents, rejected JSON, cancellation, and appearance persistence. To check the system picker, open and save from a normal window on Windows. For geometry changes, repeat a manual check with clipping, zoom, and overlapping windows. [Canvas](../CANVAS.md)
 

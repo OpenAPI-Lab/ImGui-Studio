@@ -188,11 +188,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 else()
   install(FILES "${CPACK_RESOURCE_FILE_LICENSE}" DESTINATION "${studio_docdir}" RENAME LICENSE.txt)
 endif()
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/README.md" "${CMAKE_CURRENT_SOURCE_DIR}/README.en.md"
-  "${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md" "${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.en.md"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/README.md" "${CMAKE_CURRENT_SOURCE_DIR}/README.es.md"
+  "${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md" "${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.es.md"
   "${CMAKE_CURRENT_SOURCE_DIR}/CONTRIBUTING.md"
-  "${CMAKE_CURRENT_SOURCE_DIR}/CONTRIBUTING.en.md" "${CMAKE_CURRENT_SOURCE_DIR}/SECURITY.md"
-  "${CMAKE_CURRENT_SOURCE_DIR}/SECURITY.en.md" DESTINATION "${studio_docdir}")
+  "${CMAKE_CURRENT_SOURCE_DIR}/CONTRIBUTING.es.md" "${CMAKE_CURRENT_SOURCE_DIR}/SECURITY.md"
+  "${CMAKE_CURRENT_SOURCE_DIR}/SECURITY.es.md" DESTINATION "${studio_docdir}")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/" DESTINATION "${studio_docdir}/docs"
   FILES_MATCHING PATTERN "*.md")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/include/imguistudio/localization/studio_locale_strings.inc"
@@ -203,7 +203,7 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/examples/estado-y-progreso.json" DEST
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/examples/barra-de-titulo.json" DESTINATION "${studio_docdir}/examples")
 install(FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/examples/title-bar-action/README.md"
-  "${CMAKE_CURRENT_SOURCE_DIR}/examples/title-bar-action/README.en.md"
+  "${CMAKE_CURRENT_SOURCE_DIR}/examples/title-bar-action/README.es.md"
   "${CMAKE_CURRENT_SOURCE_DIR}/examples/title-bar-action/title_bar_help.hpp"
   DESTINATION "${studio_docdir}/examples/title-bar-action")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/examples/vulkan-imagenes.json" DESTINATION "${studio_docdir}/examples")
