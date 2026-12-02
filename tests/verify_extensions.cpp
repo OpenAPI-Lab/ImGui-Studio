@@ -69,7 +69,7 @@ int main(int argc, char** argv) {
     assert(result.code.find("ImGuiKnobs::") == std::string::npos);
   }
   if (argc == 3 && (online || std::string_view(argv[1]) == "--export")) {
-    const auto exported = writeGeneratedBundle(cpp, std::filesystem::u8path(argv[2]));
+    const auto exported = writeGeneratedBundle(cpp, pathFromUtf8(argv[2]));
     if (!exported) { std::cerr << exported.error << '\n'; return 1; }
   }
   assert(std::filesystem::weakly_canonical(state).parent_path() ==

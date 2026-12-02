@@ -38,8 +38,8 @@ def check_licenses(doc_root, project_notice):
 
 def check_documentation(doc_root):
     entry_points = (
-        "README.md", "README.en.md", "CHANGELOG.md", "CHANGELOG.en.md",
-        "CONTRIBUTING.md", "CONTRIBUTING.en.md", "SECURITY.md", "SECURITY.en.md",
+        "README.md", "README.es.md", "CHANGELOG.md", "CHANGELOG.es.md",
+        "CONTRIBUTING.md", "CONTRIBUTING.es.md", "SECURITY.md", "SECURITY.es.md",
         "include/imguistudio/localization/studio_locale_strings.inc", "examples/barra-y-lienzo-libre.json",
         "examples/tarjeta-de-proceso.widget.json", "examples/estado-y-progreso.json",
         "examples/barra-de-titulo.json", "examples/vulkan-imagenes.json",

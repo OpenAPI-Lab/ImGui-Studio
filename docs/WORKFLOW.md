@@ -1,107 +1,108 @@
-# Primer proyecto y flujo del editor
+# First project and editor workflow
 
-[English](WORKFLOW.en.md)
+[Español](WORKFLOW.es.md)
 
 
-1. Abre el editor y elige **Nuevo proyecto**. Para recorrer un diseño ya guardado, abre [Barra y lienzo libre](../examples/barra-y-lienzo-libre.json).
-2. Inserta una ventana y controles desde **Widgets**. En **Jerarquía** puedes elegir el contenedor que los recibe y reorganizar el árbol.
-3. Selecciona un nodo y usa el **Inspector** para ajustar las propiedades. Las opciones visibles dependen del tipo. En las ventanas puedes configurar título, menú, controles de ventana y apariencia.
-4. En modo diseño, selecciona un widget y pulsa **Supr** para quitarlo. También puedes hacer clic derecho en el widget desde el lienzo o la **Jerarquía** para abrir **Propiedades**, **Duplicar** o **Eliminar**. Usa **Deshacer** si quieres recuperarlo.
-5. Usa **Vista previa** para probar clics y valores. El editor guarda valores de diseño y la vista previa mantiene por separado los valores temporales de interacción.
-6. Guarda el proyecto como JSON. En **Código generado** elige un lenguaje y exporta hacia una carpeta nueva. Abre el README del resultado para compilarlo.
-7. Para automatizar ese paso durante el diseño, abre **Run / Build**, elige el destino y configura sus herramientas. Compila y prueba el arranque. Cuando cambias el diseño, vuelve a compilar antes de ejecutar.
+1. Open the editor and select **New project**. To explore a saved design, open the [title bar and free canvas example](../examples/barra-y-lienzo-libre.json).
+2. Insert a window and controls from **Widgets**. Use **Hierarchy** to choose their container and reorganize the tree.
+3. Select a node and change its properties in the **Inspector**. Available options depend on the type. Windows expose their title, menu, title controls, and appearance.
+4. In Design mode, select a widget and press **Delete** to remove it. You can also right-click a widget on the canvas or in **Hierarchy** to open **Properties**, **Duplicate**, or **Delete**. Use **Undo** to restore it.
+5. Use **Preview** to try clicks and values. The editor stores design values and keeps transient preview interactions separate.
+6. Save the project as JSON. In **Generated code**, select a language and export to a new directory. Open the generated README for build instructions.
+7. To build during design, open **Run / Build**, choose the destination, and configure its tools. Build and run the startup check. Rebuild after changing the design.
 
-## Ajustar los paneles
+## Adjust the panels
 
-Arrastra los separadores verticales para ajustar el ancho de **Widgets** y **Jerarquía**, o el del **Inspector de Propiedades**. Arrastra el separador horizontal del **Código generado** para cambiar su altura. El separador entre **Widgets** y **Jerarquía** reparte el espacio de esa columna.
+Move the pointer to the edge between two panels until the resize cursor and a small handle appear. Drag the vertical edge to change the width of the **Widgets** and **Hierarchy** column or the **Properties inspector**. Drag the horizontal edge above **Generated code**, or between **Widgets** and **Hierarchy**, to change their heights.
 
-Pulsa **−** en el encabezado de un panel para minimizarlo. Vuelve a mostrarlo en **Vista → Paneles**. Ahí puedes activar **Solo lienzo** y desactivarlo para recuperar la distribución anterior. **Restablecer distribución** recupera los tamaños y paneles iniciales. Studio recuerda la distribución al reiniciar y al crear o abrir otro proyecto.
+Select **−** in a panel header to minimize it. Use **View → Panels** to show it again. Enable **Canvas only** there and turn it off to get your previous layout back. **Reset layout** restores the original sizes and panels. Studio remembers your layout across restarts and when you create or open a different project.
 
-## Inicio, guardado e historial
+## Start screen, saving, and history
 
-| Acción | Qué hace y cuándo usarla |
+The start screen groups actions for creating and opening projects, recent projects, and a **What’s new** card that links to releases. In the top bar, **Settings** provides language and appearance controls, and **Updates** opens the release panel. Select **Dismiss** to hide the announcement on future launches. In narrower windows, the card appears below the projects and above the illustration.
+
+| Action | What it does and when to use it |
 | --- | --- |
-| **Nuevo proyecto** | Abre un diseño nuevo. Si el lienzo está vacío, usa **Editar → Nueva ventana** para crear el contenedor raíz. |
-| **Abrir proyecto** | Abre el selector de archivos. Navega hasta el JSON, selecciónalo y pulsa **Abrir**. **Proyectos recientes** abre directamente los diseños de la lista. |
-| **Guardar proyecto** / **Guardar proyecto como…** | El primer guardado y **Ctrl+Shift+S** abren un selector de carpeta y nombre. Escribe el nombre del archivo y se añade `.json` si falta la extensión. Confirma si quieres reemplazar otro archivo. **Ctrl+S** guarda directamente cuando el proyecto ya tiene destino. |
-| **Guardar versión** | Captura un snapshot en el historial. Para actualizar el archivo principal usa **Guardar proyecto**. |
-| **Vista → Historial de versiones** | Muestra los snapshots, sus diferencias y opciones para restaurar o eliminar versiones. Al restaurar, guarda el diseño si quieres aplicar ese estado al JSON principal. |
-| **Recuperar sesión anterior** | Cuando hay una copia recuperable, **Recuperar copia** restaura el trabajo como un proyecto sin ruta. Guarda la copia con **Guardar proyecto como…**. **Más tarde** conserva la copia y confirmar **Descartar…** la elimina. |
+| **New project** | Starts a new design. If the canvas is empty, use **Edit → New window** to create the root container. |
+| **Open project** | Opens the file picker. Navigate to the JSON file, select it, and choose **Open**. **Recent projects** opens designs directly from the list. |
+| **Save project** / **Save project as…** | The first save and **Ctrl+Shift+S** open a folder and filename picker. Enter a filename, and the editor adds `.json` if it has no extension. Confirm before replacing another file. **Ctrl+S** saves directly after the project has a destination. |
+| **Save snapshot** | Stores a version in history. Use **Save project** to update the main file. |
+| **View → Version history** | Shows snapshots, their differences, and controls to restore or delete a version. After restoring, save the design to apply that state to the main JSON file. |
+| **Recover previous session** | When a recovery copy exists, **Recover copy** opens it as a new unsaved project. Use **Save project as…** to save it. **Later** keeps the copy. Confirming **Discard…** deletes it. |
 
-**Ctrl+O** abre el diálogo de proyecto. Usa **Ctrl+Z** para deshacer y **Ctrl+Y** o **Ctrl+Shift+Z** para rehacer. El [contrato de proyecto](PROJECT_FORMAT.md) explica qué se escribe en cada archivo.
+**Ctrl+O** opens the project dialog. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo. The [project contract](PROJECT_FORMAT.md) describes what each file contains.
 
-### Abrir y guardar con el selector
+### Open and save with the file picker
 
-1. Para cargar un diseño, usa **Abrir proyecto** en el inicio o **Archivo → Abrir proyecto JSON…** (**Ctrl+O**). Entra en la carpeta del diseño, selecciona el archivo y pulsa **Abrir**.
-2. Para guardar por primera vez o guardar una copia, elige una carpeta en el selector, escribe el nombre y pulsa **Guardar**. **Guardar proyecto como…** (**Ctrl+Shift+S**) vuelve a mostrar el selector. El primer guardado y **Guardar como** preguntan antes de reemplazar otro archivo.
-3. Al cancelar el selector puedes seguir trabajando en el proyecto actual. Si una carga falla, el editor muestra el error y conserva el diseño abierto.
+1. To load a design, choose **Open project** on the start screen or **File → Open JSON project…** (**Ctrl+O**). Browse to the design's folder, select the file, and choose **Open**.
+2. To save for the first time or make a copy, choose a folder in the picker, enter the filename, and select **Save**. **Save project as…** (**Ctrl+Shift+S**) opens the picker again. The first save and Save As ask before replacing another file.
+3. Cancel the picker to keep working on your current project. If loading fails, the editor reports the error and keeps the current design open.
 
-Windows usa el selector del sistema cuando está disponible. En el selector integrado, pulsa una carpeta para entrar, **Subir un nivel** para ir a la carpeta superior o **Carpeta personal** para volver a tu carpeta de usuario. Para abrir, se muestran archivos `.json` y `.JSON`.
+Windows uses the system picker when available. In the built-in picker, click a folder to enter it, choose **Up one level** to go to its parent, or select **Home folder** to return to your home directory. Open mode lists `.json` and `.JSON` files.
 
-## Qué hace cada panel
+## What each panel does
 
-| Panel o control | Para qué sirve |
+| Panel or control | Purpose |
 | --- | --- |
-| **Widgets** | Busca el tipo de control en la paleta. Selecciona primero una ventana o un contenedor compatible y pulsa un widget para insertarlo. También puedes arrastrarlo directamente a un destino. |
-| **Jerarquía** | Muestra el árbol completo, incluidos nodos que quedan fuera del área visible. Selecciona, reordena con **Subir/Bajar** o arrastra a otro contenedor compatible. |
-| **Lienzo** | Diseña con las ventanas y controles nativos. El modo **IDE** usa el clic para seleccionar. **Vista previa** permite interactuar con los controles. |
-| **Inspector de Propiedades** | Ajusta etiqueta, variable, ID ImGui, visibilidad, tamaño y posición cuando el tipo lo permite. También edita valores iniciales, opciones, colores y propiedades específicas. **Duplicar** copia el nodo y **Eliminar** lo retira. |
-| **Código generado** | Muestra la salida del lenguaje seleccionado. **Copiar** copia lo que ves y **Exportar** genera un proyecto con los archivos necesarios para compilarlo. |
-| **Run / Build** | Usa las herramientas del perfil para generar y probar una versión del diseño. **Probar arranque** ejecuta la comprobación del host generado cuando está disponible. |
-| **Vista → Asistente IA** | Abre el selector de proveedores, modelo y conexión. Puedes revisar una propuesta antes de aplicarla como edición. [Configuración y datos que se envían](ASSISTANT.md) |
-| **Vista → Idioma** | Cambia el idioma de la interfaz. La selección se guarda para el siguiente arranque. [Idiomas y paquetes comunitarios](LOCALIZATION.md) |
-| **Vista → Apariencia de Studio** | Cambia la paleta y el redondeo de los paneles del editor. También está en la pantalla de inicio. La elección se recuerda al volver a abrir Studio y el diseño conserva sus propios colores. |
+| **Widgets** | Browse controls in the palette. Select a compatible container or window and click a widget to insert it. You can also drag a widget onto its destination. |
+| **Hierarchy** | Shows the full tree, including nodes outside the visible canvas. Select a node, use **Move up/Move down**, or drag it to a compatible container. |
+| **Canvas** | Design with native windows and controls. Click to select in **IDE** mode and switch to **Preview** to interact with the controls. |
+| **Properties inspector** | Set label, variable, ImGui ID, visibility, size, and position where supported. It also edits initial values, choices, colors, and widget-specific settings. **Duplicate** copies the node and **Delete** removes it. |
+| **Generated code** | Shows output for the selected language. **Copy** copies what you see and **Export** writes a project with the files needed to build it. |
+| **Run / Build** | Uses tools configured in the profile to generate and test a build of the design. **Test startup** exercises the generated host where supported. |
+| **View → AI assistant** | Opens provider, model, and connection controls. Review a proposal before applying it as an edit. [Configuration and data sent](ASSISTANT.md) |
+| **View → Language** | Changes the editor language and saves the selection for the next launch. [Languages and community packs](LOCALIZATION.md) |
+| **View → Studio appearance** | Changes the editor palette. It is also available under **Settings** on the start screen. Studio remembers your selection and the design keeps its own colors. |
 
-## Practicar con un diseño
+## Practice with a design
 
-Si quieres profundizar en un paso, consulta [Lienzo y disposición](CANVAS.md), [Barras de título](TITLE_BAR.md), [Guardado y recuperación](RECOVERY.md) o [Diagnósticos de compilación](BUILD_DIAGNOSTICS.md).
+For a closer look at a step, see [Canvas and layout](CANVAS.md), [Title bars](TITLE_BAR.md), [Saving and recovery](RECOVERY.md), or [Build diagnostics](BUILD_DIAGNOSTICS.md).
 
-1. Crea una ventana y selecciónala en la jerarquía. Inserta un texto y un botón. En el inspector, cambia las etiquetas a **Estado del sistema** y **Actualizar**.
-2. Con el botón seleccionado, arrástralo sobre el lienzo para cambiar su orden. Usa **Alt+arrastrar** para cambiarlo a posición libre. Arrastra el tirador de tamaño o ajusta **Ancho** y **Alto** en el inspector cuando estén disponibles. **Vista → Ajustar a cuadrícula** alinea los gestos a pasos de 8.
-3. Usa **Ctrl+clic** para añadir o quitar elementos de la selección. Si los controles comparten contenedor, arrastra la selección para agrupar el movimiento. En el lienzo, mantén el botón central para desplazar la vista y usa **Ctrl+rueda** para el zoom. **Inicio** restablece la vista. **Esc** cancela el gesto de arrastre en curso.
-4. Selecciona la ventana. En **Barra de título** elige mostrar el título, el plegado y los botones de ventana. Para un menú incrustado, agrega un menú como hijo de la ventana y selecciona **Borde de Menú → Barra de título**. Los tiradores laterales del título ajustan su ancho. Usa el ejemplo [Barra de título](../examples/barra-de-titulo.json) para ver una configuración completa.
-5. Selecciona un control y revisa **Colores del widget**. Al habilitar un color propio se sobrescribe su color heredado. Selecciona una ventana para configurar su apariencia. El alcance de las propiedades depende del control y el exportador. [Referencia de controles](REFERENCE.md#controles-nativos-alcance-de-la-tercera-entrega)
-6. Inserta una casilla, elige su **Valor inicial** y cambia a **Vista previa**. Pruébala con el ratón. **Reiniciar vista previa** recupera el estado inicial y **IDE** vuelve a la edición. Cambiar una casilla en la vista previa no cambia el valor inicial del diseño.
-7. Guarda el proyecto como JSON. En **Código generado**, elige C++ y **Exportar CMake…**. Indica una carpeta nueva cuyo directorio padre exista. Lee el README generado y `codegen_report.txt` para ver los pasos de compilación y los límites del destino. Conecta la acción de **Actualizar** en la aplicación que hospeda el código. [Ejemplo de acción en C++](../examples/title-bar-action/README.md)
+1. Create a window and select it in the hierarchy. Insert a text control and a button, then set their labels to **System status** and **Refresh** in the inspector.
+2. Select and drag the button on the canvas to reorder it. Use **Alt+drag** for free positioning. Drag the resize handle or set **Width** and **Height** in the inspector when available. **View → Snap to grid** snaps gestures to 8-pixel steps.
+3. Use **Ctrl+click** to toggle items in the selection. If the controls share a container, drag the selection to move them together. Hold the middle mouse button to pan and use **Ctrl+wheel** to zoom. **Home** resets the view. **Esc** cancels the current drag.
+4. Select the window. Under **Title bar**, choose whether to show the title, collapse options, and window buttons. To embed a menu, add a menu as a child of the window and set **Menu bar placement → Title bar**. Drag the side handles of the title bar to adjust its width. Open the [title bar example](../examples/barra-de-titulo.json) to see a complete setup.
+5. Select a control and open **Widget colors**. Enabling a custom color overrides the inherited color. Select a window to edit its appearance. Available properties vary by control and exporter. [Widget reference](REFERENCE.md#widget-properties-and-runtime-behavior)
+6. Insert a checkbox, set its **Initial value**, and switch to **Preview**. Toggle the checkbox and then select **Reset preview** to restore the initial state. **IDE** returns to design mode. Interacting with a checkbox in preview leaves its design value intact.
+7. Save the project as JSON. In **Generated code**, choose C++ and **Export CMake…**. Choose a new directory under an existing parent. Read the generated README and `codegen_report.txt` for build steps and target limitations. Connect the **Refresh** action in the application hosting the generated code. [C++ action example](../examples/title-bar-action/README.md)
 
-## Personalizar la apariencia de Studio
+## Customize Studio appearance
 
-1. Elige **Apariencia de Studio** en el inicio o abre **Vista → Apariencia de Studio** desde el editor.
-2. En **Paleta del editor**, selecciona **Midnight**, **Graphite**, **Ocean**, **Forest**, **Plum** o el tema claro **Porcelain**.
-3. Usa **Redondeo de paneles** para ajustar el radio. El valor predeterminado es 10 y puedes elegir un valor entre 0 y 18.
+1. Choose **Settings → Studio appearance** on the start screen or open **View → Studio appearance** from the editor.
+2. Under **Editor palette**, choose **Midnight**, **Graphite**, **Ocean**, **Forest**, **Plum**, or the light **Porcelain** theme.
 
-La paleta se aplica a la interfaz de Studio y se conserva entre sesiones. Para cambiar los colores de una ventana o de un control del proyecto, selecciónalo en el lienzo y usa el **Inspector de Propiedades**.
+The palette applies to the Studio interface and is saved across sessions. To change the colors of a window or widget in your project, select it on the canvas and use the **Properties inspector**.
 
-## Qué camino usar al terminar el diseño
+## Choose the output
 
-| Quiero… | Qué opción usar |
+| Goal | Action |
 | --- | --- |
-| Conservar un diseño editable | **Archivo → Guardar proyecto**. |
-| Probar los valores y la distribución | **Vista previa**. Trabaja dentro de ImGui Studio. |
-| Integrar código en otra aplicación | **Código generado → Exportar**. Para C++, el modo `.hpp` muestra el encabezado y `Render()` la sección de render; la exportación completa añade el host. |
-| Abrir una aplicación independiente | **Proyecto nativo → Ejecutar / Compilar…**. Selecciona el destino y el directorio de trabajo, busca las herramientas y pulsa **Build**. Usa **Run** al finalizar. Vuelve a compilar si cambias el diseño o la configuración usada. |
-| Generar para Android, macOS o iOS | En **Código generado** selecciona C++ y usa el complemento del destino. [Destinos opcionales](EXPORTING.md#destinos-opcionales) |
+| Keep an editable design | **File → Save project**. |
+| Try control values and placement | **Preview**. It runs inside ImGui Studio. |
+| Integrate code into another application | **Generated code → Export**. For C++, `.hpp` shows the header, `Render()` shows the rendering portion, and the full export includes a host. |
+| Launch a separate application | **Native project → Run / Build…**. Select a target and working directory, detect the tools, then select **Build**. Use **Run** once it succeeds. Rebuild when the design or its build settings change. |
+| Generate an Android, macOS, or iOS project | Select C++ in **Generated code** and use the appropriate export pack. [Optional targets](EXPORTING.md#optional-destinations) |
 
-## Qué ejemplo abrir
+## Example projects
 
-| Archivo | Qué probar |
+| File | What to try |
 | --- | --- |
-| [barra-de-titulo.json](../examples/barra-de-titulo.json) | Menú, botones y personalización del título. |
-| [barra-y-lienzo-libre.json](../examples/barra-y-lienzo-libre.json) | Posición, tamaño y jerarquía de controles. |
-| [estado-y-progreso.json](../examples/estado-y-progreso.json) | Interruptor, indicador de carga y progreso circular. |
-| [vulkan-imagenes.json](../examples/vulkan-imagenes.json) | Casilla y recursos PNG/JPEG en exportación C++. |
-| [tarjeta-de-proceso.widget.json](../examples/tarjeta-de-proceso.widget.json) | Importación en **Widgets → Mi biblioteca → Añadir desde archivo**. |
+| [barra-de-titulo.json](../examples/barra-de-titulo.json) | Menus, buttons, and title appearance. |
+| [barra-y-lienzo-libre.json](../examples/barra-y-lienzo-libre.json) | Control positions, sizes, and hierarchy. |
+| [estado-y-progreso.json](../examples/estado-y-progreso.json) | Toggle, loading spinner, and circular progress. |
+| [vulkan-imagenes.json](../examples/vulkan-imagenes.json) | Checkbox and PNG/JPEG resources in C++ exports. |
+| [tarjeta-de-proceso.widget.json](../examples/tarjeta-de-proceso.widget.json) | Import through **Widgets → My library → Add from file**. |
 
-## Biblioteca
+## Library
 
-**Crear widget** abre un borrador independiente. El lienzo en blanco admite guardar varios elementos agrupados. **Insertar** crea una copia con identificadores propios, por lo que editar la definición afecta las próximas inserciones. El **Catálogo** activa extensiones verificadas de la selección del editor. [Crear, importar e instalar widgets](WIDGET_LIBRARY.md)
+**Create widget** opens an independent draft. A blank canvas can save several controls as a group. **Insert** creates a copy with its own identifiers, so editing the definition affects future insertions. The **Catalog** activates verified extensions from the editor's curated selection. [Create, import, and install widgets](WIDGET_LIBRARY.md)
 
-## Si algo no aparece o no funciona
+## Troubleshooting
 
-| Situación | Qué revisar |
+| Symptom | What to check |
 | --- | --- |
-| Un widget no entra o no se ve | Selecciona una ventana o contenedor compatible. Búscalo en **Jerarquía** y revisa su visibilidad, posición, tamaño y si el padre lo recorta. |
-| Una casilla no cambia al pulsarla | Activa **Vista previa** para probar el clic. Para cambiar el estado con el que empieza, vuelve a **IDE** y edita su valor inicial. |
-| Desaparecieron el menú o los botones del título | Comprueba que la ventana muestre el título y que los controles estén debajo de esa ventana en la jerarquía. |
-| **Run** está deshabilitado | Revisa si **Build** terminó y si cambió el diseño, destino o configuración. Compila de nuevo con el perfil actual. [Diagnósticos de Run / Build](RUN_BUILD.md) |
-| Un control aparece como marcador en el resultado | Abre `codegen_report.txt` y busca el ID del nodo. Compara la cobertura del lenguaje con la función que intentas usar. [Capacidades](CAPABILITIES.md) |
+| A widget cannot be inserted or is missing | Select a compatible window or container. Find the widget in **Hierarchy** and check visibility, position, size, and clipping by its parent. |
+| A checkbox does not change when clicked | Switch to **Preview** to try it. To change its starting state, return to **IDE** and edit the initial value. |
+| Title buttons or the menu disappeared | Check that the window shows its title and that the controls appear under that window in the hierarchy. |
+| **Run** is disabled | Check whether **Build** succeeded and whether the design, target, or settings changed. Build again with the current profile. [Run / Build diagnostics](RUN_BUILD.md) |
+| A control appears as a placeholder in the export | Open `codegen_report.txt` and find the node ID. Check whether the selected language supports the feature. [Capabilities](CAPABILITIES.md) |

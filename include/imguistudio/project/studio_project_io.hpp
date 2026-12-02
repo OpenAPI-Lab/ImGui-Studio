@@ -1,6 +1,7 @@
 #pragma once
 
 #include "studio_serialization.hpp"
+#include "studio_utf8_path.hpp"
 
 #include <filesystem>
 #include <fstream>

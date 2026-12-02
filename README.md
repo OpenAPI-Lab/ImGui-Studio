@@ -1,118 +1,122 @@
 # ImGui Studio
 
-[English](README.en.md)
+**Language** · English
 
-Editor visual de interfaces con Dear ImGui. La edición de escritorio permite
-diseñar ventanas y widgets, previsualizar la interfaz y exportar el proyecto.
-El editor está escrito en C++17 y usa GLFW y OpenGL.
+[Español](README.es.md)
 
-## Instalar una versión
+## Project Overview
 
-Para Windows x64, Ubuntu 24.04 x64 y Debian 13 x64, consulta la
-[guía de instalación y verificación](docs/INSTALLATION.md). El DMG de macOS
-está pendiente de compilación y verificación.
+ImGui Studio is a native C++20 visual editor and code generator for Dear ImGui. Design windows and controls on a canvas, try their behavior in preview, and export source code to integrate into an application.
 
-## Usar ImGui Studio
+## Project Status
 
-Sigue el [manual del editor](docs/WORKFLOW.md) para aprender qué hace cada
-panel y construir un diseño paso a paso. Consulta el
-[catálogo de widgets](docs/WIDGETS.md) para elegir controles.
-El manual también explica [cómo abrir y guardar con el selector](docs/WORKFLOW.md#abrir-y-guardar-con-el-selector) y [cómo cambiar la apariencia de Studio](docs/WORKFLOW.md#personalizar-la-apariencia-de-studio).
+Version 1.0.2 has installers for Windows x64, Ubuntu 24.04 x64, and Debian 13 x64. macOS and iOS project generation has been verified. Building and testing with Xcode and verifying the macOS editor package are pending. Widget coverage varies by export target. [Changelog](CHANGELOG.md) · [Capabilities and validation](docs/CAPABILITIES.md)
 
-## Estructura del repositorio
+## Visual Preview and Demonstration
 
-| Ruta | Contenido |
-| --- | --- |
-| `src/app/` y `src/editor/` | Arranque, interfaz, lienzo y vista previa. |
-| `src/widgets/` y `src/services/` | Gráficos, imágenes, catálogo y conexiones del asistente. |
-| `include/imguistudio/` | Cabeceras internas agrupadas por proyecto, widgets, localización, exportación, compilación y servicios. |
-| `templates/` | Plantillas de exportación y complementos por plataforma |
-| `tests/` y `examples/` | Pruebas, proyectos de muestra y fixtures |
-| `cmake/` y `packaging/` | Configuración de compilación, distribución y verificación de instaladores |
-| `docs/` | Guías en español e inglés y referencia técnica |
-| `third_party/` | Fuentes de terceros y avisos de licencia |
-| `tools/` | Herramientas de mantenimiento del repositorio. |
+![ImGui Studio editor showing a toggle, loading spinner, and circular progress indicator on the canvas](docs/images/editor-preview.png)
 
-El [mapa de fuentes](docs/SOURCE_MAP.md) indica dónde cambiar cada función.
+**Development preview · Build 1.0.2.** This screenshot shows ImGui Studio as it appeared in that build. The design and features may change before the final release.
 
-Los [cambios de la versión](CHANGELOG.md) incluyen las plataformas verificadas
-y los límites conocidos. La [cobertura de idiomas](docs/LOCALIZATION.md)
-describe los idiomas integrados y los paquetes comunitarios.
+Open the [free canvas sample](examples/barra-y-lienzo-libre.json) to see window title controls, free positioning, and widget sizes in the editor. Open the [status and progress sample](examples/estado-y-progreso.json) to try a toggle, loader, and circular progress indicator in **Preview**.
 
-## Compilar el editor
+## Key Features
 
-Usa CMake 3.16 o posterior, Ninja y un compilador C++17. La primera
-configuración descarga GLFW, Dear ImGui y stb con hashes fijados.
+- Design with a free-positioning canvas, a widget palette, a hierarchy, and a properties inspector.
+- Customize window titles, menus, widget colors, and control sizes. Resize or hide editor panels and reuse the saved layout across projects.
+- Try controls in an interactive preview. Save designs as JSON, reopen recent projects, and recover unsaved changes when a recovery copy exists.
+- Create reusable widgets from a blank canvas, import widget files, and activate extensions from the curated catalog.
+- Export desktop projects and use separate export packs for Android, macOS, and iOS.
+- Switch the editor language and add community language packs. [Localization](docs/LOCALIZATION.md)
 
-- **Windows** — usa MSYS2 UCRT64 con GCC o una terminal de desarrollo de
-  Visual Studio con MSVC. CMake, Ninja y el compilador deben estar en el PATH.
-- **Ubuntu/Debian** — instala `build-essential`, `cmake`, `ninja-build`,
-  `pkg-config`, `libgl-dev`, `xorg-dev`, `libwayland-dev`,
-  `wayland-protocols` y `libxkbcommon-dev`.
-- **macOS** — usa Clang y el SDK de macOS de las herramientas de línea de
-  comandos de Xcode. Instala también CMake y Ninja.
+## Getting Started
 
-Para activar las descargas del catálogo y las conexiones del asistente,
-instala las bibliotecas de desarrollo de libcurl 7.85 o posterior.
+1. [Install ImGui Studio](docs/INSTALLATION.md) or build it from source.
+2. Launch Studio and choose **New project** or open the [free canvas sample](examples/barra-y-lienzo-libre.json).
+3. Add or select a widget, edit it in the inspector, and switch to **Preview** to try it.
 
-Desde la raíz, ejecuta:
+## Installation
+
+On Windows x64, run the release EXE. On Ubuntu 24.04 or Debian 13 x64, install the matching DEB with APT. The installation guide lists the exact filenames, SHA-256 verification steps, and removal instructions. [Installation guide](docs/INSTALLATION.md)
+
+## Usage
+
+In **Widgets**, insert controls into a window. Organize them in **Hierarchy** and edit their labels, values, size, and position in **Properties inspector**. Use **Preview** to interact with the design and **IDE** to resume editing. Save the editable JSON project from **File**. To generate sources, choose a language in **Generated code**, then export to a new directory. [Editor manual](docs/WORKFLOW.md) · [Widget catalog](docs/WIDGETS.md)
+
+[File picker](docs/WORKFLOW.md#open-and-save-with-the-file-picker) · [Editor appearance](docs/WORKFLOW.md#customize-studio-appearance)
+
+## Building from Source
+
+Use CMake 3.16 or later, Ninja, and a C++20 compiler. The first configure
+fetches GLFW, Dear ImGui, and stb from hash-pinned archives.
+
+- On Windows, use GCC in MSYS2 UCRT64 or MSVC in a Visual Studio developer shell. Keep CMake, Ninja, and the compiler on the PATH.
+- On Ubuntu or Debian, install `build-essential`, `cmake`, `ninja-build`, `pkg-config`, `libgl-dev`, `xorg-dev`, `libwayland-dev`, `wayland-protocols`, and `libxkbcommon-dev`.
+- On macOS, use Clang and the macOS SDK from Xcode Command Line Tools, plus CMake and Ninja.
+
+Install the libcurl 7.85+ development libraries to enable catalog downloads and assistant connections.
 
 ```sh
 cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/native --target imgui_studio
 ```
 
-| Sistema | Salida con Ninja |
+The executable is in `build/native/bin`. Use `imgui_studio.exe` on Windows, `imgui_studio` on Linux, or open the configured `ImGui Studio.app` on macOS. The editor requires a graphical session. On WSL, use WSLg. See the [changelog](CHANGELOG.md) for platform verification.
+
+## Exports and Packages
+
+- Desktop targets include C++, C, Python, C#, Java, and Rust. C++ exports require C++20 and offer OpenGL and Vulkan templates for Windows and Linux.
+- Android, macOS, and iOS have optional C++20 export packs with their own build instructions.
+- See the [export guide](docs/EXPORTING.md) for integrating generated code and the [build guide](docs/BUILD_AND_TEST.md) for packaging.
+
+## Repository Layout
+
+| Directory | Purpose |
 | --- | --- |
-| Windows | `build/native/bin/imgui_studio.exe` |
-| Linux | `build/native/bin/imgui_studio` |
-| macOS | `build/native/bin/ImGui Studio.app` |
+| `src/app/` and `src/editor/` | Startup, editor UI, canvas, and preview. |
+| `src/widgets/` and `src/services/` | Charts, images, catalog, and assistant connections. |
+| `include/imguistudio/` | Internal headers grouped by project, widgets, localization, export, build, and services. |
+| `templates/` | Standalone exports and platform-specific packs. |
+| `tests/` and `examples/` | Automated checks, fixtures, and sample projects. |
+| `cmake/` and `packaging/` | Build configuration, distribution, and installer verification. |
+| `docs/` | Guides and reference material. |
+| `third_party/` | Vendored sources and notices. |
+| `tools/` | Repository maintenance tools. |
 
-El editor se ejecuta en una sesión gráfica. En WSL usa WSLg.
+The [source map](docs/SOURCE_MAP.md) shows where to change each feature.
 
-## Exportación y paquetes
+## Documentation
 
-- Las salidas de escritorio incluyen C++, C, Python, C#, Java y Rust. C++
-  ofrece OpenGL y una plantilla Vulkan para Windows y Linux.
-- Android, macOS e iOS tienen complementos C++ opcionales, con instrucciones
-  de compilación en cada plantilla.
-- Consulta la [guía de exportación](docs/EXPORTING.md) para integrar el código
-  y la [guía de compilación](docs/BUILD_AND_TEST.md) para generar ZIP, EXE y DEB.
-
-## Documentación
-
-| Guía | Qué explica |
+| Guide | What it explains |
 | --- | --- |
-| [Instalar ImGui Studio](docs/INSTALLATION.md) | Qué archivo elegir, cómo comprobar su suma y cómo instalarlo o retirarlo. |
-| [Manual del editor](docs/WORKFLOW.md) | Inicio, paneles, edición, vista previa, guardado, ejecución y ejemplos. |
-| [Lienzo y disposición](docs/CANVAS.md) | Flujo, posición libre, gestos, reglas del árbol y pruebas. |
-| [Barras de título y acciones](docs/TITLE_BAR.md) | Controles integrados, menús y manejo de eventos en el host. |
-| [Guardado y recuperación](docs/RECOVERY.md) | Versiones, restauración, recuperación y conflictos de guardado. |
-| [Diagnósticos de compilación](docs/BUILD_DIAGNOSTICS.md) | Fases, navegación al widget y datos para reportar un fallo. |
-| [Catálogo de widgets](docs/WIDGETS.md) | Qué hace cada control del registro y cuándo utilizarlo. |
-| [Compilar, probar y empaquetar](docs/BUILD_AND_TEST.md) | Dependencias, opciones CMake y pruebas por área. |
-| [Capacidades](docs/CAPABILITIES.md) | Funciones disponibles, plataformas verificadas y pendientes. |
-| [Arquitectura](docs/ARCHITECTURE.md) y [mapa de fuentes](docs/SOURCE_MAP.md) | Qué hace cada parte, por qué existe y dónde modificarla. |
-| [Cómo funciona el código](docs/code/README.md) | Contratos por archivo, ejemplos y pruebas que protegen cada comportamiento. |
-| [Formato de proyecto](docs/PROJECT_FORMAT.md) | JSON, historial, concurrencia y recuperación. |
-| [Exportación e integración](docs/EXPORTING.md) | Código generado, herramientas y complementos por destino. |
-| [Vulkan](docs/VULKAN.md) | Dependencias, exportación de imágenes y pruebas de presentación. |
-| [Android](docs/ANDROID.md) | Preparación del complemento, APK y comprobaciones en emulador. |
-| [macOS e iOS](docs/APPLE_EXPORTS.md) | Complementos Metal, Xcode y compilación para simulador. |
-| [Run / Build y diagnósticos](docs/RUN_BUILD.md) | Perfiles, ciclo de compilación y errores por widget. |
-| [Biblioteca y catálogo](docs/WIDGET_LIBRARY.md) | Instancias, almacenamiento y validación de extensiones. |
-| [Asistente y proveedores](docs/ASSISTANT.md) | Conexión, credenciales y aplicación de propuestas. |
-| [Validación reproducible](docs/VALIDATION.md) | Comandos de pruebas y datos que debe incluir un reporte. |
-| [Comprobaciones de GitHub](docs/CI.md) | Qué revisa la integración continua y cómo repetir las comprobaciones. |
-| [Ampliar el editor](docs/EXTENDING.md) | Cómo añadir un widget, un exportador o una traducción. |
-| [Referencia técnica](docs/REFERENCE.md) | Detalles de controles, diagnósticos, pruebas y requisitos. |
+| [Install ImGui Studio](docs/INSTALLATION.md) | Which file to choose and how to verify, install, or remove it. |
+| [Build, test, and package](docs/BUILD_AND_TEST.md) | Dependencies, CMake flags, test selection, and distribution. |
+| [Editor manual](docs/WORKFLOW.md) | Start screen, panels, editing, preview, saving, running, and examples. |
+| [Canvas and layout](docs/CANVAS.md) | Flow, free positioning, gestures, tree rules, and tests. |
+| [Title bars and actions](docs/TITLE_BAR.md) | Embedded controls, menus, and event handling in the host. |
+| [Saving and recovery](docs/RECOVERY.md) | Snapshots, restoring, recovery, and save conflicts. |
+| [Build diagnostics](docs/BUILD_DIAGNOSTICS.md) | Build phases, widget navigation, and what to report. |
+| [Widget catalog](docs/WIDGETS.md) | What each registered control does and when to use it. |
+| [Capabilities](docs/CAPABILITIES.md) | Available features, verified platforms, and limitations. |
+| [Architecture](docs/ARCHITECTURE.md) and [source map](docs/SOURCE_MAP.md) | What each part does, why the layers are split, and where to make changes. |
+| [How the code works](docs/code/README.md) | File contracts, examples, and tests that preserve each behavior. |
+| [Project format](docs/PROJECT_FORMAT.md) | JSON, history, concurrency, and recovery. |
+| [Export and integration](docs/EXPORTING.md) | Generated code, toolchains, and optional platform templates. |
+| [Vulkan](docs/VULKAN.md) | Dependencies, image exports, and presentation tests. |
+| [Android](docs/ANDROID.md) | Pack setup, APK builds, and emulator checks. |
+| [macOS and iOS](docs/APPLE_EXPORTS.md) | Metal packs, Xcode, and simulator builds. |
+| [Run / Build and diagnostics](docs/RUN_BUILD.md) | Profiles, build lifecycle, and widget diagnostics. |
+| [Widget library and catalog](docs/WIDGET_LIBRARY.md) | Instances, storage, and extension verification. |
+| [Assistant and providers](docs/ASSISTANT.md) | Connections, credentials, and proposal application. |
+| [Reproducible validation](docs/VALIDATION.md) | Test commands and what to include in reports. |
+| [GitHub checks](docs/CI.md) | What CI checks and how to reproduce those checks locally. |
+| [Extending the editor](docs/EXTENDING.md) and [localization](docs/LOCALIZATION.md) | How to add a widget, exporter, or translation. |
+| [Technical reference](docs/REFERENCE.md) | Detailed editor behavior, diagnostics, providers, and runtime checks. |
 
-## Contribuir
+## Contributing
 
-Consulta [CONTRIBUTING](CONTRIBUTING.md). Para datos sensibles, utiliza
-el flujo indicado en [SECURITY](SECURITY.md).
+Read the contribution guide, then use the source map to locate the relevant component. Include a small sample project and steps to reproduce behavior changes. Run the relevant tests and update both language versions when changing user-facing documentation. Use the security policy for sensitive reports. [Contribution guide](CONTRIBUTING.md) · [Source map](docs/SOURCE_MAP.md) · [Security policy](SECURITY.md)
 
-## Licencia
+## License
 
-El código propio usa la [licencia MIT](LICENSE). Las dependencias conservan
-[sus licencias y avisos](third_party/README.md).
+ImGui Studio is distributed under the MIT License. Dependencies retain their own licenses and notices. [MIT License](LICENSE) · [Third-party notices](third_party/README.md)

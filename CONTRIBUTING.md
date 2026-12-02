@@ -1,21 +1,21 @@
-# Cómo contribuir
+# Contributing
 
-[English](CONTRIBUTING.en.md)
+[Español](CONTRIBUTING.es.md)
 
 
-Lee el [mapa del código](docs/SOURCE_MAP.md) y el [estado de soporte](docs/CAPABILITIES.md).
-En [Cómo funciona el código](docs/code/README.md) encontrarás los contratos por archivo y las pruebas que cubren cada módulo.
-Cada cambio debe identificar el comportamiento actual, el resultado esperado y las plataformas afectadas.
+Read the [source map](docs/SOURCE_MAP.md) and the [support matrix](docs/CAPABILITIES.md).
+[How the code works](docs/code/README.md) describes file contracts and lists the tests that cover each module.
+Describe current behavior, expected behavior, and affected platforms in each contribution.
 
-## Tu primera contribución
+## Your first contribution
 
-- **Documentación.** Abre un ejemplo de `examples/`, reproduce el procedimiento descrito, corrige la guía en español e inglés y comprueba los enlaces. Si cambia una etiqueta de la aplicación, compárala con el catálogo de interfaz antes de escribir el nuevo nombre.
-- **Editor.** Para un problema de selección, empieza en el lienzo. Para uno de valores o dibujo, revisa el inspector y la vista previa. Incluye el JSON mínimo que reproduce el fallo y prueba con diseño y vista previa. [Mapa del código](docs/SOURCE_MAP.md)
-- **Exportación.** Reduce el diseño a un widget y genera el lenguaje afectado. Adjunta el fragmento de `codegen_report.txt` y señala si falla al generar, compilar o ejecutar. Indica el backend gráfico y si se necesita un complemento opcional. [Guía de exportación](docs/EXPORTING.md)
+- **Documentation.** Open an example from `examples/`, follow the procedure, update both languages, and check the links. If a UI label changes, verify its spelling in the interface catalog before documenting it.
+- **Editor.** Start in the canvas for selection issues. Inspect the inspector and preview for value or drawing issues. Include a minimal JSON design and test in both design and preview modes. [Source map](docs/SOURCE_MAP.md)
+- **Exports.** Reduce the design to one widget and export the affected language. Include the relevant excerpt from `codegen_report.txt` and identify whether generation, compilation, or startup failed. Specify the graphics backend and any required export pack. [Export guide](docs/EXPORTING.md)
 
-## Ejecutar verificaciones
+## Run the checks
 
-Desde el directorio del repositorio, configura una compilación del núcleo. Este recorrido sirve para cambios de formato, ediciones del árbol y recuperación y funciona sin una sesión gráfica.
+From the repository root, configure a core-only build. It covers format changes, tree edits, and recovery and runs without a graphical session.
 
 ```sh
 python tools/check_docs.py
@@ -24,22 +24,22 @@ cmake --build build/contrib-core --target verify_persistence verify_sessions ver
 ctest --test-dir build/contrib-core -R "^(ProjectPersistenceTest|SessionRecoveryTest|DocumentEditingTest)$" --output-on-failure --no-tests=error
 ```
 
-Para cambios gráficos, usa la [guía de compilación](docs/BUILD_AND_TEST.md) para construir el editor y la [guía de validación](docs/VALIDATION.md) para elegir pruebas en una sesión gráfica. En el pull request indica qué comando ejecutaste, qué resultado obtuviste y en qué host. Si adjuntas una captura para un cambio de interfaz, incluye los pasos para llegar a esa pantalla.
+For graphics changes, use the [build guide](docs/BUILD_AND_TEST.md) to build the editor and the [validation guide](docs/VALIDATION.md) to select tests in a graphical session. In your pull request, include the command, result, and host. For UI screenshots, include the steps to reach the screen.
 
-## Reportar y proponer
+## Report and propose
 
-- Abre un issue con versión o commit, sistema, arquitectura, compilador y backend relevante. En Linux indica Wayland, X11 o WSLg. Para un fallo de exportación añade lenguaje y destino.
-- Adjunta un proyecto pequeño con datos de ejemplo y pasos repetibles. Incluye el diagnóstico relevante de Run / Build o el fragmento de `codegen_report.txt`.
-- Para funciones nuevas explica quién las usa, en qué parte del editor aparecen y qué archivos o resultados cambian. Usa la [política de seguridad](SECURITY.md) para incidentes sensibles.
+- Open an issue with the version or commit, OS, architecture, compiler, and relevant backend. On Linux, specify Wayland, X11, or WSLg. For export issues, identify the language and destination.
+- Attach a small sample project and reproducible steps. Include the relevant Run / Build output or excerpt from `codegen_report.txt`.
+- For features, explain who uses them, where they appear in the editor, and which files or outputs change. Use the [security policy](SECURITY.md) for sensitive issues.
 
-## Preparar un cambio
+## Prepare a change
 
-1. Crea una rama y compila siguiendo la [guía de desarrollo](docs/BUILD_AND_TEST.md).
-2. Busca primero el flujo actual en modelo, editor, persistencia y generadores. Evita duplicar el comportamiento entre vista previa y exportación.
-3. Para cambios del formato, prueba también un proyecto guardado con la versión anterior. Mantén los datos extra y el historial cuando corresponda.
-4. Agrega o ajusta una prueba si cambia un contrato que las existentes no cubren. Usa la [guía de validación](docs/VALIDATION.md) para seleccionar pruebas y actualiza las dos versiones de la guía pertinente.
-5. Abre un pull request con el motivo, los pasos de prueba, resultados y plataformas pendientes. Para cambios visuales, una captura ayuda a revisar la jerarquía, los tamaños y las traducciones.
+1. Create a branch and build using the [development guide](docs/BUILD_AND_TEST.md).
+2. Trace the existing path through the model, editor, persistence, and exporters. Reuse behavior across preview and export where possible.
+3. When changing the file format, test a project saved by an earlier version. Preserve extra data and history where applicable.
+4. Add or adjust a test when the changed behavior lacks coverage. Use the [validation guide](docs/VALIDATION.md) to select tests and update both versions of the relevant guide.
+5. Open a pull request with your rationale, test steps, results, and pending platforms. A screenshot helps reviewers check hierarchy, spacing, and translations for visual changes.
 
-La [guía de extensiones](docs/EXTENDING.md) recorre un widget, una traducción y un exportador. Conserva la licencia y procedencia de cualquier dependencia que integres.
+The [extension guide](docs/EXTENDING.md) walks through widgets, translations, and exporters. Preserve the license and provenance of any dependency you integrate.
 
-Ejecuta el [verificador de documentación](docs/CI.md#repetir-la-comprobación-de-documentación) antes de enviar cambios de rutas o enlaces. En tu pull request indica las comprobaciones que dependen de hardware o gráficos.
+Run the [documentation check](docs/CI.md#repeat-the-documentation-check) before submitting path or link changes. In your pull request, identify checks that need graphics or specific hardware.

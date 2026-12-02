@@ -24,7 +24,7 @@ static int verifyPython(const fs::path& root,const std::string& python,const std
   assert(!build.build(project,root,settings));
   assert(build.error().find("Python no encontrado") != std::string::npos);
   settings.python = python;
-  settings.pythonBinding = (root / "binding-no-existe").u8string();
+  settings.pythonBinding = pathToUtf8(root / "binding-no-existe");
   assert(!build.build(project,root,settings));
   assert(build.error().find("inexistente") != std::string::npos);
   settings.pythonBinding = binding;
@@ -36,7 +36,7 @@ static int verifyPython(const fs::path& root,const std::string& python,const std
   fs::create_directories(metadata);
   assert(writeTextFileAtomically("Metadata-Version: 2.1\nName: imgui-bundle\nVersion: 0.0\n",metadata / "METADATA"));
   auto incompatible = settings;
-  incompatible.pythonBinding = wrong.u8string();
+  incompatible.pythonBinding = pathToUtf8(wrong);
   assert(build.build(project,root,incompatible));
   finish(build);
   assert(build.phase() == BuildPhase::Failed && !build.canRun(project));
@@ -84,14 +84,14 @@ static int verifyJava(const fs::path& root,const std::string& jdk,const std::str
   BuildSettings settings;
   settings.target = BuildTarget::Java;
   settings.cmake = "unused-missing-cmake";
-  settings.jdkHome = (root / "jdk-no-existe").u8string();
+  settings.jdkHome = pathToUtf8(root / "jdk-no-existe");
   assert(!build.build(project,root,settings));
   assert(build.error().find("Se necesitan java y javac") != std::string::npos);
   settings.jdkHome = jdk;
   assert(!build.build(project,root,settings));
   assert(build.error().find("Indique la carpeta de JAR") != std::string::npos);
-  settings.javaBinding = (root / nextId("empty-jars")).u8string();
-  fs::create_directories(fs::u8path(settings.javaBinding));
+  settings.javaBinding = pathToUtf8(root / nextId("empty-jars"));
+  fs::create_directories(pathFromUtf8(settings.javaBinding));
   assert(!build.build(project,root,settings));
   assert(build.error().find("no contiene JAR") != std::string::npos);
   settings.javaBinding = jars;
@@ -146,7 +146,7 @@ static int verifyRust(const fs::path& root, const std::string& cargo, bool relea
   const auto original = projectToJson(project);
   BuildSettings settings;
   settings.target = BuildTarget::Rust;
-  settings.cargo = (root / "missing-cargo").u8string();
+  settings.cargo = pathToUtf8(root / "missing-cargo");
   settings.rustOffline = true;
   NativeBuild build;
   assert(!build.build(project,root,settings));
@@ -216,7 +216,7 @@ static int verifyVulkan(const fs::path& root, const std::string& sdk) {
   settings.glfwSource = STUDIO_GLFW_SOURCE;
   settings.imguiSource = STUDIO_IMGUI_SOURCE;
   settings.cppRenderer = CppRenderer::Vulkan;
-  settings.vulkanRoot = (root / nextId("missing_sdk")).u8string();
+  settings.vulkanRoot = pathToUtf8(root / nextId("missing_sdk"));
   assert(!build.build(project,root,settings) && build.error().find("SDK de Vulkan") != std::string::npos);
   settings.vulkanRoot = sdk;
   assert(build.build(project,root,settings));
@@ -237,22 +237,22 @@ static int verifyVulkan(const fs::path& root, const std::string& sdk) {
 
 int main(int argc,char** argv) {
   if ((argc == 3 || argc == 4) && std::string_view(argv[2]) == "--vulkan")
-    return verifyVulkan(fs::absolute(fs::u8path(argv[1])),argc == 4 ? argv[3] : "");
+    return verifyVulkan(fs::absolute(pathFromUtf8(argv[1])),argc == 4 ? argv[3] : "");
   if (argc == 5 && std::string(argv[2]) == "--python")
-    return verifyPython(fs::absolute(fs::u8path(argv[1])),argv[3],argv[4]);
+    return verifyPython(fs::absolute(pathFromUtf8(argv[1])),argv[3],argv[4]);
   if (argc == 5 && std::string(argv[2]) == "--java")
-    return verifyJava(fs::absolute(fs::u8path(argv[1])),argv[3],argv[4]);
+    return verifyJava(fs::absolute(pathFromUtf8(argv[1])),argv[3],argv[4]);
   if (argc == 4 && std::string(argv[2]) == "--rust")
-    return verifyRust(fs::absolute(fs::u8path(argv[1])),argv[3],false);
+    return verifyRust(fs::absolute(pathFromUtf8(argv[1])),argv[3],false);
   if (argc == 4 && std::string(argv[2]) == "--rust-release")
-    return verifyRust(fs::absolute(fs::u8path(argv[1])),argv[3],true);
+    return verifyRust(fs::absolute(pathFromUtf8(argv[1])),argv[3],true);
   assert(argc == 2 || argc == 3 || argc == 4);
   const bool c = argc == 4;
   const bool csharp = argc == 3;
   auto project = createDefaultProject("Native Build ñ");
   auto button = createDefaultNode(WidgetType::Button); button.label = "Generated app"; project.nodes[0].children.push_back(button);
   const auto original = projectToJson(project);
-  const auto root = fs::absolute(fs::u8path(argv[1]));
+  const auto root = fs::absolute(pathFromUtf8(argv[1]));
   NativeBuild build;
   assert(!build.run(project));
   BuildSettings settings; settings.cmake = "missing-cmake-studio-test";
@@ -262,11 +262,11 @@ int main(int argc,char** argv) {
   if (c) {
     settings.target = BuildTarget::C;
     settings.cimguiSource = argv[2]; settings.cImguiSource = argv[3];
-    settings.imguiSource = (root / "unused-cpp-imgui").u8string();
+    settings.imguiSource = pathToUtf8(root / "unused-cpp-imgui");
     settings.cCompiler = "missing-c-compiler-studio-test";
     assert(!build.build(project,root,settings));
     assert(build.error().find("Compilador C no encontrado") != std::string::npos);
-    settings.cCompiler = detectToolchain().cCompiler.u8string();
+    settings.cCompiler = pathToUtf8(detectToolchain().cCompiler);
     assert(!settings.cCompiler.empty());
   }
   if (csharp) {
@@ -280,7 +280,7 @@ int main(int argc,char** argv) {
   fs::create_directories(root);
   BuildProfileStore profiles;
   const auto profilePath = root / (nextId("build_profile") + ".json");
-  assert(profiles.load(profilePath,root.u8string())); profiles.document().active().settings = settings;
+  assert(profiles.load(profilePath,pathToUtf8(root))); profiles.document().active().settings = settings;
   assert(profiles.save());
   BuildProfileStore reopened; assert(reopened.load(profilePath,"ignored"));
   settings = reopened.document().active().settings;
@@ -323,7 +323,7 @@ int main(int argc,char** argv) {
   const auto header = readTextFile(headerPath,ProjectJson::kMaxProjectBytes); assert(header);
   const auto generated = csharp ? generateCSharpCode(project) : c ? generateCCode(project) : generateCppDetailed(project);
   const auto line = generated.nodeLines.at(button.id).first;
-  const auto mark = "\n#line "+std::to_string(line)+" "+CppCodegen::quote(headerPath.generic_u8string())+"\n#error studio_widget_error\n";
+  const auto mark = "\n#line "+std::to_string(line)+" "+CppCodegen::quote(pathToUtf8(headerPath, true))+"\n#error studio_widget_error\n";
   assert(writeTextFileAtomically(header.text+mark,headerPath));
   finish(build); assert(build.phase() == BuildPhase::Failed && !build.canRun(project));
   bool mappedError = false;

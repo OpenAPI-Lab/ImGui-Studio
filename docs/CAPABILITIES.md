@@ -1,18 +1,18 @@
-# Capacidades y validación
+# Capabilities and validation
 
-[English](CAPABILITIES.en.md)
+[Español](CAPABILITIES.es.md)
 
-| Superficie | Disponible | Validación y alcance |
+| Area | Available | Verification and scope |
 | --- | --- | --- |
-| Editor de escritorio | Dear ImGui, GLFW y OpenGL. | Compilación y arranque en Windows con GCC y MSVC. Wayland directo y XWayland comprobados en Ubuntu 24.04 bajo WSL. Configuración macOS pendiente de ejecución. |
-| Proyecto | Inicio, recientes, guardado, historial, undo/redo y recuperación. | Pruebas de persistencia, ediciones, conflictos y sesiones. Guarda como otro archivo cuando se detecta un conflicto. |
-| Diseño | Lienzo libre, jerarquía, inspector, título configurable, vista previa, imágenes y gráficas. | El soporte puede variar por control y por propiedad. La referencia de edición detalla los tipos compatibles. |
-| Biblioteca y extensiones | Widgets propios, importación/exportación y catálogo curado imgui-knobs. | La perilla tiene preview y salida C++. Los otros exportadores generan un marcador para ese tipo. |
-| C++ OpenGL | Fuentes y proyecto CMake con GLFW. | Pruebas de generación y ejecución en escritorio. |
-| C++ Vulkan | Proyecto CMake con GLFW y Vulkan. | Presentación, redimensionado, entrada e imágenes en Windows y Ubuntu WSL. |
-| C11, Python, C#, Java y Rust | Proyectos de escritorio con sus respectivos toolchains. | Hay resultados de ejecución en Windows y WSL. Los diagnósticos de cada proyecto identifican elementos parciales o sin salida. |
-| Android C++ | Complemento Gradle/CMake con NativeActivity y OpenGL ES 3. | APK arm64 y x86-64. Arranque, tacto, texturas, rotación y reanudación en emulador Android 15 x86-64. Equipo ARM64 físico y teclado en pantalla pendientes. |
-| macOS/iOS C++ | Plantillas opcionales Metal con AppKit y UIKit. | Generación verificada en Windows y WSL. Compilación y ejecución en SDK Apple pendientes. |
-| Idiomas | Inglés, español, francés, coreano, japonés y chino simplificado. | Catálogos externos compatibles. Consulta [cadenas y glifos pendientes](LOCALIZATION.md). |
-| Asistente | Adaptadores para Ollama, LM Studio, OpenAI, Anthropic y Gemini. | Se verificaron solicitudes con un servidor simulado. Keychain en Mac y conexiones reales requieren comprobación. |
-| Paquetes | ZIP portátil y EXE para Windows, DEB para Ubuntu 24.04 y Debian 13, y flujo DMG para macOS. | ZIP en Windows, ciclo EXE en Wine aislado, ciclo DEB en Ubuntu WSL e instalación con APT y arranque con X11 virtual en Debian 13. UAC nativo, firma y validación del DMG pendientes. |
+| Desktop editor | Dear ImGui, GLFW, and OpenGL. | Built and started on Windows with GCC and MSVC. Native Wayland and XWayland verified on Ubuntu 24.04 under WSL. macOS runtime pending. |
+| Project | Start screen, recent files, saving, history, undo/redo, and recovery. | Tests cover persistence, edits, conflicts, and sessions. Save to a different file when a conflict is detected. |
+| Design | Free canvas, hierarchy, inspector, configurable title bar, preview, images, and charts. | Coverage varies by control and property. The editing reference lists supported types. |
+| Library and extensions | Custom widgets, import/export, and curated imgui-knobs catalog. | Knobs have preview and C++ output. Other exporters emit a placeholder for that type. |
+| C++ OpenGL | Sources and a GLFW CMake project. | Desktop generation and runtime tests. |
+| C++ Vulkan | GLFW and Vulkan CMake project. | Presentation, resize, input, and images on Windows and Ubuntu under WSL. |
+| C11, Python, C#, Java, and Rust | Desktop projects using their respective toolchains. | Runtime results exist on Windows and WSL. Each project report identifies partial and unsupported output. |
+| Android C++ | Gradle/CMake pack with NativeActivity and OpenGL ES 3. | APK for arm64 and x86-64. Startup, touch, textures, rotation, and resume on an Android 15 x86-64 emulator. Physical ARM64 and on-screen keyboard pending. |
+| macOS/iOS C++ | Optional Metal templates with AppKit and UIKit. | Generation verified on Windows and WSL. Apple SDK builds and runtime pending. |
+| Languages | English, Spanish, French, Korean, Japanese, and Simplified Chinese. | External packs are supported. See [remaining strings and glyph constraints](LOCALIZATION.md). |
+| Assistant | Adapters for Ollama, LM Studio, OpenAI, Anthropic, and Gemini. | Requests verified with a simulated server. Mac Keychain and live providers still require validation. |
+| Packages | Windows portable ZIP and EXE, Ubuntu 24.04 and Debian 13 DEBs, and a macOS DMG workflow. | Native Windows ZIP, isolated Wine installer lifecycle, Ubuntu WSL DEB lifecycle, and Debian 13 APT installation and virtual X11 launch. Native UAC, signing, and DMG validation pending. |

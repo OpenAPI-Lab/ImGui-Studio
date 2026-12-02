@@ -2,6 +2,10 @@
 #include "imguistudio/project/studio_project_io.hpp"
 #include "imgui_internal.h"
 #include <GLFW/glfw3.h>
+#if defined(_WIN32)
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+#endif
 
 #include <cassert>
 #include <iostream>
@@ -112,6 +116,11 @@ void verifyImages() {
   glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
   auto* window = glfwCreateWindow(100, 100, "ImGui Studio image test", nullptr, nullptr);
   assert(window);
+  setStudioWindowIcon(window);
+  assert(glfwGetError(nullptr) == GLFW_NO_ERROR);
+#if defined(_WIN32)
+  assert(SendMessageW(glfwGetWin32Window(window), WM_GETICON, ICON_SMALL, 0) != 0);
+#endif
   glfwMakeContextCurrent(window);
   GLuint textureId = 0;
   {
@@ -130,6 +139,11 @@ void verifyImages() {
     glPixelStorei(GL_UNPACK_ALIGNMENT, 8);
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 7);
     h.frame(); h.frame();
+    const auto welcome = cache.welcomeTexture();
+    assert(welcome.id && welcome.width > 0 && welcome.height > 0 && welcome.error.empty());
+    assert(cache.welcomeTexture().id == welcome.id);
+    const auto icon = cache.appIconTexture();
+    assert(icon.id && icon.width == 64 && icon.height == 64 && icon.error.empty());
     const auto texture = cache.texture(h.nodes.front().props.imageAsset);
     assert(texture.id && texture.width == 2 && texture.height == 1 && texture.error.empty());
     const auto buttonTexture = cache.texture(h.nodes.back().props.imageAsset);
@@ -336,7 +350,7 @@ int main(int argc, char** argv) {
   auto text = createDefaultNode(WidgetType::InputText);
   text.width = 400; text.props.text = "original";
   h.nodes = {text}; h.preview.reset(); h.frame(); h.frame();
-  const std::string longText = std::string(700, 'a') + u8"_á_日本";
+  const std::string longText = std::string(700, 'a') + "_á_日本";
   h.click(h.item(text.id), 35); h.replaceText(longText);
   assert(h.preview.value(text.id)->text == longText);
   assert(h.nodes[0].props.text == "original");

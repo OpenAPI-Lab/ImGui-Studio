@@ -1,30 +1,30 @@
-# Lienzo, selección y disposición
+# Canvas, selection, and layout
 
-[English](CANVAS.en.md)
+[Español](CANVAS.es.md)
 
-## Elegir entre flujo y posición libre
+## Choose flow or free positioning
 
-Abre [Barra y lienzo libre](../examples/barra-y-lienzo-libre.json) en **Archivo → Abrir proyecto JSON…** y entra en modo **IDE**. En flujo, el orden en **Jerarquía** determina la secuencia. Una fila o columna controla la dirección y **Flow** vuelve a empezar una fila cuando falta ancho. En posición libre, cada control usa `x` e `y` respecto a su contenedor. Cambia a posición libre con **Alt+arrastrar** o activa **Posición explícita** en el inspector.
+Open [Title bar and free canvas](../examples/barra-y-lienzo-libre.json) from **File → Open JSON project…** and switch to **IDE** mode. In flow layout, order in **Hierarchy** sets the sequence. A row or column sets the direction, while **Flow** wraps to a new row when space runs out. In free layout, each control uses `x` and `y` relative to its container. Use **Alt+drag** or enable **Free position** in the inspector.
 
-| Gesto | Resultado esperado |
+| Gesture | Expected result |
 | --- | --- |
-| Arrastrar al centro de un contenedor compatible | Inserta el nodo como hijo. |
-| Arrastrar al borde de otro nodo | Inserta antes o después en el mismo nivel del destino. |
-| Ctrl+clic y arrastrar varios controles del mismo contenedor | Los mueve como bloque en su orden de hermanos. |
-| Arrastrar desde una esquina de tamaño, si se muestra | Ajusta los ejes admitidos. Un campo de una línea cambia de ancho y un panel hijo admite ambos ejes. |
-| Botón central y Ctrl+rueda | Desplazamiento y zoom de 50 % a 150 %. **Inicio** normaliza la vista. |
-| Esc durante un arrastre | Cancela el cambio en el diseño. Si hubo desplazamiento automático, el encuadre puede quedar desplazado. |
+| Drag to the center of a compatible container | Inserts the node as a child. |
+| Drag to the edge of another node | Inserts before or after it at the target's level. |
+| Ctrl+click and drag several controls from one container | Moves the group in sibling order. |
+| Drag a resize handle when present | Updates supported axes. A single-line input changes width, while a child panel supports both axes. |
+| Middle mouse button and Ctrl+wheel | Pan and zoom from 50% to 150%. **Home** resets the view. |
+| Esc during a drag | Cancels the edit. Any automatic panning can leave the view shifted. |
 
-El indicador anticipa la ubicación. El documento se actualiza al soltar el control y el gesto completo se puede deshacer. Si no se ve un widget, selecciónalo desde la jerarquía y comprueba si el padre lo recorta. En **Vista previa** prueba interacciones. Vuelve a **IDE** para cambiar los valores iniciales.
+The drop marker previews the location. The document updates on release and the whole gesture is undoable. If a widget is hidden, select it in the hierarchy and check whether the parent clips it. Use **Preview** to try interactions. Return to **IDE** to change initial values.
 
-## Contrato del árbol
+## Tree contract
 
-`planDocumentMove` recibe un hueco en la lista original de hermanos, de 0 a su tamaño. Si mueve elementos dentro de la misma lista, ajusta ese índice para compensar las extracciones. Verifica el contenedor, ancestros, profundidad y que la selección comparta padre. Una pestaña necesita una barra de pestañas. Un nodo no puede moverse dentro de su propio subárbol. El resultado conserva los IDs.
+`planDocumentMove` takes a gap in the original sibling list, from zero through its size. It adjusts the index for items removed before that gap. It checks the destination container, ancestry, depth, and that the selection shares a parent. A tab needs a tab bar. A node cannot move into its own subtree. IDs survive a successful move.
 
-`positionDocumentNodes` rechaza coordenadas no finitas y, al confirmar, activa `useCursorPos` y desactiva `sameLine`. `resizeDocumentWidget` valida los ejes del tipo y ajusta el valor a pasos de ocho cuando la cuadrícula está activa. Un cambio inválido deja el proyecto de entrada intacto. Un cambio sin diferencias no crea un paso de deshacer.
+`positionDocumentNodes` rejects non-finite coordinates, enables `useCursorPos`, and clears `sameLine` on commit. `resizeDocumentWidget` validates the type's axes and snaps to eight-unit steps when the grid is active. A rejected edit leaves the input project intact. An unchanged result creates no undo entry.
 
-## Verificación
+## Verification
 
-`DocumentEditingTest` comprueba el modelo y `NativeCanvasEditingTest` añade eventos de ratón y teclado, selección, arrastre, cancelación y undo/redo. Para reproducir, compila ambos objetivos en una [configuración gráfica de pruebas](BUILD_AND_TEST.md#elegir-pruebas) y filtra CTest con `DocumentEditingTest|NativeCanvasEditingTest`. Para un problema de coordenadas, adjunta el proyecto, el zoom inicial, el widget, el destino y una captura del indicador.
+`DocumentEditingTest` covers the model. `NativeCanvasEditingTest` adds mouse and keyboard events, selection, dragging, cancellation, and undo/redo. To reproduce, build both test targets in a [graphical test configuration](BUILD_AND_TEST.md#choose-tests) and filter CTest with `DocumentEditingTest|NativeCanvasEditingTest`. For coordinate issues, attach the project, starting zoom, source widget, destination, and a screenshot of the drop marker.
 
-[Reglas del documento](../include/imguistudio/project/studio_document_edit.hpp) · [Gestos del lienzo](../src/editor/studio_canvas.cpp)
+[Document rules](../include/imguistudio/project/studio_document_edit.hpp) · [Canvas gestures](../src/editor/studio_canvas.cpp)

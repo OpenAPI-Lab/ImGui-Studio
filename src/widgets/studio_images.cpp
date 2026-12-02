@@ -15,6 +15,9 @@
 namespace ImGuiStudio {
 namespace {
 constexpr size_t textureBudget = 128 * 1024 * 1024;
+constexpr unsigned char appIcon[] = {
+#include "studio_app_icon.inc"
+};
 
 std::string encode(std::string_view bytes) {
   using ImageData::base64;
@@ -30,6 +33,15 @@ std::string encode(std::string_view bytes) {
     result += i + 2 < bytes.size() ? base64[c & 63] : '=';
   }
   return result;
+}
+
+template<size_t Size>
+std::string_view imageBytes(const unsigned char (&bytes)[Size]) {
+  return {reinterpret_cast<const char*>(bytes), Size};
+}
+
+std::shared_ptr<const Json> embeddedAsset(const char* name, std::string_view bytes) {
+  return std::make_shared<const Json>(Json{{"name", name}, {"data", encode(bytes)}});
 }
 
 using Pixels = std::unique_ptr<stbi_uc, decltype(&stbi_image_free)>;
@@ -76,7 +88,17 @@ ImageImport importImage(const std::filesystem::path& path) {
   int width = 0, height = 0;
   if (bytes.text.empty() || !decodePixels(bytes.text, width, height))
     return {nullptr, "La imagen debe ser PNG o JPEG válida de hasta 4096 × 4096 píxeles."};
-  return {std::make_shared<const Json>(Json{{"name", path.filename().u8string()}, {"data", encode(bytes.text)}}), {}};
+  return {std::make_shared<const Json>(Json{{"name", pathToUtf8(path.filename())}, {"data", encode(bytes.text)}}), {}};
+}
+
+void setStudioWindowIcon(GLFWwindow* window) {
+  const int platform = glfwGetPlatform();
+  if (platform != GLFW_PLATFORM_WIN32 && platform != GLFW_PLATFORM_X11) return;
+  GLFWimage icon{};
+  const auto rgba = decodePixels(imageBytes(appIcon), icon.width, icon.height);
+  if (!rgba) return;
+  icon.pixels = rgba.get();
+  glfwSetWindowIcon(window, 1, &icon);
 }
 
 NativeImageCache::~NativeImageCache() {
@@ -99,6 +121,19 @@ void NativeImageCache::beginFrame() {
     if (frame - it->second.lastFrame > 120) erase(it++);
     else ++it;
   }
+}
+
+NativeImageCache::Texture NativeImageCache::welcomeTexture() {
+  static constexpr unsigned char artwork[] = {
+#include "studio_welcome_image.inc"
+  };
+  static const auto asset = embeddedAsset("welcome.jpg", imageBytes(artwork));
+  return texture(asset);
+}
+
+NativeImageCache::Texture NativeImageCache::appIconTexture() {
+  static const auto asset = embeddedAsset("app-icon.png", imageBytes(appIcon));
+  return texture(asset);
 }
 
 NativeImageCache::Texture NativeImageCache::texture(const std::shared_ptr<const Json>& asset) {

@@ -1,27 +1,27 @@
-# Asistente, credenciales y extensiones
+# Assistant, credentials, and extensions
 
-[English](SERVICES.en.md)
+[Español](SERVICES.es.md)
 
-El flujo de red, los secretos y la aplicación de cambios son responsabilidades distintas. El catálogo y el asistente pueden compartir transporte y mantienen contratos distintos de datos.
+Network transport, secrets, and applying edits have separate owners. The catalog and assistant can share transport while enforcing distinct data contracts.
 
-## Contrato de los archivos
+## File contracts
 
-| Archivo | Qué hace | Por qué existe y qué conservar |
+| File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
-| [studio_assistant_api.hpp](../../include/imguistudio/services/studio_assistant_api.hpp) | Define formatos por proveedor, endpoints, autenticación y conversión de respuestas. | Valida la conexión antes de preparar la petición. Un nuevo proveedor requiere fixtures de petición y respuesta. |
-| [studio_assistant_proposal.hpp](../../include/imguistudio/services/studio_assistant_proposal.hpp) | `readAssistantProposal` interpreta la propuesta. `applyAssistantProposal` propone una edición del árbol. | El contenido de una respuesta se valida como datos del proyecto y la propuesta debe corresponder al documento de origen. |
-| [studio_assistant_http.hpp](../../src/services/studio_assistant_http.hpp) | Declara el resultado HTTP y el límite del transporte. | Los llamadores pueden tratar cancelación y error sin usar directamente libcurl. |
-| [studio_assistant_http.cpp](../../src/services/studio_assistant_http.cpp) | Ejecuta el intercambio, acumula una respuesta acotada y consulta la cancelación. | Un fallo de conexión debe volver como resultado. Conserva las restricciones de protocolo y verificación TLS. |
-| [studio_assistant_panel.hpp](../../src/services/studio_assistant_panel.hpp) | Declara preferencias, petición, conversación y estado de la UI. | El panel conserva secretos temporales separados de los ajustes serializados. |
-| [studio_assistant_panel.cpp](../../src/services/studio_assistant_panel.cpp) | Carga preferencias del proveedor, inicia trabajo, consulta su estado y revisa propuestas. | El fotograma puede seguir respondiendo durante el trabajo. Aplicar depende de la acción del usuario y del diseño base. |
-| [studio_assistant_vault.hpp](../../src/services/studio_assistant_vault.hpp) | Declara resultados, disponibilidad y cancelación del llavero. | La UI no necesita interpretar detalles de WinCred, Secret Service o Keychain. |
-| [studio_assistant_vault.cpp](../../src/services/studio_assistant_vault.cpp) | Implementa adaptadores de almacenamiento y carga por plataforma. | Una entrada se identifica por proveedor y URL base. El proyecto JSON y el código emitido quedan fuera del llavero. |
-| [studio_extensions.hpp](../../src/services/studio_extensions.hpp) | Declara `StudioExtensionCatalog` y la interfaz de instalación usada por la UI. | La presencia en la paleta depende del catálogo. Los nodos del diseño conservan sus datos. |
-| [studio_extensions.cpp](../../src/services/studio_extensions.cpp) | Descarga y compara los archivos fijados de imgui-knobs y conserva el registro de instalación. | Solo activa la entrada tras comprobar los bytes y confirmar el registro. El renderer usa el adaptador compilado. |
+| [studio_assistant_api.hpp](../../include/imguistudio/services/studio_assistant_api.hpp) | Defines provider formats, endpoints, authentication, and response conversion. | Validates connections before building a request. A new provider needs request and response fixtures. |
+| [studio_assistant_proposal.hpp](../../include/imguistudio/services/studio_assistant_proposal.hpp) | `readAssistantProposal` interprets the proposal. `applyAssistantProposal` proposes a tree edit. | Response content is validated as project data and the proposal must match its base document. |
+| [studio_assistant_http.hpp](../../src/services/studio_assistant_http.hpp) | Declares the HTTP result and transport boundary. | Callers can handle cancellation and errors without using libcurl directly. |
+| [studio_assistant_http.cpp](../../src/services/studio_assistant_http.cpp) | Performs the exchange, accumulates a bounded reply, and checks cancellation. | Connection failure must return as a result. Preserve protocol restrictions and TLS verification. |
+| [studio_assistant_panel.hpp](../../src/services/studio_assistant_panel.hpp) | Declares preferences, requests, conversation, and UI state. | The panel keeps temporary credentials separate from serialized settings. |
+| [studio_assistant_panel.cpp](../../src/services/studio_assistant_panel.cpp) | Loads provider state and settings, starts work, polls, and reviews proposals. | The frame loop remains responsive during work. Applying requires user action and a matching base design. |
+| [studio_assistant_vault.hpp](../../src/services/studio_assistant_vault.hpp) | Declares vault results, availability, and cancellation. | The UI can handle a result without knowing WinCred, Secret Service, or Keychain details. |
+| [studio_assistant_vault.cpp](../../src/services/studio_assistant_vault.cpp) | Implements platform-specific credential storage and loading. | An entry is keyed by provider and base URL. Project files and generated source are outside the vault. |
+| [studio_extensions.hpp](../../src/services/studio_extensions.hpp) | Declares `StudioExtensionCatalog` and the installation interface used by the UI. | Palette availability depends on the catalog. Design nodes retain their data. |
+| [studio_extensions.cpp](../../src/services/studio_extensions.cpp) | Fetches and compares pinned imgui-knobs files and persists installation metadata. | Enables the entry after checking bytes and committing metadata. Rendering uses the compiled adapter. |
 
-### Ejemplo en C++
+### C++ example
 
-Este caso usa una respuesta local de ejemplo. Ilustra que la revisión queda ligada al diseño capturado y que un cambio posterior invalida la propuesta.
+This uses a local sample reply. It shows that review is tied to the captured design and that a later edit invalidates the proposal.
 
 ```cpp
 #include "imguistudio/services/studio_assistant_proposal.hpp"
@@ -44,7 +44,7 @@ int main() {
 }
 ```
 
-## Verificación
+## Verification
 
-Usa `AssistantApiTest`, `AssistantLoopbackTest` y `NativeExtensionCatalogTest`. Un cambio de proveedor debe funcionar contra el servidor local de prueba y cubrir respuestas rechazadas. Una extensión requiere conservar procedencia y licencia en el proyecto que la incorpore. [Asistente](../ASSISTANT.md) · [Biblioteca](../WIDGET_LIBRARY.md)
+Use `AssistantApiTest`, `AssistantLoopbackTest`, and `NativeExtensionCatalogTest`. Provider changes should work against the local test server and cover rejected replies. Extension changes must retain provenance and license in exports that include them. [Assistant](../ASSISTANT.md) · [Library](../WIDGET_LIBRARY.md)
 

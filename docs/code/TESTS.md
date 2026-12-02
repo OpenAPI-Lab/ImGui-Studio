@@ -1,40 +1,40 @@
-# Código de las pruebas y los fixtures
+# Test code and fixtures
 
-[English](TESTS.en.md)
+[Español](TESTS.es.md)
 
-Cada ejecutable, script o proyecto generado verifica un contrato distinto. Los casos de `tests/fixtures/` mantienen entradas representativas del formato y sus revisiones. Los proyectos de `examples/` se usan para verificar un recorrido desde la UI.
+Each executable, script, or generated project checks a distinct contract. The cases in `tests/fixtures/` retain representative format inputs and revisions. Projects in `examples/` support checks through the UI.
 
-## Contrato de los archivos
+## File contracts
 
-| Archivo | Qué hace | Por qué existe y qué conservar |
+| File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
-| [verify_core.cpp](../../tests/verify_core.cpp) | Ejercita tipos y rutas básicas del generador sin GUI. | Fija las reglas que debe conservar una compilación mínima. |
-| [verify_persistence.cpp](../../tests/verify_persistence.cpp) | Abre fixtures, guarda diseños y compara los datos recuperados. | Comprueba compatibilidad y campos desconocidos al cambiar JSON. |
-| [verify_sessions.cpp](../../tests/verify_sessions.cpp) | Ejecuta escenarios de revisión, locks y recuperación con procesos auxiliares. | La concurrencia y el fin abrupto requieren procesos reales. |
-| [verify_document_edit.cpp](../../tests/verify_document_edit.cpp) | Comprueba planes de movimiento, restricciones y resultados del árbol. | Aísla reglas del modelo de eventos gráficos. |
-| [verify_canvas.cpp](../../tests/verify_canvas.cpp) | Alimenta eventos Dear ImGui y comprueba gestos de diseño, menús contextuales y Supr. | Verifica el destino, la protección al editar texto y que el borrado se pueda deshacer. |
-| [verify_preview.cpp](../../tests/verify_preview.cpp) | Prueba render, entrada, geometría y recursos en preview. | Comprueba que un gesto temporal no modifique el modelo. |
-| [verify_session_ui.cpp](../../tests/verify_session_ui.cpp) | Prueba recuperación y preferencias del editor con estado aislado. | Comprueba que los separadores, tamaños mínimos y paneles visibles se recuperen al abrir otro proyecto. |
-| [verify_codegen.cpp](../../tests/verify_codegen.cpp) | Produce fixtures de exportación y comprueba contenido y preservación. | El código generado sirve de entrada para las pruebas de compilación y runtime. |
-| [studio_chrome_interactions.hpp](../../tests/studio_chrome_interactions.hpp) | Añade gestos y aserciones de ventana a casos emitidos. | Permite comprobar acciones más allá de compilar el código fuente. |
-| [verify_status_widgets.cpp](../../tests/verify_status_widgets.cpp) | Verifica estado y empaquetado del helper de los widgets de estado. | El helper aparece solo en diseños que lo usan. |
-| [verify_extensions.cpp](../../tests/verify_extensions.cpp) | Comprueba instalación, biblioteca y resultados de exportar extensiones. | Asegura que contenido alterado no active una extensión. |
-| [verify_process.cpp](../../tests/verify_process.cpp) | Prueba argumentos, salida, EOF y cancelación de procesos. | Los casos cruzan el límite del proceso y cubren reglas de cada host. |
-| [verify_build.cpp](../../tests/verify_build.cpp) | Conduce builds y arranques con el controlador real. | Prueba que el resultado corresponde al diseño y que el fallo se puede diagnosticar. |
-| [verify_build_profiles.cpp](../../tests/verify_build_profiles.cpp) | Comprueba perfiles persistentes, revisiones y adjuntos al proyecto. | Permite cambiar configuración sin perder formatos o datos de otras sesiones. |
-| [verify_build_diagnostics.cpp](../../tests/verify_build_diagnostics.cpp) | Prueba formatos de compilador, fragmentos y selección por rangos. | Un cambio de parser debe conservar texto y asociación dentro de los límites. |
-| [verify_assistant.cpp](../../tests/verify_assistant.cpp) | Comprueba contratos de petición y validez de propuestas. | El código puede verificarse con entradas locales sin proveedores reales. |
-| [verify_assistant_http.py](../../tests/verify_assistant_http.py) | Sirve respuestas locales para formatos de red del asistente. | El test verifica lo enviado y la interpretación sin credenciales reales. |
-| [verify_python_export.py](../../tests/verify_python_export.py) | Ejercita artefactos Python con las herramientas configuradas. | Comprueba la salida en su intérprete y binding. |
-| [verify_android_export.cmake](../../tests/verify_android_export.cmake) | Genera un proyecto desde el pack Android y revisa sus archivos. | Comprueba el ensamblado independientemente de instalar el APK. |
-| [verify_apple_export.cmake](../../tests/verify_apple_export.cmake) | Genera macOS/iOS y puede compilar ambos con Xcode. | Separa validación de archivo de validación con SDK. |
-| [verify_c_export.cmake](../../tests/verify_c_export.cmake) | Configura, compila y ejecuta casos C11 con cimgui. | Verifica que el puente C++ permita un host e interfaz C. |
-| [verify_csharp_export.cmake](../../tests/verify_csharp_export.cmake) | Compila proyectos .NET y usa el modo de prueba emitido. | El runtime verifica código y estado que el generador por sí solo no puede ejecutar. |
-| [verify_java_export.cmake](../../tests/verify_java_export.cmake) | Compila y arranca Java con JDK y bindings configurados. | Comprueba recursos, ejecución y compatibilidad real del destino. |
-| [verify_rust_export.cmake](../../tests/verify_rust_export.cmake) | Compila proyectos Cargo y ejecuta su prueba de arranque. | Verifica el código Rust y los puentes nativos que el proyecto necesita. |
-| [verify_vulkan_export.cmake](../../tests/verify_vulkan_export.cmake) | Construye y ejecuta el fixture de Vulkan. | Comprueba configuración, presentación e imágenes con un backend real. |
+| [verify_core.cpp](../../tests/verify_core.cpp) | Exercises model types and basic generator paths headlessly. | Pins the rules a minimal build must preserve. |
+| [verify_persistence.cpp](../../tests/verify_persistence.cpp) | Opens fixtures, saves designs, and compares recovered data. | Checks compatibility and unknown fields when JSON changes. |
+| [verify_sessions.cpp](../../tests/verify_sessions.cpp) | Exercises revisions, locks, and recovery with helper processes. | Concurrent access and abrupt exit need real process boundaries. |
+| [verify_document_edit.cpp](../../tests/verify_document_edit.cpp) | Checks move plans, restrictions, and tree results. | Isolates model rules from graphics events. |
+| [verify_canvas.cpp](../../tests/verify_canvas.cpp) | Feeds Dear ImGui events and checks design gestures, context menus, and Delete. | Checks targeting, protection while editing text, and undoable removal. |
+| [verify_preview.cpp](../../tests/verify_preview.cpp) | Tests rendering, input, geometry, and assets in preview. | Checks that transient interaction leaves the model intact. |
+| [verify_session_ui.cpp](../../tests/verify_session_ui.cpp) | Tests recovery and editor preferences with isolated state. | Checks dividers, minimum sizes, and restored panel visibility when opening another project. |
+| [verify_codegen.cpp](../../tests/verify_codegen.cpp) | Produces export fixtures and checks content and preservation. | Generated code feeds compilation and runtime tests. |
+| [studio_chrome_interactions.hpp](../../tests/studio_chrome_interactions.hpp) | Adds window gestures and assertions to emitted cases. | Exercises actions beyond compiling source text. |
+| [verify_status_widgets.cpp](../../tests/verify_status_widgets.cpp) | Verifies state and helper packaging for status widgets. | The helper is included only for designs that need it. |
+| [verify_extensions.cpp](../../tests/verify_extensions.cpp) | Checks extension installation, library behavior, and exports. | Checks that changed content cannot activate an extension. |
+| [verify_process.cpp](../../tests/verify_process.cpp) | Tests process arguments, output, EOF, and cancellation. | Cases cross the process boundary and exercise host-specific rules. |
+| [verify_build.cpp](../../tests/verify_build.cpp) | Drives builds and startup through the real controller. | Checks result validity for the design and actionable failure output. |
+| [verify_build_profiles.cpp](../../tests/verify_build_profiles.cpp) | Checks persistent profiles, revisions, and project attachment. | Supports configuration changes without losing formats or concurrent-session data. |
+| [verify_build_diagnostics.cpp](../../tests/verify_build_diagnostics.cpp) | Tests compiler formats, fragments, and range-based selection. | Parser changes must preserve text and mappings within bounds. |
+| [verify_assistant.cpp](../../tests/verify_assistant.cpp) | Checks request contracts and proposal validation. | Enables checking the code with local inputs without live providers. |
+| [verify_assistant_http.py](../../tests/verify_assistant_http.py) | Serves local responses for the assistant's wire formats. | The test verifies request and response handling without real credentials. |
+| [verify_python_export.py](../../tests/verify_python_export.py) | Exercises Python artifacts with configured tools. | Checks output with its interpreter and binding. |
+| [verify_android_export.cmake](../../tests/verify_android_export.cmake) | Generates a project from the Android pack and inspects its files. | Checks bundling independently of APK installation. |
+| [verify_apple_export.cmake](../../tests/verify_apple_export.cmake) | Generates macOS/iOS projects and can build both with Xcode. | Separates generated-file checks from SDK validation. |
+| [verify_c_export.cmake](../../tests/verify_c_export.cmake) | Configures, builds, and runs C11 cases with cimgui. | Checks that the C++ bridge supports the C host and interface. |
+| [verify_csharp_export.cmake](../../tests/verify_csharp_export.cmake) | Builds .NET projects and uses the emitted test mode. | Runtime checks code and state the emitter cannot run. |
+| [verify_java_export.cmake](../../tests/verify_java_export.cmake) | Compiles and starts Java with the configured JDK and bindings. | Checks resources, execution, and target compatibility. |
+| [verify_rust_export.cmake](../../tests/verify_rust_export.cmake) | Builds Cargo projects and runs their startup test. | Checks Rust code and any native bridges the project requires. |
+| [verify_vulkan_export.cmake](../../tests/verify_vulkan_export.cmake) | Builds and runs the Vulkan fixture. | Checks configuration, presentation, and images through a real backend. |
 
-## Cómo elegir una prueba
+## Choose a test
 
-Empieza con el caso más próximo a la edición. Un cambio en JSON necesita un fixture anterior y uno rechazado. Un cambio de render requiere un contexto Dear ImGui y, si afecta código emitido, una ejecución del destino. Un cambio de instalación requiere el archivo CPack real. Reproduce los comandos desde los CTest documentados y registra qué SDK se usó. [Guía de validación](../VALIDATION.md) · [Procedencia de fixtures](../../tests/fixtures/manifest.json)
+Start with the case closest to the change. JSON changes need an older fixture and a rejected input. Rendering changes need a Dear ImGui context and, if emitted code changes, a target runtime check. Installation changes need the actual CPack artifact. Reproduce the documented CTest entries and record the SDK used. [Validation guide](../VALIDATION.md) · [Fixture provenance](../../tests/fixtures/manifest.json)
 

@@ -1,38 +1,38 @@
-# Instalar ImGui Studio
+# Install ImGui Studio
 
-[English](INSTALLATION.en.md)
+[Español](INSTALLATION.es.md)
 
-## Elegir el archivo
+## Choose a download
 
-Selecciona el instalador de tu sistema en la sección **Assets** de la versión correspondiente. Los archivos `.sha256` sirven para verificar el binario. En Linux, elige el DEB de tu distribución. [GitHub Releases](https://github.com/OpenAPI-Lab/ImGui-Studio/releases)
+Choose your operating system's installer from the release's **Assets** section. Use the matching `.sha256` file to verify the binary. On Linux, choose the DEB for your distribution. [GitHub Releases](https://github.com/OpenAPI-Lab/ImGui-Studio/releases)
 
-| Sistema | Archivo de la versión 1.0.2 |
+| System | Version 1.0.2 file |
 | --- | --- |
 | Windows x64 | `ImGuiStudio-1.0.2-Windows-AMD64.exe` |
 | Ubuntu 24.04 x64 | `imgui-studio_1.0.2_ubuntu24.04_amd64.deb` |
 | Debian 13 x64 | `imgui-studio_1.0.2_debian13_amd64.deb` |
 
-El instalador de Windows está sin firma Authenticode. El DMG del editor para macOS sigue pendiente de compilación y verificación. Para trabajar desde el código fuente, consulta la [guía de compilación](BUILD_AND_TEST.md).
+The Windows installer is unsigned. Building and verifying the macOS editor DMG is still pending. To build from source, follow the [build guide](BUILD_AND_TEST.md).
 
 ## Windows
 
-Abre el EXE y sigue el asistente. Después inicia **ImGui Studio** desde el menú Inicio. Para desinstalar, usa **Aplicaciones instaladas** en la configuración de Windows o el acceso directo de desinstalación del menú Inicio.
+Open the EXE and follow the setup wizard. Launch **ImGui Studio** from the Start menu. To uninstall it, use **Installed apps** in Windows Settings or the Start menu's uninstall shortcut.
 
-En PowerShell, calcula la suma y compárala con el primer valor del archivo `.sha256`:
+In PowerShell, compute the checksum and compare it with the first value in the `.sha256` file:
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath '.\ImGuiStudio-1.0.2-Windows-AMD64.exe'
 ```
 
-## Buscar actualizaciones
+## Check for updates
 
-En las compilaciones con esta función, abre **Actualizaciones** desde la pantalla de inicio o desde **Vista → Actualizaciones**. Pulsa **Buscar actualizaciones** para comparar tu versión con la disponible en GitHub. Puedes activar **Buscar al iniciar** o **Incluir versiones preliminares**.
+In builds with this feature, open **Updates** from the start screen or **View → Updates**. Select **Check for updates** to compare your installed version with the release on GitHub. You can enable **Check on startup** or **Include pre-releases**.
 
-En Windows, **Descargar instalador** verifica el SHA-256. Después, guarda tu trabajo, cierra Studio y ejecuta el EXE desde la carpeta que abre **Abrir carpeta**. El asistente ofrece actualizar la instalación existente en su carpeta. En Linux y macOS, abre la publicación en GitHub para elegir el paquete.
+On Windows, **Download installer** verifies the SHA-256. Save your work, close Studio, and run the EXE from the folder shown by **Open folder**. The wizard offers to upgrade the existing installation in its current directory. On Linux and macOS, open the GitHub release to choose a package.
 
-## Ubuntu y Debian
+## Ubuntu and Debian
 
-Abre una terminal en la carpeta de descarga. Ejecuta el par de comandos de tu distribución para verificar e instalar el paquete:
+Open a terminal in your downloads directory. Run the pair of commands for your distribution to verify and install the package:
 
 ```sh
 # Ubuntu 24.04
@@ -44,10 +44,10 @@ sha256sum -c imgui-studio_1.0.2_debian13_amd64.deb.sha256 &&
   sudo apt install ./imgui-studio_1.0.2_debian13_amd64.deb
 ```
 
-APT resuelve las bibliotecas declaradas en el paquete. Abre **ImGui Studio** desde el menú de aplicaciones o ejecuta `imgui_studio` dentro de una sesión gráfica. El paquete admite Wayland y X11. Bajo WSL usa WSLg. Puedes retirar el programa con `sudo apt remove imgui-studio`.
+APT resolves the package's declared libraries. Open **ImGui Studio** from the applications menu or run `imgui_studio` from a graphical session. The package supports Wayland and X11. On WSL, use WSLg. To remove it, run `sudo apt remove imgui-studio`.
 
-## Abrir el primer proyecto
+## Open your first project
 
-En el inicio, elige **Nuevo proyecto**, **Abrir proyecto** o una entrada de **Recientes**. El aviso de recuperación aparece si queda una copia recuperable de una sesión anterior. Usa la [guía de primer proyecto](WORKFLOW.md) para editar, previsualizar y exportar un diseño.
+On the start screen, choose **New project**, **Open project**, or a recent project. The recovery prompt appears when a recoverable copy from an earlier session exists. Use the [first-project guide](WORKFLOW.md) to edit, preview, and export a design.
 
-Los complementos de exportación C++ para Android, macOS e iOS se descargan aparte. Se usan para generar proyectos para esas plataformas desde el editor de escritorio. [Guía de exportación](EXPORTING.md#destinos-opcionales)
+The Android, macOS, and iOS C++ export packs are separate downloads. They generate projects for those platforms from the desktop editor. [Export guide](EXPORTING.md#optional-destinations)

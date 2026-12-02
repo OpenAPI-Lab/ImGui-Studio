@@ -1,36 +1,36 @@
-# Compilar, probar y empaquetar
+# Build, test, and package
 
-[English](BUILD_AND_TEST.en.md)
+[Español](BUILD_AND_TEST.es.md)
 
 
-## Editor de escritorio
+## Desktop editor
 
-Usa CMake 3.16+, Ninja y un compilador C++17 con soporte para compilar las dependencias C. Ejecuta desde la raíz:
+Use CMake 3.16+, Ninja, and a C++20 toolchain that can also build the C dependencies. Run from the repository root:
 
 ```sh
 cmake -S . -B build/editor -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_CORE_TEST=OFF
 cmake --build build/editor --target imgui_studio
 ```
 
-| Host | Herramientas y salida |
+| Host | Tools and output |
 | --- | --- |
-| Windows | MSYS2 UCRT64 con GCC o terminal de desarrollo de Visual Studio con MSVC. Salida `build/editor/bin/imgui_studio.exe`. |
-| Ubuntu/Debian | `build-essential`, `cmake`, `ninja-build`, `pkg-config`, `libgl-dev`, `xorg-dev`, `libwayland-dev`, `wayland-protocols`, `libxkbcommon-dev`. Salida `build/editor/bin/imgui_studio`. |
-| macOS | Clang y SDK de las herramientas de línea de comandos de Xcode, CMake y Ninja. Salida configurada `build/editor/bin/ImGui Studio.app`. Prueba en Mac pendiente. |
+| Windows | MSYS2 UCRT64 with GCC or a Visual Studio developer shell with MSVC. Output is `build/editor/bin/imgui_studio.exe`. |
+| Ubuntu/Debian | `build-essential`, `cmake`, `ninja-build`, `pkg-config`, `libgl-dev`, `xorg-dev`, `libwayland-dev`, `wayland-protocols`, `libxkbcommon-dev`. Output is `build/editor/bin/imgui_studio`. |
+| macOS | Clang and the macOS SDK from Xcode Command Line Tools, CMake, and Ninja. Configured output is `build/editor/bin/ImGui Studio.app`. Mac validation is pending. |
 
-CMake descarga GLFW, Dear ImGui y stb mediante archivos con hash fijado. Para reutilizar fuentes locales, indica `FETCHCONTENT_SOURCE_DIR_GLFW`, `FETCHCONTENT_SOURCE_DIR_IMGUI` o `FETCHCONTENT_SOURCE_DIR_STB`. Las rutas locales son entradas del usuario. En Linux instala las bibliotecas gráficas de los backends que habilites. WSL requiere WSLg para la ventana.
+CMake fetches GLFW, Dear ImGui, and stb from hash-pinned archives. To reuse local sources, set `FETCHCONTENT_SOURCE_DIR_GLFW`, `FETCHCONTENT_SOURCE_DIR_IMGUI`, or `FETCHCONTENT_SOURCE_DIR_STB`. Local paths are user-supplied inputs. On Linux, install graphics development libraries for the enabled backends. WSL uses WSLg for the application window.
 
-## Opciones
+## Options
 
-| Opción | Uso |
+| Option | Purpose |
 | --- | --- |
-| `BUILD_STUDIO_GUI` | Activa el ejecutable y sus dependencias gráficas. |
-| `BUILD_CORE_TEST` | Activa las pruebas del núcleo y las pruebas que admite la configuración actual. |
-| `STUDIO_ASSISTANT_NETWORK`, `STUDIO_CATALOG_NETWORK` | Habilitan sus conexiones cuando se encuentra libcurl 7.85+. |
-| `STUDIO_ASSISTANT_SECRET_SERVICE` | Habilita el llavero de Linux si encuentra libsecret y el entorno ofrece un servicio de secretos. |
-| `STUDIO_PACKAGING` | Activa reglas de instalación, CPack y verificadores. Usa Python 3. |
+| `BUILD_STUDIO_GUI` | Enables the executable and its graphics dependencies. |
+| `BUILD_CORE_TEST` | Enables core tests and other tests supported by the build configuration. |
+| `STUDIO_ASSISTANT_NETWORK`, `STUDIO_CATALOG_NETWORK` | Enable the respective connectivity features when libcurl 7.85+ is available. |
+| `STUDIO_ASSISTANT_SECRET_SERVICE` | Enables Linux credential storage when libsecret and a session secret service are available. |
+| `STUDIO_PACKAGING` | Enables install rules, CPack, and verifiers. Uses Python 3. |
 
-## Elegir pruebas
+## Choose tests
 
 ```sh
 cmake -S . -B build/core -G Ninja -DBUILD_STUDIO_GUI=OFF
@@ -38,16 +38,16 @@ cmake --build build/core
 ctest --test-dir build/core --output-on-failure
 ```
 
-El núcleo funciona sin pantalla. Con GUI, usa `ctest --test-dir build/editor -N` para enumerar las pruebas que se habilitaron en ese build. Configura otro directorio con `BUILD_CORE_TEST=ON` si partiste del comando de Release. `--smoke-test` dibuja tres fotogramas en una ventana oculta y `--font-smoke-test` comprueba glifos de interfaz.
+The core tests run without a display. For GUI builds, run `ctest --test-dir build/editor -N` to discover registered tests. Configure another directory with `BUILD_CORE_TEST=ON` if you started with the Release command. `--smoke-test` draws three frames in a hidden window and `--font-smoke-test` checks interface glyphs.
 
-| Área | Pruebas de referencia |
+| Area | Representative tests |
 | --- | --- |
-| Guardado, historial y árbol | `ProjectPersistenceTest`, `SessionRecoveryTest`, `DocumentEditingTest`. |
-| Lienzo, imágenes y recuperación visual | `NativeCanvasEditingTest`, `NativeImagePreviewTest`, `SessionRecoveryUiTest`. |
-| Exportación | `CppExportGenerationTest`, `AndroidCppExportGenerationTest`, `AppleCppExportGenerationTest`. Los runtimes opcionales requieren sus propios toolchains. |
-| Servicios | `NativeExtensionCatalogTest`, `AssistantApiTest` y `AssistantLoopbackTest` cuando está habilitada. |
-| Paquetes | `WindowsZipPackageTest` o `LinuxDebPackageTest` según host y herramientas. |
+| Save, history, and tree edits | `ProjectPersistenceTest`, `SessionRecoveryTest`, `DocumentEditingTest`. |
+| Canvas, images, and recovery UI | `NativeCanvasEditingTest`, `NativeImagePreviewTest`, `SessionRecoveryUiTest`. |
+| Export | `CppExportGenerationTest`, `AndroidCppExportGenerationTest`, `AppleCppExportGenerationTest`. Optional runtime checks require their respective toolchains. |
+| Services | `NativeExtensionCatalogTest`, `AssistantApiTest`, and `AssistantLoopbackTest` when enabled. |
+| Packages | `WindowsZipPackageTest` or `LinuxDebPackageTest`, depending on host and tools. |
 
-## Distribución
+## Distribution
 
-Configura otro build con `-DSTUDIO_PACKAGING=ON`, compila `imgui_studio` y ejecuta `cpack --config build/package/CPackConfig.cmake -C Release` si configuraste en `build/package`. La [referencia de empaquetado](REFERENCE.md#paquetes-de-escritorio) detalla los generadores, las dependencias y las comprobaciones de los artefactos. Para instalar una versión, consulta [Instalar ImGui Studio](INSTALLATION.md).
+Configure a separate build with `-DSTUDIO_PACKAGING=ON`, build `imgui_studio`, and run `cpack --config build/package/CPackConfig.cmake -C Release` if you configured in `build/package`. The [desktop packaging reference](REFERENCE.md#desktop-packages) lists the generators, build dependencies, and artifact verification commands. To install a release, see [Install ImGui Studio](INSTALLATION.md).

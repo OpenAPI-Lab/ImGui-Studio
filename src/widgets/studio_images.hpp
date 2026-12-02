@@ -5,6 +5,8 @@
 
 #include <filesystem>
 
+struct GLFWwindow;
+
 namespace ImGuiStudio {
 
 struct ImageImport {
@@ -12,6 +14,7 @@ struct ImageImport {
   std::string error;
 };
 ImageImport importImage(const std::filesystem::path& path);
+void setStudioWindowIcon(GLFWwindow* window);
 
 class NativeImageCache {
  public:
@@ -27,6 +30,8 @@ class NativeImageCache {
   ~NativeImageCache();
   void beginFrame();
   Texture texture(const std::shared_ptr<const nlohmann::json>& asset);
+  Texture welcomeTexture();
+  Texture appIconTexture();
 
  private:
   struct Entry {

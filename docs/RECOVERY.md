@@ -1,30 +1,30 @@
-# Guardado, versiones y recuperación
+# Saving, version history, and recovery
 
-[English](RECOVERY.en.md)
+[Español](RECOVERY.es.md)
 
-## Qué restaura cada opción
+## What each action restores
 
-| Acción | Resultado |
+| Action | Result |
 | --- | --- |
-| **Guardar proyecto** | Escribe el diseño actual en el JSON. |
-| **Guardar versión** | Captura una versión en el historial adjunto. |
-| **Revertir** en el historial | Carga la versión en el editor. El historial puede guardar un respaldo del estado anterior. Guarda el proyecto para actualizar el JSON. |
-| **Recuperar copia** al iniciar | Abre el estado pendiente como un proyecto sin ruta. Usa **Guardar proyecto como…** para guardarlo. |
-| **Más tarde** | Conserva la copia para consultarla después en **Archivo → Recuperar sesiones anteriores…**. |
-| **Descartar… → Sí, descartar copia** | Elimina esa copia de recuperación. |
+| **Save project** | Writes the current design to the JSON file. |
+| **Save snapshot** | Captures a version in the accompanying history. |
+| **Restore** in version history | Loads a version into the editor. History can retain a backup of the previous state. Save the project to update the JSON file. |
+| **Recover copy** at startup | Opens pending work as a project without a path. Use **Save project as…** to write it to disk. |
+| **Later** | Keeps the copy for **File → Recover previous sessions…**. |
+| **Discard… → Yes, discard this copy** | Deletes that recovery copy. |
 
-## Ejemplo con un archivo de prueba
+## Try it with a sample file
 
-Abre [Estado y progreso](../examples/estado-y-progreso.json) y guárdalo con otro nombre. Abre **Vista → Historial de versiones** y guarda una versión llamada «Antes del cambio». Cambia el texto de **Procesado** en el inspector y guarda el proyecto. Pulsa **Revertir** junto a «Antes del cambio» y observa el texto en el editor. Pulsa **Guardar proyecto** para hacer permanente ese estado.
+Open [Status and progress](../examples/estado-y-progreso.json) and save it under a new name. Open **View → Version history** and save a snapshot called “Before change.” Edit the **Procesado** label in the inspector and save the project. Restore “Before change” and observe the label in the editor. Choose **Save project** to persist that state.
 
-Si el editor informa que el archivo cambió desde que lo abriste, usa **Guardar proyecto como…** para conservar tu edición en otro archivo. Compara las dos versiones antes de reemplazar la original. Guarda una copia del archivo de historial antes de reparar metadatos dañados de forma manual.
+If the editor says the file changed after you opened it, use **Save project as…** to keep your edits in a separate file. Compare the two versions before replacing the original. Keep a copy of the history file before repairing corrupt metadata by hand.
 
-## Qué protege el estado
+## How persistence protects the design
 
-`saveProjectIfUnchanged` usa un lock y compara el contenido al guardar para detectar conflictos. El reemplazo escribe y vacía un temporal en el mismo directorio. El historial auxiliar conserva hasta 35 snapshots. Recuperación conserva el diseño y hasta 40 estados en cada pila de deshacer y rehacer. El editor separa intentos de checkpoint por dos segundos. Un cierre abrupto puede perder las últimas ediciones. Los locks activos son del sistema operativo. La existencia de un archivo `.lock` por sí sola no indica que una sesión siga abierta.
+`saveProjectIfUnchanged` takes a lock and compares the project contents on save to detect conflicts. Replacement writes and flushes a temporary file in the same directory. The companion history keeps up to 35 snapshots. Recovery includes the design and up to 40 states in each undo and redo stack. The editor spaces checkpoint attempts two seconds apart. An abrupt stop can lose the last edits. Locks are held by the operating system. A `.lock` file by itself does not indicate an active session.
 
-## Verificación
+## Verification
 
-`SessionRecoveryTest` verifica conflictos, locks activos, copia interrumpida y registros dañados. `SessionRecoveryUiTest` dibuja el diálogo de recuperación en un contexto Dear ImGui. Reporta el resultado de abrir, guardar, recuperar o descartar usando un proyecto de ejemplo y el mensaje exacto. Usa `IMGUI_STUDIO_STATE_DIR` para aislar un ensayo.
+`SessionRecoveryTest` covers conflicts, live locks, interrupted sessions, and malformed records. `SessionRecoveryUiTest` renders the recovery dialog in a Dear ImGui context. When reporting a problem, include the open, save, recover, or discard result on a sample project and the exact message. Set `IMGUI_STUDIO_STATE_DIR` to isolate an experiment.
 
-[Formato de proyecto](PROJECT_FORMAT.md) · [Bloqueo y recuperación](../include/imguistudio/project/studio_session_store.hpp) · [Escritura de archivos](../include/imguistudio/project/studio_project_io.hpp)
+[Project format](PROJECT_FORMAT.md) · [Locking and recovery](../include/imguistudio/project/studio_session_store.hpp) · [File writes](../include/imguistudio/project/studio_project_io.hpp)

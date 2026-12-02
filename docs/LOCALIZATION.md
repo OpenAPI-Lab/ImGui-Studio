@@ -1,29 +1,16 @@
-# Cobertura de idiomas
+# Localization coverage
 
-[English](LOCALIZATION.en.md)
+[Español](LOCALIZATION.es.md)
 
-Los catálogos incluidos en el editor nativo contienen las mismas claves
-en español, inglés, francés, coreano, japonés y chino simplificado.
-Los catálogos incluyen las traducciones de los controles nativos.
+The editor includes English, Spanish, French, Korean, Japanese, and Simplified Chinese. All six built-in catalogs provide a translation for every catalog key, including the editor's native controls.
 
-| Idioma | Claves del catálogo sin traducción |
-| --- | --- |
-| Español | 0 |
-| Inglés | 0 |
-| Francés | 0 |
-| Coreano | 0 |
-| Japonés | 0 |
-| Chino simplificado | 0 |
+Some strings are displayed in their original form:
 
-Quedan cadenas fuera del catálogo en los seis idiomas.
+- Specialized widget choices such as chart variants, icons, and visual profiles.
+- Internal messages from exporters, dependencies, history, and assistant services. The Build panel's status and tool detection labels use the interface language.
+- Compiler, operating system, and provider output.
+- Names and descriptions supplied by extension authors or widget creators.
 
-- Opciones especializadas de algunos widgets, como variantes gráficas, iconos y perfiles visuales.
-- Mensajes internos de exportadores, dependencias, historial y servicios del asistente. Los estados de compilación y la detección de herramientas ya tienen traducción en su interfaz.
-- Textos del compilador, del sistema operativo o de un proveedor externo. El editor muestra su salida original.
-- Nombres y descripciones de extensiones de terceros o widgets creados por el usuario.
+Documents, code, project widget names, and conversations retain their authors' text. The input test feeds UTF-8 text into Dear ImGui. The glyph test checks all six catalogs against the editor's font atlas. System IME composition still requires validation.
 
-Los documentos, el código, los nombres de widgets del proyecto y las
-conversaciones conservan el texto de sus autores. La cobertura tipográfica
-depende de las fuentes instaladas. La prueba de entrada introduce texto
-UTF-8 en Dear ImGui y la prueba de glifos comprueba los seis catálogos con
-el atlas del editor. La composición con el IME del sistema queda por validar.
+Community language packs use a JSON catalog. Follow the [language pack instructions](REFERENCE.md#interface-language-and-fonts) for the schema and discovery rules. Keep ImGui widget IDs stable as visible labels change. Fonts come from the host or the editor's state directory, so coverage depends on the fonts available there. Run `--font-smoke-test` to check the loaded atlas.

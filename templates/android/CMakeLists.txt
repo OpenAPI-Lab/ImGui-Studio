@@ -23,7 +23,7 @@ add_library(studio_export SHARED main.cpp
   "${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp"
   "${imgui_SOURCE_DIR}/backends/imgui_impl_android.cpp"
   "${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp")
-target_compile_features(studio_export PRIVATE cxx_std_17)
+target_compile_features(studio_export PRIVATE cxx_std_20)
 target_compile_definitions(studio_export PRIVATE IMGUI_IMPL_OPENGL_ES3)
 target_include_directories(studio_export PRIVATE "${native_glue}"
   "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends")

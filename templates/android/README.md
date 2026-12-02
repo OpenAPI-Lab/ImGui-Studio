@@ -1,4 +1,4 @@
-# ImGui Studio · Android C++
+# ImGui Studio · Android C++20
 
 [Español](#español) · [English](#english)
 

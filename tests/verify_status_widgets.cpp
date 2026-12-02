@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
         [&](const auto& diagnostic) { return diagnostic.nodeId == node.id; }));
   }
   if (argc == 3 && std::string_view(argv[1]) == "--export") {
-    const auto exported = writeGeneratedBundle(bundle, std::filesystem::u8path(argv[2]));
+    const auto exported = writeGeneratedBundle(bundle, pathFromUtf8(argv[2]));
     if (!exported) { std::cerr << exported.error << '\n'; return 1; }
   }
   std::cout << "[OK] Status widget JSON, C++ export, and compatibility diagnostics.\n";

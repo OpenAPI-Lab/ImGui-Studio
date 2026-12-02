@@ -1,33 +1,33 @@
-# Ampliar el editor
+# Extending the editor
 
-[English](EXTENDING.en.md)
+[Español](EXTENDING.es.md)
 
 
-## Un widget
+## A widget
 
-1. Define su tipo, representación serializada y valores iniciales en [el modelo](../include/imguistudio/project/studio_types.hpp) y [el registro](../include/imguistudio/project/studio_widget_registry.inc). Conserva los nombres persistentes cuando amplíes un tipo existente.
-2. Añade el control al inspector y su render en [la vista previa](../src/editor/studio_preview.cpp). Mantén los valores de interacción separados de los iniciales. Declara el tamaño y comportamiento dentro de contenedores.
-3. Implementa el render en los generadores compatibles, o conserva un diagnóstico indicando el marcador emitido. Comprueba si usa recursos, código auxiliar, título de ventana o una dependencia adicional.
-4. Comprueba guardado/apertura, render y salida generada. [Los widgets de estado](../include/imguistudio/widgets/studio_status_widgets.hpp) muestran cómo compartir una implementación C++ entre vista previa y exportación.
+1. Define its type, serialized name, and defaults in [the model](../include/imguistudio/project/studio_types.hpp) and [the registry](../include/imguistudio/project/studio_widget_registry.inc). Preserve stored names when extending an existing type.
+2. Add its inspector fields and rendering to [the preview](../src/editor/studio_preview.cpp). Keep temporary interaction values separate from initial values. Define its sizing and container behavior.
+3. Implement rendering in supported generators, or preserve a diagnostic for the placeholder. Check whether it needs resources, helpers, title bar support, or another dependency.
+4. Check save/load, rendering, and the generated output. [The status widgets](../include/imguistudio/widgets/studio_status_widgets.hpp) show how to share C++ implementation between preview and export.
 
-## Ejemplo para orientarte en el código
+## Example code walkthrough
 
-Sigue **Progreso circular** antes de cambiar un control. Abre [el proyecto de ejemplo](../examples/estado-y-progreso.json), selecciona `job_progress` y localiza sus propiedades `fraction` y `overlay`.
+Trace **Circular progress** before changing a control. Open [the example project](../examples/estado-y-progreso.json), select `job_progress`, and locate its `fraction` and `overlay` properties.
 
-| Lugar | Qué revisar y por qué |
+| Location | What to check and why |
 | --- | --- |
-| [Registro de widgets](../include/imguistudio/project/studio_widget_registry.inc) | `circular_progress` es el identificador persistente. Mantenerlo permite abrir diseños anteriores. |
-| [Serialización](../include/imguistudio/project/studio_serialization.hpp) | `readProps` y `propsJson` leen y escriben las propiedades del nodo. Si añades una, prueba abrir un diseño que todavía carezca de ella. |
-| [Vista previa e inspector](../src/editor/studio_preview.cpp) | Sigue el caso `WidgetType::CircularProgress` y los campos del inspector. Comprueba que editar valores iniciales y cambiar valores temporales tengan el efecto esperado. |
-| [Dibujo compartido](../include/imguistudio/widgets/studio_status_widgets.hpp) | El helper concentra el dibujo para que el editor y el C++ exportado muestren el mismo control. |
-| [Generador C++](../include/imguistudio/export/studio_codegen_native.hpp) | Emite la llamada y el estado generado. En otros destinos, comprueba que el informe declare cualquier propiedad que quede sin soporte. |
+| [Widget registry](../include/imguistudio/project/studio_widget_registry.inc) | `circular_progress` is the saved type ID. Keeping it lets earlier designs open. |
+| [Serialization](../include/imguistudio/project/studio_serialization.hpp) | `readProps` and `propsJson` read and write node properties. When adding one, test a project saved before it existed. |
+| [Preview and inspector](../src/editor/studio_preview.cpp) | Follow `WidgetType::CircularProgress` and its inspector fields. Verify the intended effects of editing initial values and using temporary ones. |
+| [Shared drawing code](../include/imguistudio/widgets/studio_status_widgets.hpp) | The helper gives preview and generated C++ the same rendering implementation. |
+| [C++ generator](../include/imguistudio/export/studio_codegen_native.hpp) | Emits the call and generated state. For other targets, review the generated report for unsupported properties. |
 
-Si cambias el radio o los colores, comprueba el control en vista previa y en un proyecto C++ generado. Si cambias el formato, abre, guarda y vuelve a abrir el ejemplo. Documenta en ambos idiomas qué comportamiento se puede comprobar. [Guía de validación](VALIDATION.md)
+If you change the radius or colors, check preview and a generated C++ project. For a format change, open, save, and reopen the sample. Document the observable behavior in both languages. [Validation guide](VALIDATION.md)
 
-## Una plantilla o un exportador
+## A template or exporter
 
-Parte de [CppBundle](../include/imguistudio/export/studio_cpp_export.hpp) y la [plantilla opcional de Android](../include/imguistudio/export/studio_android_export.hpp). Valida el descriptor, conserva `codegen_report.txt`, incluye dependencias necesarias y documenta el comando de construcción. En una extensión revisa la licencia y la revisión de origen. Si integras código externo, conserva sus avisos en el proyecto generado cuando corresponda.
+Start with [CppBundle](../include/imguistudio/export/studio_cpp_export.hpp) and the [optional Android template](../include/imguistudio/export/studio_android_export.hpp). Validate the descriptor, preserve `codegen_report.txt`, include required dependencies, and document the build command. Review the license and source revision when integrating an extension. Include applicable third-party notices in generated projects.
 
-## Una traducción
+## A translation
 
-Agrega o modifica la clave en [el catálogo inglés/español](../include/imguistudio/localization/studio_locale_strings.inc) y su equivalente en [el catálogo adicional](../include/imguistudio/localization/studio_locale_extra.inc). Pasa la etiqueta por el mecanismo de traducción y conserva el identificador ImGui cuando el texto visible pueda variar. Comprueba un idioma de texto largo, otro corto y los glifos requeridos. Consulta [localización](LOCALIZATION.md) para paquetes externos.
+Add or update the key in [English/Spanish](../include/imguistudio/localization/studio_locale_strings.inc) and its counterpart in [the additional catalog](../include/imguistudio/localization/studio_locale_extra.inc). Route labels through localization and preserve the ImGui ID when visible text varies. Check a longer language, a shorter language, and required glyphs. See [localization](LOCALIZATION.md) for external packs.

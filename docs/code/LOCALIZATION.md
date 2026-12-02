@@ -1,18 +1,18 @@
-# Implementación de la localización
+# Localization implementation
 
-[English](LOCALIZATION.en.md)
+[Español](LOCALIZATION.es.md)
 
-Las etiquetas se resuelven con claves estables. La traducción puede cambiar el texto visible mientras el identificador conserva el mismo control ImGui.
+Labels resolve through stable keys. Translation can change visible text while identity stays with the same ImGui control.
 
-## Contrato de los archivos
+## File contracts
 
-| Archivo | Qué hace | Por qué existe y qué conservar |
+| File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
-| [studio_locale.hpp](../../include/imguistudio/localization/studio_locale.hpp) | `StudioLocale` resuelve catálogos y `ScopedStudioLocale` instala el contexto para una superficie. | `surfaceText` sirve para texto y `surfaceLabel` conserva identidad. Una traducción ausente o inválida usa inglés. |
-| [studio_locale_strings.inc](../../include/imguistudio/localization/studio_locale_strings.inc) | Define `StudioText` y los textos base español e inglés con `STUDIO_TEXT`. | La misma lista alimenta enum y catálogos. Conserva las claves que usan los paquetes comunitarios. |
-| [studio_locale_extra.inc](../../include/imguistudio/localization/studio_locale_extra.inc) | Registra las otras cuatro traducciones integradas por clave. | Actualiza sus entradas al introducir una clave y verifica que el atlas contenga sus caracteres. |
+| [studio_locale.hpp](../../include/imguistudio/localization/studio_locale.hpp) | `StudioLocale` resolves catalogs and `ScopedStudioLocale` installs the active context for a surface. | `surfaceText` handles plain text and `surfaceLabel` preserves identity. Missing or invalid translations fall back to English. |
+| [studio_locale_strings.inc](../../include/imguistudio/localization/studio_locale_strings.inc) | Defines `StudioText` and the base Spanish and English text through `STUDIO_TEXT`. | The same list feeds the enum and catalogs. Preserve keys used by community packs. |
+| [studio_locale_extra.inc](../../include/imguistudio/localization/studio_locale_extra.inc) | Registers the other four built-in translations by key. | Update its entries when introducing a key and verify atlas coverage for their characters. |
 
-## Ejemplo y verificación
+## Example and verification
 
-Usa `surfaceLabel(StudioText::SaveProject)` al construir un control que necesita identidad. Para texto sin interacción, usa `surfaceText`. Comprueba cambiar de idioma sin perder el estado del control y ejecuta `--font-smoke-test` en una configuración con las fuentes pertinentes. [Guía de idiomas](../LOCALIZATION.md) · [Atlas](../../src/app/studio_fonts.hpp)
+Use `surfaceLabel(StudioText::SaveProject)` for a control that needs identity. Use `surfaceText` for non-interactive text. Switch languages without losing the control's state and run `--font-smoke-test` with the relevant fonts available. [Language guide](../LOCALIZATION.md) · [Font atlas](../../src/app/studio_fonts.hpp)
 

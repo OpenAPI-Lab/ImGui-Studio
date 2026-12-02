@@ -1,4 +1,5 @@
 #pragma once
+#include "imguistudio/project/studio_utf8_path.hpp"
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -34,7 +35,7 @@ inline const char* diagnosticSeverityLabel(DiagnosticSeverity value) {
   return value == DiagnosticSeverity::Error ? "Error" : value == DiagnosticSeverity::Warning ? "Aviso" : "Nota";
 }
 inline std::string diagnosticPathKey(const std::filesystem::path& path) {
-  auto value = path.lexically_normal().generic_u8string();
+  auto value = pathToUtf8(path.lexically_normal(), true);
 #if defined(_WIN32)
   for (auto& c : value) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c-'A'+'a');
 #endif
@@ -124,13 +125,13 @@ class DiagnosticStream {
     static const std::regex global(R"(^(.+): (fatal error|error|warning|note)(?: ([A-Za-z]+[0-9]+))?: (.*)$)");
     BuildDiagnostic d;
     if (std::regex_match(text,m,gccColumn)) {
-      d.file = std::filesystem::u8path(m[1].str()); d.line = integer(m[2]); d.column = integer(m[3]); d.severity = severity(m[4]); d.message = m[5];
+      d.file = pathFromUtf8(m[1].str()); d.line = integer(m[2]); d.column = integer(m[3]); d.severity = severity(m[4]); d.message = m[5];
     } else if (std::regex_match(text,m,gccLine)) {
-      d.file = std::filesystem::u8path(m[1].str()); d.line = integer(m[2]); d.severity = severity(m[3]); d.message = m[4];
+      d.file = pathFromUtf8(m[1].str()); d.line = integer(m[2]); d.severity = severity(m[3]); d.message = m[4];
     } else if (std::regex_match(text,m,msvc)) {
-      d.file = std::filesystem::u8path(m[1].str()); d.line = integer(m[2]); d.column = integer(m[3]); d.severity = severity(m[4]); d.code = m[5]; d.message = m[6];
+      d.file = pathFromUtf8(m[1].str()); d.line = integer(m[2]); d.column = integer(m[3]); d.severity = severity(m[4]); d.code = m[5]; d.message = m[6];
     } else if (std::regex_match(text,m,cmakeAt)) {
-      d.origin = DiagnosticOrigin::CMake; d.file = std::filesystem::u8path(m[2].str()); d.line = integer(m[3]); d.severity = severity(m[1]);
+      d.origin = DiagnosticOrigin::CMake; d.file = pathFromUtf8(m[2].str()); d.line = integer(m[3]); d.severity = severity(m[1]);
     } else if (std::regex_match(text,m,cmakeGlobal)) {
       d.origin = DiagnosticOrigin::CMake; d.severity = severity(m[1]); d.message = m[2];
     } else if (std::regex_match(text,m,global)) {

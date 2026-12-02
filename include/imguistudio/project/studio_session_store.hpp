@@ -167,7 +167,7 @@ class ProjectHistoryFile {
         auto value = parseSessionJson(input.text);
         ProjectJson::require(value.is_object() && value.at("schemaVersion") == 1,
                              "Unsupported history schema version");
-        ProjectJson::require(value.at("projectPath") == project_.u8string(), "History belongs to a different path");
+        ProjectJson::require(value.at("projectPath") == pathToUtf8(project_), "History belongs to a different path");
         auto parsed = snapshotsFromJson(value.at("snapshots"));
         source_ = value; source_.erase("snapshots");
         expected_ = input.text;
@@ -192,7 +192,7 @@ class ProjectHistoryFile {
           return {false, "History changed outside this session; existing metadata was preserved"};
       }
       Json value = source_;
-      value.update(Json{{"schemaVersion", 1}, {"projectPath", project_.u8string()},
+      value.update(Json{{"schemaVersion", 1}, {"projectPath", pathToUtf8(project_)},
                          {"snapshots", snapshotsToJson(manager)}});
       // Validate generated state too, before replacing a previous good history.
       snapshotsFromJson(value.at("snapshots"));
@@ -263,15 +263,15 @@ inline std::filesystem::path defaultStudioStateDirectory() {
     if (*local) return std::filesystem::path(local) / "ImGuiStudio";
 #else
   if (const auto overridePath = std::getenv("IMGUI_STUDIO_STATE_DIR"))
-    if (*overridePath) return std::filesystem::u8path(overridePath);
+    if (*overridePath) return pathFromUtf8(overridePath);
 #if defined(__APPLE__)
   if (const auto home = std::getenv("HOME"))
-    if (*home) return std::filesystem::u8path(home) / "Library" / "Application Support" / "ImGuiStudio";
+    if (*home) return pathFromUtf8(home) / "Library" / "Application Support" / "ImGuiStudio";
 #else
   if (const auto state = std::getenv("XDG_STATE_HOME"))
-    if (*state) return std::filesystem::u8path(state) / "ImGuiStudio";
+    if (*state) return pathFromUtf8(state) / "ImGuiStudio";
   if (const auto home = std::getenv("HOME"))
-    if (*home) return std::filesystem::u8path(home) / ".local" / "state" / "ImGuiStudio";
+    if (*home) return pathFromUtf8(home) / ".local" / "state" / "ImGuiStudio";
 #endif
 #endif
   throw std::runtime_error("Cannot locate application state directory; set IMGUI_STUDIO_STATE_DIR");
@@ -317,7 +317,7 @@ class RecoverySession {
           auto document = recoveryFromJson(parseSessionJson(input.text));
           candidates.push_back({entry.path(), document.project.name, document.originalPath, document.savedAtMs});
         } catch (const std::exception& e) {
-          errors.push_back(entry.path().u8string() + ": " + e.what() + " (preserved)");
+          errors.push_back(pathToUtf8(entry.path()) + ": " + e.what() + " (preserved)");
         }
       }
       std::sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) { return a.savedAtMs > b.savedAtMs; });

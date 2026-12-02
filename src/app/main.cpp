@@ -92,12 +92,13 @@ static int runStudio(int argc, char** argv) {
   glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
   if (smokeTest) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
 
-  GLFWwindow* window = glfwCreateWindow(1440, 860, "ImGui Studio (C++17 Nativo)", nullptr, nullptr);
+  GLFWwindow* window = glfwCreateWindow(1440, 860, "ImGui Studio", nullptr, nullptr);
   if (!window) {
     glfwTerminate();
     return 1;
   }
 
+  ImGuiStudio::setStudioWindowIcon(window);
   glfwMakeContextCurrent(window);
   glfwSetWindowSizeLimits(window, 720, 480, GLFW_DONT_CARE, GLFW_DONT_CARE);
   glfwSwapInterval(1);

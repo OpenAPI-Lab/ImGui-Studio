@@ -1,26 +1,26 @@
-# Diagnósticos de compilación y navegación
+# Build diagnostics and source navigation
 
-[English](BUILD_DIAGNOSTICS.en.md)
+[Español](BUILD_DIAGNOSTICS.es.md)
 
-## Encontrar la causa de un fallo
+## Find the cause of a failed build
 
-Abre **Proyecto nativo → Ejecutar / Compilar…**, elige el perfil y ejecuta **Build**. Expande **Diagnósticos**. Identifica la primera salida de error en su fase y compara con la salida reciente del log.
+Open **Native project → Run / Build…**, select a profile, and choose **Build**. Expand **Diagnostics**. Identify the first relevant error in its phase and compare it with the recent raw output.
 
-| Fase u origen | Qué revisar |
+| Phase or origin | What to inspect |
 | --- | --- |
-| Configurar | Generador, compilador, SDK y bibliotecas que necesita el destino. Un error de CMake puede apuntar al archivo de configuración. |
-| Compilar | Abre **Ver código exportado** para ver la captura del intento. Si existe **Seleccionar widget**, revisa la propiedad que produjo la línea. |
-| Generador | Lee el diagnóstico y `codegen_report.txt` para ver controles y propiedades parciales. |
-| Ejecutar | Revisa el código de salida, las dependencias de ejecución y el log. La salida de Run se conserva como texto. |
+| Configure | Generator, compiler, SDK, and libraries required by the target. A CMake error can point to its configuration file. |
+| Build | Open **View exported code** to see the attempt snapshot. If **Select widget** is available, inspect the property that produced the line. |
+| Generator | Read the diagnostic and `codegen_report.txt` for partially supported controls and properties. |
+| Run | Check the exit code, runtime dependencies, and log. Run output is retained as text. |
 
-## Contrato de navegación
+## Navigation contract
 
-`DiagnosticStream` procesa fragmentos de stdout y stderr. Interpreta ubicaciones comunes de GCC/Clang, MSVC/Roslyn y CMake. También admite líneas partidas, finales CRLF y el último mensaje sin salto. Descarta líneas individuales de más de 16 KiB del panel estructurado. Conserva hasta 1000 entradas y permite que un error nuevo desplace un aviso o nota.
+`DiagnosticStream` reads stdout and stderr fragments. It parses common GCC/Clang, MSVC/Roslyn, and CMake locations. It also handles split lines, CRLF, and a final message without a newline. Individual lines longer than 16 KiB are omitted from structured diagnostics. The pane retains up to 1,000 entries, and a new error can displace a warning or note.
 
-La asociación combina la ruta normalizada y el rango del generador. Por ejemplo, con un nodo padre en las líneas 10–100 de `ui.hpp` y un hijo en 20–35, un error de la línea 25 apunta al hijo. La misma línea en `external.hpp` queda con su ubicación propia. Tras editar el proyecto, vuelve a compilar para que **Seleccionar widget** use una captura que corresponda al diseño.
+Mapping uses the normalized path and the generator's node range. For example, given a parent at lines 10–100 of `ui.hpp` and a child at 20–35, an error at line 25 points to the child. The same line in `external.hpp` keeps its own location. After editing the project, build again so **Select widget** uses a snapshot that matches the design.
 
-## Verificación y reporte
+## Verification and reporting
 
-Ejecuta `BuildDiagnosticsTest` para comprobar entradas fragmentadas, códigos de compilador, rutas y rangos anidados. `NativeProjectBuildTest` comprueba el ciclo con un proyecto C++ exportado y un error controlado del fixture. Incluye en tu reporte el destino, generador, compilador, fase, primera línea relevante, rango del reporte y proyecto mínimo. Sustituye rutas o datos privados antes de adjuntar el log.
+Run `BuildDiagnosticsTest` to cover fragmented input, compiler codes, paths, and nested ranges. `NativeProjectBuildTest` exercises the cycle with an exported C++ project and a controlled fixture error. In a report, include the target, generator, compiler, phase, first relevant line, range from the generated report, and a minimal project. Replace private paths or data before attaching the log.
 
-[Perfiles y ejecución](RUN_BUILD.md) · [Código del parser](../include/imguistudio/build/studio_build_diagnostics.hpp) · [Casos de prueba](../tests/verify_build_diagnostics.cpp)
+[Profiles and execution](RUN_BUILD.md) · [Parser code](../include/imguistudio/build/studio_build_diagnostics.hpp) · [Test cases](../tests/verify_build_diagnostics.cpp)

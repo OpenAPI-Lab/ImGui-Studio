@@ -1016,7 +1016,7 @@ Consulta codegen_report.txt para las omisiones y rangos por widget.
     bundle.files["Cargo.toml"] += "imgui-sys = \"=0.12.0\"\n\n[build-dependencies]\ncc = \"=1.11.3\"\n";
     bundle.files["build.rs"] = RustCodegen::titleBarBuildScript;
     bundle.files["studio_title_bar.cpp"] = RustCodegen::titleBarBridge();
-    bundle.files["README.md"] += "\nLos botones de título usan el puente studio_title_bar.cpp y el Dear ImGui de imgui-sys.\n"
+    bundle.files["README.md"] += "\nLos botones de título usan el puente C++20 studio_title_bar.cpp y el Dear ImGui de imgui-sys.\n"
       "Conserva el puente y build.rs al integrar ui.rs. Consulta el booleano del botón después de render_ui.\n";
   }
   return bundle;

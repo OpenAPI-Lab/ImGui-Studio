@@ -16,7 +16,7 @@ static StudioProject example() {
 int main(int argc, char** argv) {
   if (argc == 3 && std::string(argv[1]) == "--leave-recovery") {
     RecoverySession session;
-    assert(session.initialize(std::filesystem::u8path(argv[2])));
+    assert(session.initialize(pathFromUtf8(argv[2])));
     RecoveryDocument draft;
     draft.project = example(); draft.project.name = "Process interruption";
     draft.past = {example()}; draft.savedAtMs = nowUnixMs();
@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
   }
   if (argc == 3 && std::string(argv[1]) == "--check-recovery") {
     RecoverySession session;
-    assert(session.initialize(std::filesystem::u8path(argv[2])));
+    assert(session.initialize(pathFromUtf8(argv[2])));
     std::vector<std::string> errors;
     auto candidates = session.scan(errors);
     assert(errors.empty() && candidates.size() == 1);
@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
   }
   const auto directory = std::filesystem::temp_directory_path() / nextId("studio_sessions_test");
   std::filesystem::create_directory(directory);
-  const auto projectFile = directory / std::filesystem::u8path(u8"proyecto_日本.json");
+  const auto projectFile = directory / pathFromUtf8(u8"proyecto_日本.json");
   auto project = example();
   assert(saveProjectFile(project, projectFile));
   const auto conflictFile = directory / "conflict.json";
@@ -104,7 +104,7 @@ int main(int argc, char** argv) {
   RecoveryDocument draft;
   draft.project = modified; draft.snapshots = manager;
   draft.past = {project}; draft.future = {modified};
-  draft.originalPath = projectFile.u8string(); draft.savedAtMs = nowUnixMs();
+  draft.originalPath = pathToUtf8(projectFile); draft.savedAtMs = nowUnixMs();
   assert(projectToJson(recoveryFromJson(recoveryToJson(draft)).project) == projectToJson(modified));
   auto invalidSnapshots = snapshotsToJson(manager);
   invalidSnapshots.push_back(invalidSnapshots[0]);

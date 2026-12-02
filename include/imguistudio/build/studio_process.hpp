@@ -1,4 +1,5 @@
 #pragma once
+#include "imguistudio/project/studio_utf8_path.hpp"
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -109,12 +110,12 @@ class NativeProcess {
     if (running_) return false;
     release(); error_.clear(); output_.clear(); exit_.reset();
     try {
-      if (ProcessDetail::containsNul(command.executable.u8string())) throw std::runtime_error("NUL in executable path");
+      if (ProcessDetail::containsNul(pathToUtf8(command.executable))) throw std::runtime_error("NUL in executable path");
       const auto executable = findExecutable(command.executable);
-      if (executable.empty()) throw std::runtime_error("Executable not found: " + command.executable.u8string());
+      if (executable.empty()) throw std::runtime_error("Executable not found: " + pathToUtf8(command.executable));
       const auto directory = std::filesystem::absolute(command.directory.empty() ? std::filesystem::current_path() : command.directory);
       if (!std::filesystem::is_directory(directory)) throw std::runtime_error("Working directory does not exist");
-      if (ProcessDetail::containsNul(executable.u8string()) || ProcessDetail::containsNul(directory.u8string())) throw std::runtime_error("NUL in process path");
+      if (ProcessDetail::containsNul(pathToUtf8(executable)) || ProcessDetail::containsNul(pathToUtf8(directory))) throw std::runtime_error("NUL in process path");
       for (const auto& arg : command.arguments) if (ProcessDetail::containsNul(arg)) throw std::runtime_error("NUL in process argument");
 #if defined(_WIN32)
       std::wstring line = ProcessDetail::quote(executable.native());

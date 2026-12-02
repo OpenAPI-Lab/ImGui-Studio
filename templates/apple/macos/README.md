@@ -1,4 +1,4 @@
-# ImGui Studio · macOS C++
+# ImGui Studio · macOS C++20
 
 [Español](#español) · [English](#english)
 

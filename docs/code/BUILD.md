@@ -1,21 +1,21 @@
-# Motor de compilación, perfiles y procesos
+# Build engine, profiles, and processes
 
-[English](BUILD.en.md)
+[Español](BUILD.es.md)
 
-Build exporta una copia del diseño, la prepara con el toolchain y guarda el resultado del intento. La UI usa los estados del controlador para habilitar Run y mostrar errores.
+Build exports a copy of the design, processes it with the toolchain, and retains the attempt's result. The UI uses controller states to enable Run and report errors.
 
-## Contrato de los archivos
+## File contracts
 
-| Archivo | Qué hace | Por qué existe y qué conservar |
+| File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
-| [studio_build.hpp](../../include/imguistudio/build/studio_build.hpp) | `BuildSettings` y el controlador resuelven herramientas, preparan el intento y ejecutan fases por destino. | El artefacto solo es válido para el diseño y los ajustes de su intento. Los diagnósticos deben conservar la captura original. |
-| [studio_build_profiles.hpp](../../include/imguistudio/build/studio_build_profiles.hpp) | `BuildProfileStore` valida y persiste perfiles. `attachBuildProfile` incorpora uno explícitamente al JSON. | Las rutas locales se quedan en el perfil salvo al compartirlo expresamente. Un archivo inválido o una revisión concurrente no se sustituye. |
-| [studio_build_diagnostics.hpp](../../include/imguistudio/build/studio_build_diagnostics.hpp) | `DiagnosticStream` consume fragmentos y `diagnosticNode` relaciona ubicaciones con rangos de nodos. | La ruta debe corresponder al archivo generado. Gana el rango más estrecho que contiene la línea. |
-| [studio_process.hpp](../../include/imguistudio/build/studio_process.hpp) | `ProcessCommand` describe ejecutable, argumentos y directorio. `NativeProcess` captura salida y administra el hijo. | Los argumentos se pasan por separado, stdin se cierra y la cancelación opera sobre el job o grupo que controla el editor. |
+| [studio_build.hpp](../../include/imguistudio/build/studio_build.hpp) | `BuildSettings` and the controller resolve tools, prepare an attempt, and run target-specific phases. | An artifact is valid only for its attempt's design and settings. Diagnostics must retain the original snapshot. |
+| [studio_build_profiles.hpp](../../include/imguistudio/build/studio_build_profiles.hpp) | `BuildProfileStore` validates and persists profiles. `attachBuildProfile` explicitly attaches one to JSON. | Local paths stay in the profile unless explicitly shared. An invalid or concurrently revised file is preserved. |
+| [studio_build_diagnostics.hpp](../../include/imguistudio/build/studio_build_diagnostics.hpp) | `DiagnosticStream` consumes fragments and `diagnosticNode` maps locations to node ranges. | The path must match the generated file. The narrowest range containing the line wins. |
+| [studio_process.hpp](../../include/imguistudio/build/studio_process.hpp) | `ProcessCommand` describes executable, arguments, and directory. `NativeProcess` captures output and manages the child. | Arguments are passed individually, stdin is closed, and cancellation acts on the editor-owned job or process group. |
 
-### Ejemplo en C++
+### C++ example
 
-Este ejemplo simula dos fragmentos del compilador. La entrada aparece cuando se completa la línea y se asocia al nodo con el rango más específico.
+This example simulates two compiler output fragments. The diagnostic appears after the line is complete and maps to the node with the most specific range.
 
 ```cpp
 #include "imguistudio/build/studio_build_diagnostics.hpp"
@@ -37,7 +37,7 @@ int main() {
 }
 ```
 
-## Verificación
+## Verification
 
-Ejecuta `NativeProcessTest`, `BuildProfilesPersistenceTest`, `BuildDiagnosticsTest` y `NativeProjectBuildTest`. Para un destino nuevo, cubre fallo de toolchain, cancelación y cambio de diseño después de compilar. [Run / Build](../RUN_BUILD.md) · [Diagnósticos](../BUILD_DIAGNOSTICS.md)
+Run `NativeProcessTest`, `BuildProfilesPersistenceTest`, `BuildDiagnosticsTest`, and `NativeProjectBuildTest`. For a new target, cover toolchain failure, cancellation, and a design changed after Build. [Run / Build](../RUN_BUILD.md) · [Diagnostics](../BUILD_DIAGNOSTICS.md)
 

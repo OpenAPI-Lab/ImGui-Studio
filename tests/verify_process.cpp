@@ -34,15 +34,15 @@ static std::string finish(NativeProcess& process) {
 }
 int main(int argc,char** argv) {
   const auto args = arguments(argc,argv);
-  const auto self = fs::absolute(fs::u8path(args[0]));
+  const auto self = fs::absolute(pathFromUtf8(args[0]));
   if (args.size() >= 2) {
     if (args[1] == "--echo") {
       for (size_t i=2;i<args.size();++i) std::cout << args[i].size() << ":" << args[i] << "\n";
-      std::cout << "cwd=" << fs::current_path().u8string() << "\n";
+      std::cout << "cwd=" << pathToUtf8(fs::current_path()) << "\n";
       char c; assert(!std::cin.get(c)); std::cerr << "stderr captured\n"; return 7;
     }
     if (args[1] == "--flood") { std::cout << std::string(2*1048576,'z'); return 0; }
-    if (args[1] == "--later") { std::this_thread::sleep_for(std::chrono::milliseconds(1500)); std::ofstream(fs::u8path(args.at(2))) << "alive"; return 0; }
+    if (args[1] == "--later") { std::this_thread::sleep_for(std::chrono::milliseconds(1500)); std::ofstream(pathFromUtf8(args.at(2))) << "alive"; return 0; }
     if (args[1] == "--tree") {
 #if defined(_WIN32)
       NativeProcess child; assert(child.start({self,fs::current_path(),{"--later",args.at(2)}}));
@@ -66,14 +66,14 @@ int main(int argc,char** argv) {
   const auto output = finish(process);
   assert(process.exitCode() && *process.exitCode() == 7);
   for (const auto& value : values) assert(output.find(std::to_string(value.size()) + ":" + value + "\n") != std::string::npos || output.find(std::to_string(value.size()) + ":" + value + "\r\n") != std::string::npos);
-  assert(output.find(directory.u8string()) != std::string::npos && output.find("stderr captured") != std::string::npos);
+  assert(output.find(pathToUtf8(directory)) != std::string::npos && output.find("stderr captured") != std::string::npos);
   assert(process.start({self,directory,{"--flood"}}));
   assert(finish(process).size() == 2*1048576); assert(process.exitCode() == 0);
   assert(!process.start({directory / "absent.exe",directory,{}})); assert(!process.error().empty());
   assert(!process.start({self,directory / "absent",{}}));
   assert(!process.start({self,directory,{std::string("a\0b",3)}}));
   const auto marker = directory / "descendant.txt";
-  assert(process.start({self,directory,{"--tree",marker.u8string()}}));
+  assert(process.start({self,directory,{"--tree",pathToUtf8(marker)}}));
   std::string ready;
   const auto deadline = std::chrono::steady_clock::now()+std::chrono::seconds(5);
   while (ready.find("spawned") == std::string::npos && std::chrono::steady_clock::now()<deadline) {
@@ -84,7 +84,7 @@ int main(int argc,char** argv) {
   std::this_thread::sleep_for(std::chrono::milliseconds(1700));
   assert(!fs::exists(marker));
   // Destructor must stop a live tree as well.
-  { NativeProcess scoped; assert(scoped.start({self,directory,{"--later",marker.u8string()}})); }
+  { NativeProcess scoped; assert(scoped.start({self,directory,{"--later",pathToUtf8(marker)}})); }
   std::this_thread::sleep_for(std::chrono::milliseconds(1700)); assert(!fs::exists(marker));
   assert(fs::remove(directory));
   std::cout << "Process arguments, UTF-8 paths, pipes, exit codes, flood and tree cancellation verified.\n";

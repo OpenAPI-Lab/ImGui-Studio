@@ -1,28 +1,28 @@
-# Asistente y proveedores
+# Assistant and providers
 
-[English](ASSISTANT.en.md)
+[Español](ASSISTANT.es.md)
 
 
-Abre **Vista → Asistente IA** y elige proveedor y modelo. **Detectar modelos** consulta el servidor configurado. Una detección exitosa comprueba que el servidor devolvió su lista de modelos. Enviar una consulta y aplicar una propuesta son acciones separadas.
+Open **View → AI assistant** and choose a provider and model. **Detect models** queries the configured server. Successful discovery confirms that the server returned its model list. Sending a prompt and applying a proposal are separate actions.
 
-## Conexión y credenciales
+## Connection and credentials
 
-| Entrada | Comportamiento |
+| Input | Behavior |
 | --- | --- |
-| Ollama o LM Studio local | El editor propone la URL de loopback. Las claves son opcionales. |
-| OpenAI, Anthropic o Gemini | La solicitud requiere una clave. Las variables `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` y `GEMINI_API_KEY` se consultan para el endpoint oficial correspondiente si el campo temporal está vacío. |
-| URL personalizada | El editor valida la URL base, incorpora la ruta del proveedor y exige HTTPS cuando envía una clave a un servidor remoto. |
-| Clave temporal | Permanece en el campo de la sesión y se limpia al cambiar de proveedor o URL. |
-| Clave guardada | La acción explícita de guardar usa el almacén de credenciales del sistema. La entrada está asociada al proveedor y la URL. |
+| Local Ollama or LM Studio | The editor suggests a loopback URL. Credentials are optional. |
+| OpenAI, Anthropic, or Gemini | Requests require a key. The editor reads `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` for the corresponding official endpoint when the temporary field is empty. |
+| Custom URL | The editor validates the base URL, adds the provider path, and requires HTTPS when sending a key to a remote server. |
+| Temporary key | Stays in the session field and clears when you change provider or URL. |
+| Saved key | An explicit save action uses the system credential store. Entries are associated with a provider and URL. |
 
-`assistant_settings.json` guarda proveedor, endpoints y modelos en el directorio de estado. El dato guardado en el llavero se carga mediante **Claves guardadas en el sistema**. Linux requiere libsecret y un Secret Service activo en la sesión para usar el llavero. Windows utiliza WinCred. La implementación de Keychain queda pendiente de validar en macOS.
+`assistant_settings.json` stores provider, endpoints, and models in the state directory. Load a vault entry through **Keys stored in the system**. Linux needs libsecret and an active Secret Service session to use the vault. Windows uses WinCred. Keychain still needs validation on macOS.
 
-## De la consulta al diseño
+## From prompt to design
 
-Al pulsar **Enviar**, el servidor recibe la consulta, el contexto reciente y un resumen del diseño. Revisa esos datos si trabajas con un proyecto privado. El editor presenta la propuesta antes de modificar el documento. **Agregar al diseño** comprueba que siga correspondiendo al diseño actual y la aplica como edición deshacible. Para una propuesta obsoleta, solicita otra sobre el estado vigente.
+Selecting **Send** transmits the prompt, recent context, and a summary of the design. Consider those fields when working on a private project. The editor shows the proposal before modifying the document. **Add to design** checks that the proposal still matches the current design and applies it as an undoable edit. Request a new proposal if the design has changed.
 
-## Pruebas y diagnóstico
+## Tests and diagnosis
 
-CMake busca libcurl 7.85 o superior. Con la conexión activada y Python disponible, `AssistantLoopbackTest` usa un servidor local simulado y credenciales ficticias para comprobar las cinco variantes. `AssistantApiTest` verifica formatos, reglas de URL y validación de propuestas. Si preparas un cambio de proveedor, conserva el caso simulado y documenta por separado cualquier prueba en un servicio externo.
+CMake looks for libcurl 7.85 or later. With networking enabled and Python available, `AssistantLoopbackTest` uses a simulated local server and dummy credentials to check all five variants. `AssistantApiTest` covers formats, URL rules, and proposal validation. When changing a provider, maintain a mocked case and record external-service validation separately.
 
-[Formatos de solicitud](../include/imguistudio/services/studio_assistant_api.hpp) · [Validación de propuestas](../include/imguistudio/services/studio_assistant_proposal.hpp) · [Política de reportes](../SECURITY.md)
+[Request formats](../include/imguistudio/services/studio_assistant_api.hpp) · [Proposal validation](../include/imguistudio/services/studio_assistant_proposal.hpp) · [Reporting policy](../SECURITY.md)

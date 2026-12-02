@@ -156,7 +156,7 @@ class BuildProfileStore {
   const std::filesystem::path& path() const { return path_; }
   const std::string& error() const { return error_; }
  private:
-  BuildProfiles document_ = defaultBuildProfiles((std::filesystem::current_path() / "build" / "studio-projects").u8string());
+  BuildProfiles document_ = defaultBuildProfiles(pathToUtf8(std::filesystem::current_path() / "build" / "studio-projects"));
   std::filesystem::path path_;
   std::optional<std::string> expected_;
   bool writable_ = false;

@@ -60,6 +60,7 @@ class StudioApp {
   std::optional<CanvasPan> canvasPan_;
   std::filesystem::path projectPath_;
   bool welcomeOpen_ = false;
+  bool welcomeNewsDismissed_ = false;
   StudioLocale locale_;
   EditorAppearance appearance_;
   std::optional<size_t> pendingLanguage_;
@@ -163,6 +164,9 @@ class StudioApp {
   bool openProject(const std::filesystem::path& path);
   void rememberProject(const std::filesystem::path& path);
   void renderWelcome();
+  void renderWelcomeToolbar(float width);
+  void renderWelcomeProjects(float width);
+  void renderWelcomeFeature(float width, bool compact);
   void renderLanguageChoices();
   const char* tr(StudioText key) const { return locale_.text(key); }
   std::string label(StudioText key, float maxWidth = 0.0f) const;
