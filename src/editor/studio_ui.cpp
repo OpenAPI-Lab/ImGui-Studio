@@ -207,6 +207,8 @@ StudioApp::StudioApp(bool persistenceEnabled, std::optional<StudioProject> initi
       const auto state = defaultStudioStateDirectory();
       locale_.load(state);
       appearance_ = loadEditorAppearance(state);
+      layout_ = loadEditorLayout(state);
+      updates_.load(state);
     }
     catch (const std::filesystem::filesystem_error&) { /* The default language is still usable. */ }
     catch (const std::runtime_error&) { /* The state directory may be unavailable. */ }
@@ -301,6 +303,56 @@ void StudioApp::redo() {
 
 void StudioApp::selectNode(const std::string& id) {
   selectedIds_ = id.empty() ? std::vector<std::string>{} : std::vector<std::string>{id};
+}
+
+bool StudioApp::isEditableWidget(const std::string& id) const {
+  return !id.empty() && (!widgetDraft_ || (id != widgetDraft_->canvasId && id != widgetDraft_->wrapperId));
+}
+
+bool StudioApp::deleteWidgets(const std::vector<std::string>& ids) {
+  StudioProject next = project_;
+  bool changed = false;
+  for (const auto& id : ids)
+    if (isEditableWidget(id)) changed |= removeNodeById(next.nodes, id);
+  if (!changed) return false;
+  selectNode(next.nodes.empty() ? "" : next.nodes.front().id);
+  canvasController_.cancel();
+  commitChange(next);
+  return true;
+}
+
+bool StudioApp::duplicateWidget(StudioProject next, const std::string& id) {
+  const auto duplicate = duplicateNodeById(next.nodes, id);
+  if (!duplicate) return false;
+  selectNode(*duplicate);
+  commitChange(next);
+  return true;
+}
+
+void StudioApp::renderWidgetContextMenu(const std::vector<PreviewItem>& items) {
+  constexpr char popup[] = "##WidgetContext";
+  if (ImGui::IsMouseReleased(ImGuiMouseButton_Right) && !ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
+      !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) {
+    const auto* target = NativeCanvas::hitTest(items, ImGui::GetMousePos());
+    if (target && !target->paletteType && !target->canvasBackground &&
+        isEditableWidget(target->nodeId) && findNodeById(project_.nodes, target->nodeId)) {
+      selectNode(target->nodeId);
+      ImGui::OpenPopup(popup);
+    }
+  }
+  if (ImGui::BeginPopup(popup)) {
+    if (ImGui::MenuItem(label(StudioText::WidgetProperties).c_str())) {
+      if (!layout_.inspector || layout_.canvasOnly) {
+        layout_.inspector = true;
+        layout_.canvasOnly = false;
+        layoutDirty_ = true;
+      }
+      focusWidgetInspector_ = true;
+    }
+    if (ImGui::MenuItem(label(StudioText::Duplicate).c_str())) duplicateWidget(project_, selectedNodeId());
+    if (ImGui::MenuItem(label(StudioText::Delete).c_str(), tr(StudioText::DeleteKey))) deleteWidgets({selectedNodeId()});
+    ImGui::EndPopup();
+  }
 }
 
 void StudioApp::addWidgetToSelection(WidgetType type, const char* preset) {
@@ -664,6 +716,9 @@ void StudioApp::renderWelcome() {
       const auto appearanceLabel = label(StudioText::EditorAppearance, width * 0.4f);
       sameLineIfFits(appearanceLabel.c_str());
       if (ImGui::Button(appearanceLabel.c_str())) showAppearance_ = true;
+      const auto updatesLabel = label(StudioText::StudioUpdatesTitle, width - 24.0f);
+      sameLineIfFits(updatesLabel.c_str());
+      if (ImGui::Button(updatesLabel.c_str())) showUpdates_ = true;
       ImGui::Spacing();
       const float buttonMin = std::min(155.0f, width * 0.4f);
       const auto welcomeButton = [&](const std::string& title) {
@@ -980,6 +1035,8 @@ void StudioApp::renderFrame() {
   nativeBuild_.poll();
   assistant_.poll();
   extensions_->poll();
+  updates_.poll();
+  if (updates_.takeNotice()) showUpdates_ = true;
   previewRenderer_.setKnobsInstalled(extensions_->installed());
   designRenderer_.setKnobsInstalled(extensions_->installed());
   if (widgetEditor_) {
@@ -998,6 +1055,7 @@ void StudioApp::renderFrame() {
     if (shortcut && ImGui::IsKeyPressed(ImGuiKey_O)) requestAction(PendingAction::Open);
     renderWelcome();
     if (showAppearance_) renderAppearance();
+    if (showUpdates_) renderUpdates();
     renderProjectDialogs();
     renderRecoveryDialog();
     return;
@@ -1038,22 +1096,42 @@ void StudioApp::renderFrame() {
   const ImGuiViewport* vp = ImGui::GetMainViewport();
   const float availW = vp->WorkSize.x;
   const float availH = vp->WorkSize.y;
-  const float sideScale = std::clamp((availW - 280.0f) / 560.0f, 0.45f, 1.0f);
-  const float leftW = std::floor(260.0f * sideScale);
-  const float rightW = std::floor(300.0f * sideScale);
-  const float centerW = availW - leftW - rightW;
-  const float bottomH = std::floor(std::min(availH * 0.36f, 224.0f));
-  const float workspaceH = availH - bottomH;
-  const float centerX = vp->WorkPos.x + leftW;
-  const float bottomY = vp->WorkPos.y + workspaceH;
+  constexpr float gap = 6;
+  const bool widgets = layout_.widgets && !layout_.canvasOnly;
+  const bool hierarchy = layout_.hierarchy && !layout_.canvasOnly;
+  const bool inspector = layout_.inspector && !layout_.canvasOnly;
+  const bool code = layout_.code && !layout_.canvasOnly;
+  const float leftGap = widgets || hierarchy ? gap : 0;
+  const float rightGap = inspector ? gap : 0;
+  const float leftWanted = leftGap ? layout_.leftWidth : 0;
+  const float rightWanted = inspector ? layout_.inspectorWidth : 0;
+  const float sideBudget = std::max(0.0f, availW - std::min(280.0f, availW * 0.45f) - leftGap - rightGap);
+  constexpr float minSide = 120;
+  const float leftMin = leftGap ? minSide : 0;
+  const float rightMin = inspector ? minSide : 0;
+  const float sideScale = std::clamp((sideBudget - leftMin - rightMin) /
+    std::max(1.0f, leftWanted + rightWanted - leftMin - rightMin), 0.0f, 1.0f);
+  const float leftW = std::floor(leftMin + (leftWanted - leftMin) * sideScale);
+  const float rightW = std::floor(rightMin + (rightWanted - rightMin) * sideScale);
+  const float centerW = availW - leftW - rightW - leftGap - rightGap;
+  const float bottomMax = std::max(100.0f, availH - std::min(145.0f, availH * 0.45f) - gap);
+  const auto bottomSize = [&](float preferred) {
+    return std::floor(std::min(bottomMax, preferred > 0 ? preferred : std::min(availH * 0.36f, 224.0f)));
+  };
+  const float hierarchyH = hierarchy ? (widgets ? bottomSize(layout_.hierarchyHeight) : availH) : 0;
+  const float widgetH = availH - hierarchyH - (widgets && hierarchy ? gap : 0);
+  const float codeH = code ? bottomSize(layout_.codeHeight) : 0;
+  const float canvasH = availH - codeH - (code ? gap : 0);
+  const float centerX = vp->WorkPos.x + leftW + leftGap;
+  const float rightX = centerX + centerW + rightGap;
+  const float bottomY = vp->WorkPos.y + availH;
 
-  renderWidgetPalette(vp->WorkPos.x, vp->WorkPos.y, leftW, workspaceH);
-  renderHierarchy(vp->WorkPos.x, bottomY, leftW, bottomH);
-  renderCenterCanvas(centerX, vp->WorkPos.y, centerW, showCodePanel_ ? workspaceH : availH);
+  widgetShortcutFocus_ = false;
+  if (widgets) renderWidgetPalette(vp->WorkPos.x, vp->WorkPos.y, leftW, widgetH);
+  if (hierarchy) renderHierarchy(vp->WorkPos.x, bottomY - hierarchyH, leftW, hierarchyH);
+  renderCenterCanvas(centerX, vp->WorkPos.y, centerW, canvasH);
   if (showWidgetLibrary_ && !widgetDraft_) renderWidgetLibrary();
-  if (showCodePanel_) {
-    renderCodeDrawer(centerX, bottomY, centerW, bottomH);
-  }
+  if (code) renderCodeDrawer(centerX, bottomY - codeH, centerW, codeH);
   if (!previewMode_) {
     auto items = designRenderer_.report().items;
     items.insert(items.end(), hierarchyItems_.begin(), hierarchyItems_.end());
@@ -1061,14 +1139,43 @@ void StudioApp::renderFrame() {
     if (update.selection) selectedIds_ = std::move(*update.selection);
     if (update.edit.project) commitChange(*update.edit.project);
     else if (!update.edit.error.empty()) fileStatus_ = update.edit.error;
+    renderWidgetContextMenu(items);
   } else canvasController_.cancel();
-  renderRightInspector(centerX + centerW, vp->WorkPos.y, rightW, availH);
+  if (inspector) renderRightInspector(rightX, vp->WorkPos.y, rightW, availH);
+
+  bool resizing = false;
+  const float previousLeft = layout_.leftWidth;
+  const float previousRight = layout_.inspectorWidth;
+  if (leftGap) resizing |= renderPanelSplitter("##LeftSplitter", {centerX - gap, vp->WorkPos.y},
+    {gap, availH}, true, leftW, sideBudget - rightMin, layout_.leftWidth);
+  if (inspector) resizing |= renderPanelSplitter("##InspectorSplitter", {rightX - gap, vp->WorkPos.y},
+    {gap, availH}, true, rightW, sideBudget - leftMin, layout_.inspectorWidth, true);
+  if (leftGap && inspector) {
+    if (layout_.leftWidth != previousLeft)
+      layout_.inspectorWidth = std::min(layout_.inspectorWidth, sideBudget - layout_.leftWidth);
+    if (layout_.inspectorWidth != previousRight && layout_.leftWidth == previousLeft)
+      layout_.leftWidth = std::min(layout_.leftWidth, sideBudget - layout_.inspectorWidth);
+  }
+  if (widgets && hierarchy) resizing |= renderPanelSplitter("##HierarchySplitter",
+    {vp->WorkPos.x, bottomY - hierarchyH - gap}, {leftW, gap}, false,
+    hierarchyH, bottomMax, layout_.hierarchyHeight, true);
+  if (code) resizing |= renderPanelSplitter("##CodeSplitter", {centerX, bottomY - codeH - gap},
+    {centerW, gap}, false, codeH, bottomMax, layout_.codeHeight, true);
+  if (!resizing && std::exchange(layoutDirty_, false) && persistenceEnabled_) {
+    try {
+      const auto result = saveEditorLayout(defaultStudioStateDirectory(), layout_);
+      if (!result) fileStatus_ = std::string(tr(StudioText::LayoutSaveError)) + " " + result.error;
+    } catch (const std::exception& error) {
+      fileStatus_ = std::string(tr(StudioText::LayoutSaveError)) + " " + error.what();
+    }
+  }
 
   if (showHistoryPanel_) {
     renderVersionHistoryWindow();
   }
   if (showBuildPanel_) renderBuildWindow();
   if (showAppearance_) renderAppearance();
+  if (showUpdates_) renderUpdates();
   if (showAssistant_) {
     auto edit = assistant_.render(project_,selectedNodeId(),codeLanguage_,showAssistant_,persistenceEnabled_);
     if (edit.project) {
@@ -1107,6 +1214,11 @@ void StudioApp::renderFrame() {
       ImGui::EndPopup();
     }
   }
+  if (!previewMode_ && widgetShortcutFocus_ && !selectedIds_.empty() &&
+      !io.WantTextInput && !ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
+      !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId) && io.KeyMods == ImGuiMod_None &&
+      ImGui::IsKeyPressed(ImGuiKey_Delete, false))
+    deleteWidgets(selectedIds_);
   if ((recoveryDirty_ || historyDirty_) && nowUnixMs() - lastPersistAttemptMs_ >= 2000)
     persistSession();
   if (!ImGui::IsAnyItemActive() && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) interactiveEdit_ = false;
@@ -1147,7 +1259,7 @@ void StudioApp::openWidgetDraft(std::string name, const ImGuiNode* base, const L
   widgetEditor_ = std::make_unique<StudioApp>(false, std::move(design), images_);
   widgetEditor_->locale_ = locale_;
   widgetEditor_->extensions_ = extensions_;
-  widgetEditor_->showCodePanel_ = false;
+  widgetEditor_->layout_.code = false;
   widgetEditor_->selectNode(base ? base->id : draft.canvasId);
   widgetEditor_->widgetDraft_ = std::move(draft);
 }
@@ -1395,6 +1507,7 @@ void StudioApp::renderTopMenuBar() {
     }
     if (ImGui::BeginMenu(label(StudioText::View, menuWidth).c_str())) {
       ImGui::MenuItem(label(StudioText::EditorAppearance).c_str(), nullptr, &showAppearance_);
+      ImGui::MenuItem(label(StudioText::StudioUpdatesTitle).c_str(), nullptr, &showUpdates_, persistenceEnabled_);
       ImGui::MenuItem(label(StudioText::PreviewMode).c_str(), nullptr, &previewMode_);
       ImGui::MenuItem(label(StudioText::GridSnap).c_str(), nullptr, &snapToGrid_);
       const auto zoom = std::string(tr(StudioText::CanvasZoom)) + " (" +
@@ -1411,7 +1524,21 @@ void StudioApp::renderTopMenuBar() {
       }
       if (ImGui::MenuItem(label(StudioText::CanvasReset).c_str(), tr(StudioText::HomeKey), false, !previewMode_))
         resetCanvasView();
-      ImGui::MenuItem(label(StudioText::CodePanel).c_str(), nullptr, &showCodePanel_);
+      if (ImGui::BeginMenu(label(StudioText::EditorPanels).c_str())) {
+        layoutDirty_ |= ImGui::MenuItem(label(StudioText::CanvasOnly).c_str(), nullptr, &layout_.canvasOnly);
+        ImGui::Separator();
+        ImGui::BeginDisabled(layout_.canvasOnly);
+        layoutDirty_ |= ImGui::MenuItem(label(StudioText::Widgets).c_str(), nullptr, &layout_.widgets);
+        layoutDirty_ |= ImGui::MenuItem(label(StudioText::Hierarchy).c_str(), nullptr, &layout_.hierarchy);
+        layoutDirty_ |= ImGui::MenuItem(label(StudioText::Inspector).c_str(), nullptr, &layout_.inspector);
+        layoutDirty_ |= ImGui::MenuItem(label(StudioText::CodePanel).c_str(), nullptr, &layout_.code);
+        ImGui::EndDisabled();
+        if (ImGui::MenuItem(label(StudioText::ResetEditorLayout).c_str())) {
+          layout_ = {};
+          layoutDirty_ = true;
+        }
+        ImGui::EndMenu();
+      }
       ImGui::MenuItem(label(StudioText::VersionHistory).c_str(), nullptr, &showHistoryPanel_);
       ImGui::MenuItem(label(StudioText::RunBuild).c_str(), nullptr, &showBuildPanel_);
       ImGui::MenuItem(label(StudioText::Assistant).c_str(), nullptr, &showAssistant_);
@@ -1462,13 +1589,74 @@ void StudioApp::renderTopMenuBar() {
   }
 }
 
+void StudioApp::renderPanelHeading(StudioText title, bool& visible) {
+  if (widgetDraft_) {
+    ImGui::SeparatorText(tr(title));
+    return;
+  }
+  const auto& style = ImGui::GetStyle();
+  const float buttonWidth = ImGui::GetFrameHeight();
+  const float available = ImGui::GetContentRegionAvail().x;
+  const float right = ImGui::GetCursorPosX() + available - buttonWidth;
+  const auto heading = label(title, std::max(1.0f, available - buttonWidth - style.ItemSpacing.x));
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextUnformatted(heading.data(), heading.data() + heading.find("###"));
+  ImGui::SameLine(right);
+  if (ImGui::Button("-###MinimizePanel", ImVec2(buttonWidth, 0))) {
+    visible = false;
+    layoutDirty_ = true;
+  }
+  ImGui::SetItemTooltip("%s", tr(StudioText::MinimizeEditorPanel));
+  ImGui::Separator();
+}
+
+bool StudioApp::renderPanelSplitter(const char* id, ImVec2 pos, ImVec2 size, bool vertical,
+    float current, float maximum, float& preferred, bool reverse) {
+  if (size.x <= 0 || size.y <= 0) return false;
+  constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBackground |
+    ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+  ImGui::SetNextWindowPos(pos);
+  ImGui::SetNextWindowSize(size);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1, 1));
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+  bool active = false;
+  if (ImGui::Begin(id, nullptr, flags)) {
+    ImGui::InvisibleButton("##Resize", size);
+    active = ImGui::IsItemActive();
+    const bool hovered = ImGui::IsItemHovered();
+    if (hovered || active)
+      ImGui::SetMouseCursor(vertical ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
+    if (active && !ImGui::IsItemActivated()) {
+      const auto delta = ImGui::GetIO().MouseDelta;
+      const float movement = (vertical ? delta.x : delta.y) * (reverse ? -1.0f : 1.0f);
+      const float minimum = vertical ? 120.0f : 100.0f;
+      const float next = std::clamp(current + movement, minimum, std::clamp(maximum, minimum, 16384.0f));
+      if (movement != 0 && next != current) {
+        preferred = next;
+        layoutDirty_ = true;
+      }
+    }
+    const auto color = ImGui::GetColorU32(hovered || active ? ImGuiCol_SeparatorActive : ImGuiCol_Separator);
+    const ImVec2 center(pos.x + size.x * 0.5f, pos.y + size.y * 0.5f);
+    const float length = std::min(15.0f, (vertical ? size.y : size.x) * 0.5f);
+    const ImVec2 span(vertical ? 0 : length, vertical ? length : 0);
+    ImGui::GetWindowDrawList()->AddLine({center.x - span.x, center.y - span.y},
+      {center.x + span.x, center.y + span.y}, color, 2);
+  }
+  ImGui::End();
+  ImGui::PopStyleVar(4);
+  return active;
+}
+
 void StudioApp::renderWidgetPalette(float x, float y, float width, float height) {
   ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_Always);
   ImGui::SetNextWindowSize(ImVec2(width, height), ImGuiCond_Always);
   const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
   if (ImGui::Begin("##WidgetPalette", nullptr, flags)) {
-    ImGui::SeparatorText(tr(StudioText::Widgets));
+    renderPanelHeading(StudioText::Widgets, layout_.widgets);
     if (!widgetDraft_ && ImGui::Button(label(StudioText::Library, std::max(36.0f, width - 36.0f)).c_str(),
                                       ImVec2(-1.0f, 0.0f))) showWidgetLibrary_ = true;
     if (ImGui::BeginChild("##PaletteItems")) {
@@ -1524,7 +1712,8 @@ void StudioApp::renderHierarchy(float x, float y, float width, float height) {
   const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
   if (ImGui::Begin("##Hierarchy", nullptr, flags)) {
-    ImGui::SeparatorText(tr(StudioText::Hierarchy));
+    widgetShortcutFocus_ |= ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+    renderPanelHeading(StudioText::Hierarchy, layout_.hierarchy);
     const auto location = locateNode(project_.nodes, selectedNodeId());
     const auto* parent = location ? findNodeById(project_.nodes, location->parentId) : nullptr;
     const size_t count = parent ? parent->children.size() : project_.nodes.size();
@@ -1649,6 +1838,7 @@ void StudioApp::renderCenterCanvas(float x, float y, float w, float h) {
                            ImGuiWindowFlags_NoBringToFrontOnFocus;
 
   if (ImGui::Begin("##CenterCanvas", nullptr, flags)) {
+    widgetShortcutFocus_ |= ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 p0 = ImGui::GetCursorScreenPos();
     ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -1739,6 +1929,7 @@ void StudioApp::renderCenterCanvas(float x, float y, float w, float h) {
       const std::string windowName = (customTitle ? std::string{} : win.label) +
         (previewMode_ ? "###canvas-preview_" : "###canvas_") + win.id;
       const bool open = ImGui::Begin(windowName.c_str(), nullptr, wflags);
+      widgetShortcutFocus_ |= ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
       windowStyle.afterBegin();
       clipCanvasWindow(p0, visibleEnd);
       auto& renderer = previewMode_ ? previewRenderer_ : designRenderer_;
@@ -1831,13 +2022,18 @@ bool StudioApp::renderImageProperties(ImGuiNode& node, const StudioProject& edit
 }
 
 void StudioApp::renderRightInspector(float x, float y, float w, float h) {
+  if (std::exchange(focusWidgetInspector_, false)) {
+    ImGui::SetNextWindowFocus();
+    ImGui::SetNextWindowScroll(ImVec2(-1, 0));
+  }
   ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_Always);
   ImGui::SetNextWindowSize(ImVec2(w, h), ImGuiCond_Always);
   ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
                            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
 
   if (ImGui::Begin("##RightInspector", nullptr, flags)) {
-    ImGui::SeparatorText(surfaceText(StudioText::Inspector));
+    widgetShortcutFocus_ |= ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+    renderPanelHeading(StudioText::Inspector, layout_.inspector);
 
     StudioProject edited = project_;
     bool discreteChange = false;
@@ -1847,7 +2043,7 @@ void StudioApp::renderRightInspector(float x, float y, float w, float h) {
       imagePath_.clear();
       imageError_.clear();
     }
-    if (sel && (!widgetDraft_ || (sel->id != widgetDraft_->canvasId && sel->id != widgetDraft_->wrapperId))) {
+    if (sel && isEditableWidget(sel->id)) {
       ImGui::InputText(surfaceLabel(StudioText::WidgetLabel).c_str(), &sel->label);
       ImGui::InputText(surfaceLabel(StudioText::Variable).c_str(), &sel->varName);
       ImGui::InputText(surfaceLabel(StudioText::ImGuiId).c_str(), &sel->imguiId);
@@ -1896,24 +2092,11 @@ void StudioApp::renderRightInspector(float x, float y, float w, float h) {
       }
 
       ImGui::Spacing();
-      if (ImGui::Button(surfaceLabel(StudioText::Duplicate).c_str())) {
-        StudioProject next = edited;
-        auto res = duplicateNodeById(next.nodes, sel->id);
-        if (res.has_value()) {
-          selectNode(*res);
-          commitChange(next);
-          edited = project_;
-        }
-      }
+      if (ImGui::Button(surfaceLabel(StudioText::Duplicate).c_str()) && duplicateWidget(edited, sel->id))
+        edited = project_;
       ImGui::SameLine();
-      if (ImGui::Button(surfaceLabel(StudioText::Delete).c_str())) {
-        StudioProject next = project_;
-        if (removeNodeById(next.nodes, selectedNodeId())) {
-          selectNode(next.nodes.empty() ? "" : next.nodes.front().id);
-          commitChange(next);
-          edited = project_;
-        }
-      }
+      if (ImGui::Button(surfaceLabel(StudioText::Delete).c_str()) && deleteWidgets({selectedNodeId()}))
+        edited = project_;
     } else {
       plotEditor_.reset();
       ImGui::TextWrapped("%s", tr(widgetDraft_ && sel ? StudioText::CanvasEmptyWindow : StudioText::SelectWidgetHint));
@@ -1945,7 +2128,7 @@ void StudioApp::renderCodeDrawer(float x, float y, float w, float h) {
                            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
 
   if (ImGui::Begin("##CodeDrawer", nullptr, flags)) {
-    ImGui::SeparatorText(tr(StudioText::GeneratedCode));
+    renderPanelHeading(StudioText::GeneratedCode, layout_.code);
     const bool compact = ImGui::GetContentRegionAvail().x < 450.0f;
     ImGui::SetNextItemWidth(compact ? 95.0f : 135.0f);
     const std::pair<TargetLanguage,const char*> languages[] = {

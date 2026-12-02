@@ -12,9 +12,9 @@ Each executable, script, or generated project checks a distinct contract. The ca
 | [verify_persistence.cpp](../../tests/verify_persistence.cpp) | Opens fixtures, saves designs, and compares recovered data. | Checks compatibility and unknown fields when JSON changes. |
 | [verify_sessions.cpp](../../tests/verify_sessions.cpp) | Exercises revisions, locks, and recovery with helper processes. | Concurrent access and abrupt exit need real process boundaries. |
 | [verify_document_edit.cpp](../../tests/verify_document_edit.cpp) | Checks move plans, restrictions, and tree results. | Isolates model rules from graphics events. |
-| [verify_canvas.cpp](../../tests/verify_canvas.cpp) | Feeds Dear ImGui events and checks design gestures. | Catches drift between geometry, target, and the committed edit. |
+| [verify_canvas.cpp](../../tests/verify_canvas.cpp) | Feeds Dear ImGui events and checks design gestures, context menus, and Delete. | Checks targeting, protection while editing text, and undoable removal. |
 | [verify_preview.cpp](../../tests/verify_preview.cpp) | Tests rendering, input, geometry, and assets in preview. | Checks that transient interaction leaves the model intact. |
-| [verify_session_ui.cpp](../../tests/verify_session_ui.cpp) | Renders the recovery dialog with isolated state. | Checks UI integration with recoverable data. |
+| [verify_session_ui.cpp](../../tests/verify_session_ui.cpp) | Tests recovery and editor preferences with isolated state. | Checks dividers, minimum sizes, and restored panel visibility when opening another project. |
 | [verify_codegen.cpp](../../tests/verify_codegen.cpp) | Produces export fixtures and checks content and preservation. | Generated code feeds compilation and runtime tests. |
 | [studio_chrome_interactions.hpp](../../tests/studio_chrome_interactions.hpp) | Adds window gestures and assertions to emitted cases. | Exercises actions beyond compiling source text. |
 | [verify_status_widgets.cpp](../../tests/verify_status_widgets.cpp) | Verifies state and helper packaging for status widgets. | The helper is included only for designs that need it. |

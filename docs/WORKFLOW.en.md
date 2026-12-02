@@ -6,9 +6,16 @@
 1. Open the editor and select **New project**. To explore a saved design, open the [title bar and free canvas example](../examples/barra-y-lienzo-libre.json).
 2. Insert a window and controls from **Widgets**. Use **Hierarchy** to choose their container and reorganize the tree.
 3. Select a node and change its properties in the **Inspector**. Available options depend on the type. Windows expose their title, menu, title controls, and appearance.
-4. Use **Preview** to try clicks and values. The editor stores design values and keeps transient preview interactions separate.
-5. Save the project as JSON. In **Generated code**, select a language and export to a new directory. Open the generated README for build instructions.
-6. To build during design, open **Run / Build**, choose the destination, and configure its tools. Build and run the startup check. Rebuild after changing the design.
+4. In Design mode, select a widget and press **Delete** to remove it. You can also right-click a widget on the canvas or in **Hierarchy** to open **Properties**, **Duplicate**, or **Delete**. Use **Undo** to restore it.
+5. Use **Preview** to try clicks and values. The editor stores design values and keeps transient preview interactions separate.
+6. Save the project as JSON. In **Generated code**, select a language and export to a new directory. Open the generated README for build instructions.
+7. To build during design, open **Run / Build**, choose the destination, and configure its tools. Build and run the startup check. Rebuild after changing the design.
+
+## Adjust the panels
+
+Drag the vertical dividers to resize the **Widgets** and **Hierarchy** column or the **Properties inspector**. Drag the horizontal divider above **Generated code** to adjust its height. The divider between **Widgets** and **Hierarchy** divides the space in that column.
+
+Select **−** in a panel header to minimize it. Use **View → Panels** to show it again. Enable **Canvas only** there and turn it off to get your previous layout back. **Reset layout** restores the original sizes and panels. Studio remembers your layout across restarts and when you create or open a different project.
 
 ## Start screen, saving, and history
 

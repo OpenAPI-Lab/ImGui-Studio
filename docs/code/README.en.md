@@ -12,6 +12,7 @@ Use this index to find what a file does, why it has a separate role, and what a 
 | [Localization](LOCALIZATION.en.md) | Stable keys, fonts, and translation catalogs. |
 | [Build engine](BUILD.en.md) | Profiles, processes, export attempts, and diagnostics. |
 | [Assistant and extensions](SERVICES.en.md) | Providers, secrets, extension catalog, and proposals. |
+| [Editor updates](UPDATES.en.md) | Release checks, download verification, and Windows updates. |
 | [Generators and bundles](EXPORTERS.en.md) | How a design becomes source files and resources. |
 | [Emitted helpers](EMITTED_CONTROLS.en.md) | Widget support code in target languages. |
 | [Hosts and templates](RUNTIMES.en.md) | Windows, input, textures, and lifecycles in Vulkan, Android, and Apple targets. |

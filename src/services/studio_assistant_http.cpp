@@ -14,11 +14,10 @@ struct CurlRuntime {
   ~CurlRuntime() { if (status == CURLE_OK) curl_global_cleanup(); }
 };
 
-struct ResponseBuffer { std::string text; bool tooLarge = false; };
+struct ResponseBuffer { size_t limit; std::string text; bool tooLarge = false; };
 size_t appendResponse(char* data, size_t size, size_t count, void* target) {
   auto& buffer = *static_cast<ResponseBuffer*>(target);
-  constexpr size_t limit = 2 * 1024 * 1024;
-  if (size && count > (limit - buffer.text.size()) / size) {
+  if (size && count > (buffer.limit - buffer.text.size()) / size) {
     buffer.tooLarge = true;
     return 0;
   }
@@ -31,7 +30,8 @@ int checkCancellation(void* state, curl_off_t, curl_off_t, curl_off_t, curl_off_
   return static_cast<const std::atomic<bool>*>(state)->load() ? 1 : 0;
 }
 AssistantHttpResult performStudioHttp(const AssistantRequest& request, const std::atomic<bool>& cancel,
-                                      const char* protocols) {
+                                      const char* protocols, size_t limit = 2 * 1024 * 1024,
+                                      bool followRedirects = false) {
   static const CurlRuntime runtime;
   if (cancel.load()) return {{}, "Consulta cancelada."};
   if (runtime.status != CURLE_OK) return {{}, "No se pudo inicializar libcurl."};
@@ -47,9 +47,10 @@ AssistantHttpResult performStudioHttp(const AssistantRequest& request, const std
   auto set = [&](CURLoption option, auto value) {
     return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
   };
-  ResponseBuffer response;
+  ResponseBuffer response{limit, {}, false};
   if (!set(CURLOPT_URL, request.url.c_str()) || !set(CURLOPT_HTTPHEADER, headers.get()) ||
-      !set(CURLOPT_PROTOCOLS_STR, protocols) || !set(CURLOPT_FOLLOWLOCATION, 0L) ||
+      !set(CURLOPT_PROTOCOLS_STR, protocols) || !set(CURLOPT_FOLLOWLOCATION, followRedirects ? 1L : 0L) ||
+      !set(CURLOPT_REDIR_PROTOCOLS_STR, "HTTPS") || !set(CURLOPT_MAXREDIRS, 5L) ||
       !set(CURLOPT_SSL_VERIFYPEER, 1L) || !set(CURLOPT_SSL_VERIFYHOST, 2L) ||
       !set(CURLOPT_NOPROXY, "localhost,127.0.0.1,::1") || !set(CURLOPT_NOSIGNAL, 1L) ||
       !set(CURLOPT_CONNECTTIMEOUT_MS, 5000L) || !set(CURLOPT_TIMEOUT_MS, 120000L) ||
@@ -99,6 +100,21 @@ AssistantHttpResult downloadCatalogFile(const std::string& url, const std::atomi
 bool catalogHttpAvailable() { return false; }
 AssistantHttpResult downloadCatalogFile(const std::string&, const std::atomic<bool>&) {
   return {{}, "Catalog downloads require libcurl."};
+}
+#endif
+
+#if defined(STUDIO_UPDATE_CURL)
+bool updateHttpAvailable() { return true; }
+AssistantHttpResult fetchUpdateResource(const std::string& url, const std::atomic<bool>& cancel,
+                                       size_t limit, bool followRedirects) {
+  return performStudioHttp(
+    AssistantRequest{url, {}, {"User-Agent: ImGui-Studio-Updater", "Accept: application/vnd.github+json"}},
+    cancel, "HTTPS", limit, followRedirects);
+}
+#else
+bool updateHttpAvailable() { return false; }
+AssistantHttpResult fetchUpdateResource(const std::string&, const std::atomic<bool>&, size_t, bool) {
+  return {{}, "libcurl unavailable"};
 }
 #endif
 

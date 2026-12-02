@@ -6,9 +6,16 @@
 1. Abre el editor y elige **Nuevo proyecto**. Para recorrer un diseño ya guardado, abre [Barra y lienzo libre](../examples/barra-y-lienzo-libre.json).
 2. Inserta una ventana y controles desde **Widgets**. En **Jerarquía** puedes elegir el contenedor que los recibe y reorganizar el árbol.
 3. Selecciona un nodo y usa el **Inspector** para ajustar las propiedades. Las opciones visibles dependen del tipo. En las ventanas puedes configurar título, menú, controles de ventana y apariencia.
-4. Usa **Vista previa** para probar clics y valores. El editor guarda valores de diseño y la vista previa mantiene por separado los valores temporales de interacción.
-5. Guarda el proyecto como JSON. En **Código generado** elige un lenguaje y exporta hacia una carpeta nueva. Abre el README del resultado para compilarlo.
-6. Para automatizar ese paso durante el diseño, abre **Run / Build**, elige el destino y configura sus herramientas. Compila y prueba el arranque. Cuando cambias el diseño, vuelve a compilar antes de ejecutar.
+4. En modo diseño, selecciona un widget y pulsa **Supr** para quitarlo. También puedes hacer clic derecho en el widget desde el lienzo o la **Jerarquía** para abrir **Propiedades**, **Duplicar** o **Eliminar**. Usa **Deshacer** si quieres recuperarlo.
+5. Usa **Vista previa** para probar clics y valores. El editor guarda valores de diseño y la vista previa mantiene por separado los valores temporales de interacción.
+6. Guarda el proyecto como JSON. En **Código generado** elige un lenguaje y exporta hacia una carpeta nueva. Abre el README del resultado para compilarlo.
+7. Para automatizar ese paso durante el diseño, abre **Run / Build**, elige el destino y configura sus herramientas. Compila y prueba el arranque. Cuando cambias el diseño, vuelve a compilar antes de ejecutar.
+
+## Ajustar los paneles
+
+Arrastra los separadores verticales para ajustar el ancho de **Widgets** y **Jerarquía**, o el del **Inspector de Propiedades**. Arrastra el separador horizontal del **Código generado** para cambiar su altura. El separador entre **Widgets** y **Jerarquía** reparte el espacio de esa columna.
+
+Pulsa **−** en el encabezado de un panel para minimizarlo. Vuelve a mostrarlo en **Vista → Paneles**. Ahí puedes activar **Solo lienzo** y desactivarlo para recuperar la distribución anterior. **Restablecer distribución** recupera los tamaños y paneles iniciales. Studio recuerda la distribución al reiniciar y al crear o abrir otro proyecto.
 
 ## Inicio, guardado e historial
 

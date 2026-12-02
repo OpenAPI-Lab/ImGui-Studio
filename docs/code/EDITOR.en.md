@@ -9,6 +9,7 @@ The host owns GLFW and the ImGui context. `StudioApp` coordinates the document a
 | File | What it does | Why it exists and what to preserve |
 | --- | --- | --- |
 | [studio_editor_appearance.hpp](../../src/editor/studio_editor_appearance.hpp) | Defines palettes, applies editor rounding, and reads and writes appearance preferences. | The editor stores these preferences in `appearance.json`; project render styles remain independent. |
+| [studio_editor_layout.hpp](../../src/editor/studio_editor_layout.hpp) | Reads and writes panel sizes and visibility in `layout.json`. | Fall back for missing or invalid fields and replace the settings file atomically. |
 | [studio_project_file_picker.hpp](../../src/editor/studio_project_file_picker.hpp) | Lists folders and JSON files. For Save, it builds a destination from the folder and filename. | Both flows use the same navigation in the built-in picker. Save adds `.json` when the filename has no extension. |
 | [main.cpp](../../src/app/main.cpp) | Initializes the window, OpenGL, ImGui, fonts, and frame loop. Implements startup and glyph smoke modes. | Creates and destroys resources in order. Smoke mode draws hidden frames with persistence disabled. |
 | [studio_fonts.hpp](../../src/app/studio_fonts.hpp) | `loadStudioFonts` finds fonts and builds the interface atlas. | Coverage depends on available files. Test atlas range or lookup changes against all six catalogs. |
@@ -22,6 +23,10 @@ The host owns GLFW and the ImGui context. `StudioApp` coordinates the document a
 ## Trace an edit
 
 Open the [canvas example](../../examples/barra-y-lienzo-libre.json) and drag a child. The renderer publishes `PreviewItem`, the canvas resolves the target, and `StudioApp` commits the resulting project. **Esc** cancels before commit. Trace these steps separately to locate a hit-test, validation, or persistence regression.
+
+**Delete** removes the design selection when the canvas, hierarchy, or inspector has focus and no control or dialog is active. A right-click uses `NativeCanvas::hitTest` to select the widget under the pointer. **Properties** focuses the inspector. **Delete** uses `StudioApp::deleteWidgets`, which preserves the library designer's internal containers and commits the removal as one undoable edit.
+
+The layout belongs to `StudioApp`. Available space limits displayed dimensions. Studio keeps the preferred sizes when the window shrinks and uses them again when there is room. Dragging a divider updates the sizes and saves them on release. **Canvas only** keeps the panel selections for when the mode ends. Layout edits leave the project and its undo history intact. `SessionRecoveryUiTest` exercises the dividers and restores the layout in a different project.
 
 ## Project file picker
 

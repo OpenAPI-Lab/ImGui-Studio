@@ -112,7 +112,7 @@ def check(root):
     code_files = set(sources)
     code_files.add(root / "CMakeLists.txt")
     code_suffixes = {".cmake", ".cpp", ".hpp", ".mm", ".py", ".ps1", ".in",
-                     ".gradle", ".xml", ".plist", ".desktop", ".version", ".yml"}
+                     ".gradle", ".xml", ".plist", ".desktop", ".version", ".yml", ".nsh"}
     for folder in ("cmake", "packaging", "templates", "tests", "tools",
                    ".github/workflows", "examples"):
         code_files.update(

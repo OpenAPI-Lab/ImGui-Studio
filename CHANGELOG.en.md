@@ -2,7 +2,14 @@
 
 [Español](CHANGELOG.md)
 
-## Unreleased
+## 1.0.2 — 2026-12-02
+
+- Resizable and collapsible panels, a **Canvas only** mode, and a layout saved across sessions and projects.
+- **Delete** removes the design selection. The right-click menu on the canvas and in the hierarchy offers **Properties**, **Duplicate**, and **Delete**.
+- **Updates** panel with manual or startup checks, optional pre-releases, and SHA-256 verification of the Windows installer download.
+- The Windows installer detects an existing installation and offers to upgrade it in its current directory.
+
+## 1.0.1 — 2026-11-29
 
 - **Open project**, the first save, and **Save project as…** let you browse folders and select a file. Windows uses the system picker when available.
 - **Studio appearance** offers six palettes and adjustable editor panel rounding. Studio remembers these settings across sessions.
