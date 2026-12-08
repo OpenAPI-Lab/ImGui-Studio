@@ -4,7 +4,7 @@
 
 | Area | Available | Verification and scope |
 | --- | --- | --- |
-| Desktop editor | Dear ImGui, GLFW, and OpenGL. | Built and started on Windows with GCC and MSVC. Native Wayland and XWayland verified on Ubuntu 24.04 under WSL. macOS runtime pending. |
+| Desktop editor | Dear ImGui, GLFW, and Vulkan. | Vulkan started on Windows with GCC and on Ubuntu 24.04 WSL using native Wayland and XWayland. Vulkan on macOS remains pending. |
 | Project | Start screen, recent files, saving, history, undo/redo, and recovery. | Tests cover persistence, edits, conflicts, and sessions. Save to a different file when a conflict is detected. |
 | Design | Free canvas, hierarchy, inspector, configurable title bar, preview, images, and charts. | Coverage varies by control and property. The editing reference lists supported types. |
 | Library and extensions | Custom widgets, import/export, and curated imgui-knobs catalog. | Knobs have preview and C++ output. Other exporters emit a placeholder for that type. |

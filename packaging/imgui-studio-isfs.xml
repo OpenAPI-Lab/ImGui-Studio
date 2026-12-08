@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/vnd.imguistudio.isfs">
+    <comment>ImGui Studio Project</comment>
+    <comment xml:lang="es">Proyecto de ImGui Studio</comment>
+    <icon name="application-vnd.imguistudio.isfs"/>
+    <glob pattern="*.isfs"/>
+    <magic priority="80">
+      <match type="string" value="ISFS\x0d\x0a\x1a\x0a" offset="0"/>
+    </magic>
+  </mime-type>
+</mime-info>

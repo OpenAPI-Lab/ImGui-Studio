@@ -1,0 +1,9 @@
+set(studio_glfw_version 3.4)
+set(studio_glfw_patch_revision v1)
+set(studio_glfw_sha256 c038d34200234d071fae9345bc455e4a8f2f544ab60150765d7704e08f3dac01)
+set(studio_glfw_patch_sha256 5a1ca7491e63d6ca5a32f2a62c40267a0b770bc52178b1b30f77f59d2725de94)
+set(studio_glfw_patched_files
+  "439deac96e0358cfe23a8219280304e185e6c0127400cdbdcb3d05d006b39cc0:src/wl_platform.h"
+  "8749d173f075579c2269596a8b12dad505d42b04b99a11e71d2c3e03d92f4e74:src/wl_window.c"
+  "7ae215bf92e9d3db25fd1c4b6b2086a0f7520dc9997b0481eb5199500775210b:include/GLFW/studio_wayland_chrome.h"
+)

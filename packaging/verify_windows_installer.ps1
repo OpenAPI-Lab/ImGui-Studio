@@ -45,6 +45,30 @@ function Get-ExistingPaths($Paths) {
     }
 }
 
+function Get-IsfsRegistryValue([string]$Hive, [string]$View, [string]$Key, [string]$Name) {
+    $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey($Hive, $View)
+    try {
+        $entry = $base.OpenSubKey($Key)
+        if ($null -ne $entry) {
+            try { $entry.GetValue($Name) }
+            finally { $entry.Dispose() }
+        }
+    } finally { $base.Dispose() }
+}
+
+function Get-IsfsPreferences {
+    foreach ($hive in 'LocalMachine', 'CurrentUser') {
+        foreach ($view in 'Registry32', 'Registry64') {
+            [pscustomobject]@{
+                Hive = $hive
+                View = $view
+                Default = Get-IsfsRegistryValue $hive $view 'Software\Classes\.isfs' ''
+                UserChoice = Get-IsfsRegistryValue $hive $view 'Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.isfs\UserChoice' 'ProgId'
+            }
+        }
+    }
+}
+
 $package = Get-Item -LiteralPath $Installer
 if ($package.PSIsContainer -or $package.Name -notlike 'ImGuiStudio-*-Windows-*.exe' -or
     $package.VersionInfo.ProductName -ne 'ImGui Studio' -or
@@ -75,6 +99,11 @@ foreach ($folder in 'Programs', 'DesktopDirectory', 'CommonDesktopDirectory') {
 $defaultInstallPaths = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432) |
     Where-Object { $_ } | Sort-Object -Unique | ForEach-Object { Join-Path $_ 'ImGui Studio' }
 $conflicts = @((Get-ProductRegistryEntries).Location) + @(Get-ExistingPaths ($shortcutPaths + $defaultInstallPaths))
+$isfsOpenKey = 'Software\Classes\ImGuiStudio.Project\shell\open\command'
+$isfsOpenWithKey = 'Software\Classes\.isfs\OpenWithProgids'
+if ($null -ne (Get-IsfsRegistryValue LocalMachine Registry32 $isfsOpenKey '')) {
+    $conflicts += 'ISFS handler already registered'
+}
 $conflicts = @($conflicts | Where-Object { $_ })
 if ($conflicts.Count) { throw "Se encontraron rastros previos de ImGui Studio:`n$($conflicts -join "`n")" }
 Write-Output 'SHA-256 verificado y comprobacion previa sin conflictos.'
@@ -91,6 +120,7 @@ $stage = Join-Path $workRoot ('verify-install-' + [Guid]::NewGuid().ToString('N'
 if (Test-Path -LiteralPath $stage) { throw "La ruta de prueba ya existe: $stage" }
 $editor = Join-Path $stage 'bin\imgui_studio.exe'
 $uninstaller = Join-Path $stage 'Uninstall.exe'
+$originalPreferences = Get-IsfsPreferences | ConvertTo-Json -Compress
 
 try {
     $install = Start-Process -FilePath $package.FullName -ArgumentList '/S', "/D=$stage" `
@@ -105,10 +135,23 @@ try {
         -not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
         throw 'No se encontraron el editor y el desinstalador en la carpeta de prueba.'
     }
+    $expectedOpen = '"' + $editor + '" --open "%1"'
+    if ((Get-IsfsRegistryValue LocalMachine Registry32 $isfsOpenKey '') -ne $expectedOpen -or
+        (Get-IsfsRegistryValue LocalMachine Registry32 $isfsOpenWithKey 'ImGuiStudio.Project') -ne '') {
+        throw 'The installer did not register the ISFS Open with handler.'
+    }
+    if ((Get-IsfsPreferences | ConvertTo-Json -Compress) -ne $originalPreferences) {
+        throw 'Installation modified default ISFS preferences.'
+    }
     $projectLicense = Join-Path $PSScriptRoot '..\LICENSE'
     $installedLicense = Join-Path $stage 'share\doc\ImGuiStudioNative\LICENSE.txt'
     if ((Get-FileHash -LiteralPath $projectLicense).Hash -ne (Get-FileHash -LiteralPath $installedLicense).Hash) {
         throw 'La licencia instalada no coincide con la licencia del proyecto.'
+    }
+    $sample = Join-Path $PSScriptRoot '..\examples\barra-de-titulo.json'
+    $installedSample = Join-Path $stage 'share\doc\ImGuiStudioNative\examples\barra-de-titulo.json'
+    if ((Get-FileHash -LiteralPath $sample).Hash -ne (Get-FileHash -LiteralPath $installedSample).Hash) {
+        throw 'El instalador en modo silencioso no conservó el ejemplo esperado.'
     }
 
     $shell = New-Object -ComObject WScript.Shell
@@ -155,3 +198,8 @@ try {
 }
 
 Write-Output 'Desinstalacion verificada. Windows retiro los archivos, el registro y los accesos directos de prueba.'
+if ($null -ne (Get-IsfsRegistryValue LocalMachine Registry32 $isfsOpenKey '') -or
+    $null -ne (Get-IsfsRegistryValue LocalMachine Registry32 $isfsOpenWithKey 'ImGuiStudio.Project') -or
+    (Get-IsfsPreferences | ConvertTo-Json -Compress) -ne $originalPreferences) {
+    throw 'Uninstallation must remove the ISFS handler and preserve existing preferences.'
+}

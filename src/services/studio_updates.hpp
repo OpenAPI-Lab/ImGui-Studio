@@ -3,7 +3,7 @@
 #include "imguistudio/project/studio_project_io.hpp"
 #include "studio_assistant_http.hpp"
 
-#include <future>
+#include "studio_frame_requests.hpp"
 #include <string_view>
 #include <utility>
 
@@ -20,6 +20,8 @@ struct StudioRelease {
 std::optional<StudioRelease> selectStudioUpdate(const Json& releases, std::string_view currentVersion,
                                                bool includePreviews, std::string_view windowsArchitecture);
 
+std::optional<std::string> latestDearImGuiTag(const Json& release);
+
 struct StudioUpdatePreferences {
   bool checkOnStartup = false;
   bool includePreviews = false;
@@ -35,6 +37,10 @@ class StudioUpdates {
   bool savePreferences(StudioUpdatePreferences preferences);
   void check(bool startup = false);
   void download();
+  void checkDearImGui();
+  bool checkingDearImGui() const { return dearImGuiJob_.valid(); }
+  bool checkedDearImGui() const { return dearImGuiChecked_; }
+  const std::optional<std::string>& dearImGuiTag() const { return dearImGuiTag_; }
   void poll();
   void cancel() { cancelled_.store(true); }
   bool busy() const { return job_.valid(); }
@@ -42,6 +48,7 @@ class StudioUpdates {
   const StudioUpdatePreferences& preferences() const { return preferences_; }
   const std::optional<StudioRelease>& release() const { return release_; }
   Status status() const { return status_; }
+  size_t downloadedBytes() const { return progress_.received.load(); }
   const std::filesystem::path& installer() const { return installer_; }
   bool showDownloadFolder() const;
 
@@ -58,7 +65,12 @@ class StudioUpdates {
   bool startup_ = false;
   bool notice_ = false;
   std::atomic<bool> cancelled_{false};
-  std::future<Result> job_;
+  HttpDownloadProgress progress_;
+  FrameRequests::Job<Result> job_;
+  std::atomic<bool> cancelDearImGui_{false};
+  bool dearImGuiChecked_ = false;
+  std::optional<std::string> dearImGuiTag_;
+  FrameRequests::Job<std::optional<std::string>> dearImGuiJob_;
 };
 
 } // namespace ImGuiStudio

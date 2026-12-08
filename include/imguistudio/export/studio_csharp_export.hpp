@@ -867,6 +867,7 @@ static unsafe void RunHeadless()
   if (generated.hasTitleButtons) bundle.files["README.md"] +=
     "\nConsulta state.Get<bool>(\"node:<id>\", false) después de Render para detectar el clic de un botón de título.\n"
     "El indicador se reinicia en el siguiente Render. Conserva la versión de cimgui que incluye ImGui.NET.\n";
+  noteProjectFontOmission(project,bundle,"This target uses its default font.");
   return bundle;
 }
 

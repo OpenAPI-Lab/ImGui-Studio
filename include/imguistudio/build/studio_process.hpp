@@ -7,6 +7,8 @@
 #include <stdexcept>
 #include <algorithm>
 #include <cstdlib>
+#include <atomic>
+#include <string_view>
 #if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -17,6 +19,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/wait.h>
+#include <sys/socket.h>
 #include <cerrno>
 #endif
 
@@ -86,6 +89,8 @@ struct ProcessCommand {
 
 // Poll-driven; no shell, detached worker, blocking pipe reads or console window.
 // Windows job / POSIX process group is terminated on cancel/destruction.
+enum class ProcessOutput { CombinedLog, Protocol };
+
 class NativeProcess {
  public:
   NativeProcess() = default;
@@ -106,9 +111,10 @@ class NativeProcess {
   const std::string& error() const { return error_; }
   std::optional<int> exitCode() const { return exit_; }
   std::string takeOutput() { std::string result; result.swap(output_); return result; }
-  bool start(const ProcessCommand& command) {
+  bool start(const ProcessCommand& command, ProcessOutput output = ProcessOutput::CombinedLog) {
     if (running_) return false;
     release(); error_.clear(); output_.clear(); exit_.reset();
+    protocol_ = output == ProcessOutput::Protocol;
     try {
       if (ProcessDetail::containsNul(pathToUtf8(command.executable))) throw std::runtime_error("NUL in executable path");
       const auto executable = findExecutable(command.executable);
@@ -125,18 +131,42 @@ class NativeProcess {
       HANDLE write = nullptr;
       if (!CreatePipe(&read_,&write,&sa,65536)) throw std::runtime_error(ProcessDetail::winError("CreatePipe"));
       SetHandleInformation(read_,HANDLE_FLAG_INHERIT,0);
-      HANDLE input = CreateFileW(L"NUL",GENERIC_READ,FILE_SHARE_READ | FILE_SHARE_WRITE,&sa,OPEN_EXISTING,0,nullptr);
-      if (input == INVALID_HANDLE_VALUE) { CloseHandle(write); throw std::runtime_error(ProcessDetail::winError("Open stdin")); }
+      HANDLE input = INVALID_HANDLE_VALUE;
+      HANDLE errors = write;
+      if (protocol_) {
+        static std::atomic<unsigned long> sequence{0};
+        const auto name = L"\\\\.\\pipe\\ImGuiStudio-stdin-" + std::to_wstring(GetCurrentProcessId()) +
+          L"-" + std::to_wstring(++sequence);
+        input_ = CreateNamedPipeW(name.c_str(),PIPE_ACCESS_OUTBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
+          PIPE_TYPE_BYTE | PIPE_NOWAIT | PIPE_REJECT_REMOTE_CLIENTS,1,65536,0,0,nullptr);
+        if (input_ != INVALID_HANDLE_VALUE) {
+          input = CreateFileW(name.c_str(),GENERIC_READ,0,&sa,OPEN_EXISTING,0,nullptr);
+          if (input != INVALID_HANDLE_VALUE && !ConnectNamedPipe(input_,nullptr) &&
+              GetLastError() != ERROR_PIPE_CONNECTED) {
+            CloseHandle(input);
+            input = INVALID_HANDLE_VALUE;
+          }
+        }
+        errors = CreateFileW(L"NUL",GENERIC_WRITE,FILE_SHARE_READ | FILE_SHARE_WRITE,&sa,OPEN_EXISTING,0,nullptr);
+      } else {
+        input = CreateFileW(L"NUL",GENERIC_READ,FILE_SHARE_READ | FILE_SHARE_WRITE,&sa,OPEN_EXISTING,0,nullptr);
+      }
+      if (input == INVALID_HANDLE_VALUE || errors == INVALID_HANDLE_VALUE) {
+        if (input != INVALID_HANDLE_VALUE) CloseHandle(input);
+        if (errors != write && errors != INVALID_HANDLE_VALUE) CloseHandle(errors);
+        CloseHandle(write);
+        throw std::runtime_error("Open child standard handles failed");
+      }
       // Inherit only these handles, never session locks or another process pipe.
       SIZE_T bytes = 0; InitializeProcThreadAttributeList(nullptr,1,0,&bytes);
       std::vector<unsigned char> storage(bytes);
       auto* attributes = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
       const bool initialized = InitializeProcThreadAttributeList(attributes,1,0,&bytes) != FALSE;
-      HANDLE handles[] = {input,write};
-      const bool updated = initialized && UpdateProcThreadAttribute(attributes,0,PROC_THREAD_ATTRIBUTE_HANDLE_LIST,handles,sizeof(handles),nullptr,nullptr);
+      HANDLE handles[] = {input,write,errors};
+      const bool updated = initialized && UpdateProcThreadAttribute(attributes,0,PROC_THREAD_ATTRIBUTE_HANDLE_LIST,handles,sizeof(HANDLE)*(protocol_ ? 3 : 2),nullptr,nullptr);
       STARTUPINFOEXW si{}; si.StartupInfo.cb = sizeof(si); si.lpAttributeList = attributes;
       si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-      si.StartupInfo.hStdInput = input; si.StartupInfo.hStdOutput = si.StartupInfo.hStdError = write;
+      si.StartupInfo.hStdInput = input; si.StartupInfo.hStdOutput = write; si.StartupInfo.hStdError = errors;
       job_ = CreateJobObjectW(nullptr,nullptr);
       JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{}; limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
       const bool jobReady = job_ && SetInformationJobObject(job_,JobObjectExtendedLimitInformation,&limits,sizeof(limits));
@@ -146,6 +176,7 @@ class NativeProcess {
       const auto launchError = GetLastError();
       if (initialized) DeleteProcThreadAttributeList(attributes);
       CloseHandle(input); CloseHandle(write);
+      if (protocol_) CloseHandle(errors);
       if (!created) { SetLastError(launchError); throw std::runtime_error(ProcessDetail::winError("CreateProcess")); }
       process_ = pi.hProcess;
       if (!AssignProcessToJobObject(job_,process_) || ResumeThread(pi.hThread) == static_cast<DWORD>(-1)) {
@@ -161,21 +192,64 @@ class NativeProcess {
       if (fcntl(read_,F_SETFL,O_NONBLOCK) < 0) { close(pipes[1]); throw std::runtime_error("nonblocking pipe failed"); }
       std::vector<std::string> args{executable.string()}; args.insert(args.end(),command.arguments.begin(),command.arguments.end());
       std::vector<char*> argv; for (auto& arg : args) argv.push_back(arg.data()); argv.push_back(nullptr);
+      int channels[2]{-1,-1};
+      if (protocol_) {
+        if (socketpair(AF_UNIX,SOCK_STREAM,0,channels) != 0) {
+          close(pipes[1]); throw std::runtime_error("socketpair failed");
+        }
+        input_ = channels[0];
+        if (fcntl(channels[0],F_SETFD,FD_CLOEXEC) < 0 || fcntl(channels[1],F_SETFD,FD_CLOEXEC) < 0 ||
+            fcntl(input_,F_SETFL,O_NONBLOCK) < 0) {
+          close(channels[1]); close(pipes[1]); throw std::runtime_error("Configure protocol channel failed");
+        }
+#if defined(SO_NOSIGPIPE)
+        const int enabled = 1;
+        if (setsockopt(input_,SOL_SOCKET,SO_NOSIGPIPE,&enabled,sizeof(enabled)) < 0) {
+          close(channels[1]); close(pipes[1]); throw std::runtime_error("Configure protocol signals failed");
+        }
+#endif
+      }
       pid_ = fork();
       if (pid_ == 0) {
         setpgid(0,0); close(pipes[0]);
-        const int input = open("/dev/null",O_RDONLY);
-        if (input < 0 || chdir(directory.c_str()) != 0 || dup2(input,STDIN_FILENO) < 0 || dup2(pipes[1],STDOUT_FILENO) < 0 || dup2(pipes[1],STDERR_FILENO) < 0) _exit(126);
-        close(input); close(pipes[1]); execv(executable.c_str(),argv.data());
+        const int input = protocol_ ? channels[1] : open("/dev/null",O_RDONLY);
+        const int errors = protocol_ ? open("/dev/null",O_WRONLY) : pipes[1];
+        if (input < 0 || errors < 0 || chdir(directory.c_str()) != 0 || dup2(input,STDIN_FILENO) < 0 ||
+            dup2(pipes[1],STDOUT_FILENO) < 0 || dup2(errors,STDERR_FILENO) < 0) _exit(126);
+        close(input); close(pipes[1]);
+        if (protocol_) { close(errors); close(channels[0]); }
+        execv(executable.c_str(),argv.data());
         constexpr char message[] = "Failed executing process\n";
-        (void)write(STDERR_FILENO,message,sizeof(message)-1); _exit(127);
+        ssize_t written;
+        do {
+          written = write(STDERR_FILENO, message, sizeof(message) - 1);
+        } while (written < 0 && errno == EINTR);
+        _exit(127);
       }
       close(pipes[1]);
+      if (protocol_) close(channels[1]);
       if (pid_ < 0) throw std::runtime_error("fork failed");
       setpgid(pid_,pid_);
 #endif
       running_ = true; return true;
     } catch (const std::exception& error) { error_ = error.what(); release(); return false; }
+  }
+  // Sends a partial protocol frame without waiting for the child to read.
+  size_t sendInput(std::string_view bytes) {
+    if (!running_ || !protocol_ || bytes.empty()) return 0;
+    const auto size = std::min<size_t>(bytes.size(),16384);
+#if defined(_WIN32)
+    DWORD sent = 0;
+    if (!WriteFile(input_,bytes.data(),static_cast<DWORD>(size),&sent,nullptr)) return 0;
+#else
+#if defined(MSG_NOSIGNAL)
+    const auto sent = send(input_,bytes.data(),size,MSG_NOSIGNAL);
+#else
+    const auto sent = send(input_,bytes.data(),size,0);
+#endif
+    if (sent < 0) return 0;
+#endif
+    return static_cast<size_t>(sent);
   }
   void cancel() {
     if (!running_) return;
@@ -200,7 +274,10 @@ class NativeProcess {
       if (count <= 0) break;
 #endif
       // A caller which doesn't consume logs cannot grow memory without bound.
-      if (output_.size() + static_cast<size_t>(count) > 1048576) output_.erase(0,static_cast<size_t>(count));
+      if (output_.size() + static_cast<size_t>(count) > 1048576) {
+        if (protocol_) { error_ = "Protocol output limit exceeded"; cancel(); return; }
+        output_.erase(0,static_cast<size_t>(count));
+      }
       output_.append(buffer,static_cast<size_t>(count)); budget -= static_cast<size_t>(count);
     }
     // Drain a completed pipe in bounded chunks on subsequent polls.
@@ -222,11 +299,12 @@ class NativeProcess {
     // One final poll drains bytes written between the last read and process exit.
   }
  private:
-  bool running_ = false;
+  bool running_ = false, protocol_ = false;
   std::string error_, output_;
   std::optional<int> exit_;
 #if defined(_WIN32)
   HANDLE process_ = nullptr, job_ = nullptr, read_ = nullptr;
+  HANDLE input_ = INVALID_HANDLE_VALUE;
   void release() {
     if (job_) CloseHandle(job_);
     if (process_) CloseHandle(process_);
@@ -234,8 +312,14 @@ class NativeProcess {
     job_ = process_ = read_ = nullptr;
   }
 #else
-  pid_t pid_ = -1; int read_ = -1;
-  void release() { if (read_ >= 0) close(read_); read_ = -1; pid_ = -1; }
+  pid_t pid_ = -1;
+  int read_ = -1, input_ = -1;
+  void release() {
+    if (read_ >= 0) close(read_);
+    if (input_ >= 0) close(input_);
+    read_ = input_ = -1;
+    pid_ = -1;
+  }
 #endif
 };
 } // namespace ImGuiStudio

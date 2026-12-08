@@ -64,7 +64,8 @@ inline std::filesystem::path normalizedProjectPath(const std::filesystem::path& 
 }
 
 inline ProjectSaveResult saveProjectIfUnchanged(const StudioProject& project,
-    const std::filesystem::path& destination, const std::optional<std::string>& expectedState) {
+    const std::filesystem::path& destination, const std::optional<std::string>& expectedState,
+    bool replace = true) {
   try {
     if (destination.empty() || destination.filename().empty() || std::filesystem::is_directory(destination))
       return {false, "Choose a project filename"};
@@ -80,7 +81,7 @@ inline ProjectSaveResult saveProjectIfUnchanged(const StudioProject& project,
       if (!current || projectToJson(*current.project).dump() != *expectedState)
         return {false, "Project changed outside this session. Use Save As to preserve both versions."};
     }
-    return saveProjectFile(project, destination);
+    return saveProjectFile(project, destination, replace);
   } catch (const std::exception& e) { return {false, e.what()}; }
 }
 

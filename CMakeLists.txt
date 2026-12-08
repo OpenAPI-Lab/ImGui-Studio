@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ImGuiStudioNative VERSION 1.0.2 LANGUAGES CXX)
+include(cmake/StudioVersion.cmake)
+project(ImGuiStudioNative VERSION ${STUDIO_VERSION_CORE} LANGUAGES CXX)
 
 include(cmake/ImGuiStudio.cmake)

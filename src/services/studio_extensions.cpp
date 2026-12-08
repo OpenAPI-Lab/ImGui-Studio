@@ -88,7 +88,7 @@ void StudioExtensionCatalog::install() {
   error_.clear();
   cancellation_.store(false);
   try {
-    job_ = std::async(std::launch::async, [this, state = state_] {
+    job_ = FrameRequests::run([this, state = state_] {
       return downloadAndInstallKnobs(state, cancellation_);
     });
   } catch (const std::exception& error) { error_ = error.what(); }

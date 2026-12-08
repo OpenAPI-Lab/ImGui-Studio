@@ -759,6 +759,7 @@ conectan en el código de la aplicación.
   if (generated.hasTitleButtons) bundle.files["README.md"] +=
     "\nConsulta state[\"node:<id>\"] después de render_ui para detectar el clic de un botón de título.\n"
     "El indicador se reinicia al iniciar el siguiente render_ui. Conecta ese indicador con la acción de tu aplicación.\n";
+  noteProjectFontOmission(project,bundle,"This target uses its default font.");
   return bundle;
 }
 

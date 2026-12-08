@@ -1,6 +1,9 @@
 name: macOS packages
 
-on: workflow_dispatch
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -61,6 +64,7 @@ jobs:
           resources = Path(sys.argv[1])
           verifier["check_licenses"](resources, "LICENSE.txt")
           verifier["check_documentation"](resources)
+          verifier["check_macos_document_types"](resources.parent / "Info.plist")
           PY
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:

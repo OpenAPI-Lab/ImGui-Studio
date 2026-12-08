@@ -1,5 +1,6 @@
 #include "studio_updates.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <type_traits>
 
@@ -13,6 +14,8 @@ namespace {
 constexpr size_t metadataLimit = 2 * 1024 * 1024;
 constexpr size_t installerLimit = 64 * 1024 * 1024;
 constexpr char endpoint[] = "https://api.github.com/repos/OpenAPI-Lab/ImGui-Studio/releases?per_page=30";
+
+constexpr char dearImGuiEndpoint[] = "https://api.github.com/repos/ocornut/imgui/releases/latest";
 
 template<typename Value>
 std::optional<Value> jsonField(const Json& object, const char* name) {
@@ -40,6 +43,49 @@ std::optional<std::array<unsigned, 3>> versionParts(std::string_view version) {
     if (dot != std::string_view::npos) version.remove_prefix(dot + 1);
   }
   return parts;
+}
+
+struct StudioVersion {
+  std::array<unsigned, 3> core;
+  std::vector<std::string> prerelease;
+};
+
+bool allDigits(std::string_view value) {
+  return value.find_first_not_of("0123456789") == std::string_view::npos;
+}
+
+std::optional<StudioVersion> parseStudioVersion(std::string_view version) {
+  if (version.size() > 96) return std::nullopt;
+  const auto dash = version.find('-');
+  const auto core = versionParts(version.substr(0, dash));
+  if (!core) return std::nullopt;
+  StudioVersion result{*core, {}};
+  if (dash == std::string_view::npos) return result;
+  version.remove_prefix(dash + 1);
+  while (true) {
+    const auto dot = version.find('.');
+    const auto id = version.substr(0, dot);
+    if (id.empty() || id.find_first_not_of("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-") !=
+                        std::string_view::npos ||
+        (id.size() > 1 && id.front() == '0' && allDigits(id))) return std::nullopt;
+    result.prerelease.emplace_back(id);
+    if (dot == std::string_view::npos) return result;
+    version.remove_prefix(dot + 1);
+  }
+}
+
+bool isNewer(const StudioVersion& candidate, const StudioVersion& current) {
+  if (candidate.core != current.core) return candidate.core > current.core;
+  if (candidate.prerelease.empty() || current.prerelease.empty())
+    return candidate.prerelease.empty() && !current.prerelease.empty();
+  return std::lexicographical_compare(current.prerelease.begin(), current.prerelease.end(),
+    candidate.prerelease.begin(), candidate.prerelease.end(), [](const auto& lhs, const auto& rhs) {
+      const bool leftNumeric = allDigits(lhs);
+      const bool rightNumeric = allDigits(rhs);
+      if (leftNumeric != rightNumeric) return leftNumeric;
+      if (leftNumeric && lhs.size() != rhs.size()) return lhs.size() < rhs.size();
+      return lhs < rhs;
+    });
 }
 
 bool hasValidDigest(const std::string& digest) {
@@ -97,21 +143,23 @@ std::string_view installerArchitecture() {
 
 std::optional<StudioRelease> selectStudioUpdate(const Json& releases, std::string_view currentVersion,
                                                bool includePreviews, std::string_view windowsArchitecture) {
-  auto best = versionParts(currentVersion);
+  auto best = parseStudioVersion(currentVersion);
   if (!best || !releases.is_array()) return std::nullopt;
   std::optional<StudioRelease> selected;
   for (const auto& release : releases) {
     if (!release.is_object() || jsonField<bool>(release, "draft").value_or(true)) continue;
     const auto preview = jsonField<bool>(release, "prerelease");
-    if (!preview || (*preview && !includePreviews)) continue;
+    if (!preview) continue;
     const auto tag = jsonField<std::string>(release, "tag_name");
     if (!tag || tag->empty() || tag->front() != 'v') continue;
-    const auto version = versionParts(*tag);
-    if (!version || *version <= *best) continue;
-    best = version;
+    auto version = parseStudioVersion(*tag);
+    if (!version || !isNewer(*version, *best)) continue;
+    const bool prerelease = *preview || !version->prerelease.empty();
+    if (prerelease && !includePreviews) continue;
+    best = std::move(version);
     selected.emplace();
     selected->version = tag->substr(1);
-    selected->preview = *preview;
+    selected->preview = prerelease;
     selected->notes = jsonField<std::string>(release, "body").value_or("");
     selected->page = std::string(studioReleasesPage) + "/tag/" + *tag;
 
@@ -140,9 +188,21 @@ std::optional<StudioRelease> selectStudioUpdate(const Json& releases, std::strin
   return selected;
 }
 
+std::optional<std::string> latestDearImGuiTag(const Json& release) {
+  if (!release.is_object() || jsonField<bool>(release,"draft") != false ||
+      jsonField<bool>(release,"prerelease") != false) return std::nullopt;
+  const auto tag = jsonField<std::string>(release,"tag_name");
+  if (!tag || tag->size() > 24 || !tag->starts_with('v')) return std::nullopt;
+  // Upstream uses both v1.92 and v1.92.1 for stable releases.
+  const bool twoParts = std::count(tag->begin(),tag->end(),'.') == 1;
+  return versionParts(twoParts ? *tag + ".0" : *tag) ? tag : std::nullopt;
+}
+
 StudioUpdates::~StudioUpdates() {
   cancel();
+  cancelDearImGui_ = true;
   if (job_.valid()) job_.wait();
+  if (dearImGuiJob_.valid()) dearImGuiJob_.wait();
 }
 
 void StudioUpdates::load(const std::filesystem::path& state) {
@@ -178,7 +238,7 @@ void StudioUpdates::check(bool startup) {
   installer_.clear();
   release_.reset();
   try {
-    job_ = std::async(std::launch::async, [this, previews = preferences_.includePreviews]() -> Result {
+    job_ = FrameRequests::run([this, previews = preferences_.includePreviews]() -> Result {
       const auto response = fetchUpdateResource(endpoint, cancelled_, metadataLimit, false);
       if (!response.error.empty()) return {Status::CheckFailed, {}, {}};
       const auto releases = Json::parse(response.body, nullptr, false);
@@ -190,15 +250,29 @@ void StudioUpdates::check(bool startup) {
   } catch (const std::exception&) { status_ = Status::CheckFailed; }
 }
 
+void StudioUpdates::checkDearImGui() {
+  if (checkingDearImGui() || !updateHttpAvailable()) return;
+  dearImGuiChecked_ = true;
+  dearImGuiTag_.reset();
+  try {
+    dearImGuiJob_ = FrameRequests::run([this]() -> std::optional<std::string> {
+      const auto response = fetchUpdateResource(dearImGuiEndpoint,cancelDearImGui_,metadataLimit,false);
+      if (!response.error.empty()) return std::nullopt;
+      return latestDearImGuiTag(Json::parse(response.body,nullptr,false));
+    });
+  } catch (const std::exception&) { /* No confirmed version is available. */ }
+}
+
 void StudioUpdates::download() {
 #if defined(_WIN32)
   if (busy() || state_.empty() || !release_ || release_->assetUrl.empty()) return;
   startup_ = false;
   cancelled_.store(false);
+  progress_.received.store(0);
   installer_.clear();
   try {
-    job_ = std::async(std::launch::async, [this, release = *release_, state = state_]() -> Result {
-      auto response = fetchUpdateResource(release.assetUrl, cancelled_, release.assetSize, true);
+    job_ = FrameRequests::run([this, release = *release_, state = state_]() -> Result {
+      auto response = fetchUpdateResource(release.assetUrl, cancelled_, release.assetSize, true, &progress_);
       if (!response.error.empty()) return {Status::DownloadFailed, {}, {}};
       if (response.body.size() != release.assetSize || installerHash(response.body) != release.sha256)
         return {Status::ChecksumMismatch, {}, {}};
@@ -223,6 +297,10 @@ void StudioUpdates::download() {
 }
 
 void StudioUpdates::poll() {
+  if (dearImGuiJob_.valid() && dearImGuiJob_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+    try { dearImGuiTag_ = dearImGuiJob_.get(); }
+    catch (const std::exception&) { dearImGuiTag_.reset(); }
+  }
   if (!job_.valid() || job_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
   const bool wasChecking = status_ == Status::Checking;
   try {

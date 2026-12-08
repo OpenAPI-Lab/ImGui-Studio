@@ -31,6 +31,7 @@ inline CppBundle generateAppleCppBundle(const StudioProject& project, const std:
     "\ntarget_include_directories(studio_export PRIVATE \"${stb_SOURCE_DIR}\")\n";
   else bundle.files.erase("studio_metal_images.hpp");
   if (bundle.generated.hasKnobs) cmake += "\ntarget_sources(studio_export PRIVATE imgui-knobs.cpp)\n";
+  noteProjectFontOmission(project,bundle,"This target uses its default font.");
   return bundle;
 }
 

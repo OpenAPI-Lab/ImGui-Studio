@@ -1,13 +1,19 @@
 import argparse
+from configparser import ConfigParser
 import hashlib
 import os
 from pathlib import Path
+import plistlib
+from shutil import copyfile, which
 import subprocess
 import tempfile
 from zipfile import ZipFile
 
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
+ISFS_MIME = "application/vnd.imguistudio.isfs"
+ISFS_UTI = "org.imguistudio.isfs"
+ISFS_FIXTURE = SOURCE_ROOT / "tests/fixtures/isfs/minimal.isfs"
 
 
 def run(*args, env=None, cwd=None, capture=False, timeout=30):
@@ -31,14 +37,41 @@ def check_licenses(doc_root, project_notice):
     source_license = SOURCE_ROOT / "LICENSE"
     if (doc_root / project_notice).read_text() != source_license.read_text():
         raise RuntimeError("The packaged project license differs from the repository license.")
-    third_party = ("Dear-ImGui.txt", "GLFW.md", "imgui-knobs.txt", "nlohmann-json.txt", "stb.txt")
-    if any(not (doc_root / "third-party" / name).is_file() for name in third_party):
-        raise RuntimeError("The package is missing dependency notices.")
+    roots = {
+        "Dear-ImGui.txt": "licenses/Dear-ImGui.txt",
+        "GLFW.md": "licenses/GLFW.md",
+        "imgui-knobs.txt": "imgui-knobs/LICENSE",
+        "nlohmann-json.txt": "nlohmann/LICENSE.MIT",
+        "PicoSHA2.txt": "licenses/PicoSHA2.txt",
+        "stb.txt": "licenses/stb.txt",
+        "Tabler-Icons.txt": "tabler-icons/LICENSE",
+        "Inter-OFL.txt": "inter/OFL.txt",
+    }
+    for name in ("INDEX.md", "CC-BY-4.0.txt", "Dear-ImGui-OpenGL-loader.txt",
+                 "Dear-ImGui-stb.txt", "GLFW-Wayland-Protocols.txt", "ProggyClean.txt"):
+        roots[name] = f"licenses/{name}"
+    for name in ("tree-sitter", "tree-sitter-c", "tree-sitter-cpp", "tree-sitter-c-sharp",
+                 "tree-sitter-java", "tree-sitter-rust", "tree-sitter-python"):
+        notice = f"tree-sitter/{name}.txt"
+        roots[notice] = notice
+    for name, path in roots.items():
+        installed = doc_root / "third-party" / name
+        source = SOURCE_ROOT / "third_party" / path
+        if not installed.is_file() or installed.read_text(encoding="utf-8") != source.read_text(encoding="utf-8"):
+            raise RuntimeError(f"Missing or altered dependency notice: {name}.")
+
+
+def check_no_git_metadata(paths):
+    for path in paths:
+        if any(part.casefold() == ".git" for part in Path(path).parts):
+            raise RuntimeError(f"Package contains Git metadata: {path}")
 
 
 def check_documentation(doc_root):
     entry_points = (
         "README.md", "README.es.md", "CHANGELOG.md", "CHANGELOG.es.md",
+        "docs/images/screenshots/welcome.webp", "docs/images/screenshots/designer.webp",
+        "docs/images/screenshots/ide.webp", "docs/images/screenshots/marketplace.webp",
         "CONTRIBUTING.md", "CONTRIBUTING.es.md", "SECURITY.md", "SECURITY.es.md",
         "include/imguistudio/localization/studio_locale_strings.inc", "examples/barra-y-lienzo-libre.json",
         "examples/tarjeta-de-proceso.widget.json", "examples/estado-y-progreso.json",
@@ -56,11 +89,31 @@ def check_documentation(doc_root):
     print(f"Verified {len(files)} installed documentation and example files.")
 
 
-def start_editor(executable, env=None):
-    result = run(str(executable), "--smoke-test", env=env, cwd=executable.parent, capture=True)
+def start_editor(executable, env=None, *, document=None):
+    args = ["--smoke-test"]
+    if document is not None:
+        args.extend(("--open", str(document)))
+    result = run(str(executable), *args, env=env, cwd=executable.parent, capture=True)
     print(result.stdout, end="")
-    if "Native GLFW/OpenGL startup and three editor frames" not in result.stdout:
+    if "Native GLFW/Vulkan startup and three presented editor frames" not in result.stdout:
         raise RuntimeError("The packaged editor did not report a successful graphical smoke test.")
+    if document is not None and "Opened the launch document" not in result.stdout:
+        raise RuntimeError("The packaged editor did not open the document passed at startup.")
+
+
+def check_macos_document_types(info_plist):
+    with info_plist.open("rb") as source:
+        plist = plistlib.load(source)
+    document, = plist["CFBundleDocumentTypes"]
+    types = {item["UTTypeIdentifier"]: item for item in plist["UTExportedTypeDeclarations"]}
+    tags = types[ISFS_UTI]["UTTypeTagSpecification"]
+    if (document["CFBundleTypeRole"] != "Editor" or document["LSHandlerRank"] != "Alternate"
+            or document["LSItemContentTypes"] != [ISFS_UTI]
+            or tags["public.filename-extension"] != ["isfs"] or tags["public.mime-type"] != ISFS_MIME):
+        raise RuntimeError("The macOS bundle does not declare ISFS as a document type.")
+    icon = info_plist.parent / "Resources" / document["CFBundleTypeIconFile"]
+    if not icon.is_file():
+        raise RuntimeError("The macOS document icon is missing.")
 
 
 def check_windows_gui(executable):
@@ -82,6 +135,7 @@ def verify_zip(artifact, workspace):
     stage = workspace / "zip"
     stage.mkdir()
     with ZipFile(artifact) as archive:
+        check_no_git_metadata(archive.namelist())
         archive.extractall(stage)
     candidates = list(stage.rglob("imgui_studio.exe"))
     if len(candidates) != 1:
@@ -90,18 +144,51 @@ def verify_zip(artifact, workspace):
     doc_root = executable.parent.parent / "share/doc/ImGuiStudioNative"
     check_licenses(doc_root, "LICENSE.txt")
     check_documentation(doc_root)
-    if (executable.parent / "libidn2-0.dll").is_file():
-        idn_notices = doc_root / "third-party/libidn2"
-        if not idn_notices.is_dir() or not any(path.is_file() for path in idn_notices.rglob("*")):
-            raise RuntimeError("The Windows package is missing the libidn2 notices.")
+    from windows_runtime_licenses import verify as verify_windows_runtime
+    verify_windows_runtime(executable.parent, doc_root / "third-party")
+    if (doc_root / "third-party/NSIS.txt").read_bytes() != (SOURCE_ROOT / "third_party/licenses/NSIS.txt").read_bytes():
+        raise RuntimeError("Incorrect NSIS installer notice.")
     check_windows_gui(executable)
-    windows_dlls = {"kernel32.dll", "user32.dll", "opengl32.dll", "advapi32.dll"}
+    windows_dlls = {"kernel32.dll", "user32.dll", "opengl32.dll", "advapi32.dll", "shell32.dll", "bcrypt.dll"}
     if any(dll.name.lower() in windows_dlls for dll in executable.parent.glob("*.dll")):
         raise RuntimeError("The archive includes Windows system DLLs.")
     env = os.environ.copy()
     system_root = Path(os.environ["SystemRoot"])
     env["PATH"] = os.pathsep.join(map(str, (system_root / "System32", system_root)))
-    start_editor(executable, env=env)
+    document = workspace / "Proyecto café.ISFS"
+    copyfile(ISFS_FIXTURE, document)
+    start_editor(executable, env=env, document=document)
+
+
+def check_linux_association(desktop, definition, workspace):
+    entries = ConfigParser(interpolation=None)
+    entries.read(desktop, encoding="utf-8")
+    entry = entries["Desktop Entry"]
+    if entry["Exec"] != "imgui_studio %f" or ISFS_MIME not in entry["MimeType"].split(";"):
+        raise RuntimeError("The desktop entry cannot open ISFS document arguments.")
+
+    # Use native shared-mime-info tools against a scratch database, never the
+    # installed user's XDG preferences.
+    data = workspace / "xdg"
+    definitions = data / "mime/packages"
+    definitions.mkdir(parents=True)
+    copyfile(definition, definitions / definition.name)
+    validator = which("desktop-file-validate")
+    if validator:
+        run(validator, str(desktop))
+    run("update-mime-database", str(data / "mime"))
+    env = os.environ.copy()
+    env["XDG_DATA_HOME"] = str(data)
+    env["XDG_DATA_DIRS"] = str(data)
+    named = workspace / "Proyecto café.ISFS"
+    magic = workspace / "project-by-signature"
+    copyfile(ISFS_FIXTURE, named)
+    copyfile(ISFS_FIXTURE, magic)
+    for test in (named, magic):
+        details = run("gio", "info", "-a", "standard::content-type", str(test), env=env, capture=True).stdout
+        if f"standard::content-type: {ISFS_MIME}" not in details:
+            raise RuntimeError(f"Linux MIME detection failed for {test.name}.")
+    return named
 
 
 def verify_deb(artifact, workspace, dpkg, dpkg_deb, fakeroot, require_libsecret):
@@ -129,13 +216,17 @@ def verify_deb(artifact, workspace, dpkg, dpkg_deb, fakeroot, require_libsecret)
         root / "usr/bin/imgui_studio",
         root / "usr/share/applications/imgui-studio.desktop",
         root / "usr/share/icons/hicolor/256x256/apps/imgui-studio.png",
+        root / "usr/share/mime/packages/imgui-studio-isfs.xml",
+        root / "usr/share/icons/hicolor/256x256/mimetypes/application-vnd.imguistudio.isfs.png",
     )
     if not all(file.is_file() for file in payload):
         raise RuntimeError("The installed package is missing application files.")
+    check_no_git_metadata(path.relative_to(root) for path in root.rglob("*"))
     doc_root = root / "usr/share/doc/imgui-studio"
     check_licenses(doc_root, "copyright")
     check_documentation(doc_root)
-    start_editor(payload[0])
+    document = check_linux_association(payload[1], payload[3], workspace)
+    start_editor(payload[0], document=document)
     run(*options, "--remove", package)
     if any(file.exists() for file in payload):
         raise RuntimeError("The package did not remove all application files.")

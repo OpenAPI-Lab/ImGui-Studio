@@ -3,7 +3,11 @@
 [English](ASSISTANT.md)
 
 
-Abre **Vista → Asistente IA** y elige proveedor y modelo. **Detectar modelos** consulta el servidor configurado. Una detección exitosa comprueba que el servidor devolvió su lista de modelos. Enviar una consulta y aplicar una propuesta son acciones separadas.
+Abre **Vista → Asistente IA** y despliega **Conexión** para elegir el proveedor, la URL base y el modelo. **Detectar modelos** consulta el servidor configurado. Una detección exitosa comprueba que el servidor devolvió su lista de modelos. Enviar una consulta y aplicar una propuesta son acciones separadas.
+
+Cuando hay espacio en el Diseñador, el Asistente puede ocupar una columna junto al lienzo. **Flotar panel** permite moverlo y cambiar su tamaño dentro de Studio. **Acoplar panel** devuelve el panel a la columna. En espacios estrechos y en los demás modos se muestra flotante.
+
+La tarjeta de revisión muestra los nombres y dimensiones de las ventanas propuestas y sus widgets. **Datos técnicos de la propuesta** permite consultar el JSON. **Descartar propuesta** deja el diseño intacto.
 
 ## Conexión y credenciales
 
@@ -23,6 +27,6 @@ Al pulsar **Enviar**, el servidor recibe la consulta, el contexto reciente y un 
 
 ## Pruebas y diagnóstico
 
-CMake busca libcurl 7.85 o superior. Con la conexión activada y Python disponible, `AssistantLoopbackTest` usa un servidor local simulado y credenciales ficticias para comprobar las cinco variantes. `AssistantApiTest` verifica formatos, reglas de URL y validación de propuestas. Si preparas un cambio de proveedor, conserva el caso simulado y documenta por separado cualquier prueba en un servicio externo.
+CMake busca libcurl 7.85 o superior. Con la conexión activada y Python disponible, `AssistantLoopbackTest` usa un servidor local simulado y credenciales ficticias para comprobar las cinco variantes. También prueba desde el panel el envío y la aplicación explícita de una propuesta con un servidor simulado de Ollama. `AssistantApiTest` verifica formatos, reglas de URL y validación de propuestas. Si preparas un cambio de proveedor, conserva el caso simulado y documenta por separado cualquier prueba en un servicio externo.
 
 [Formatos de solicitud](../include/imguistudio/services/studio_assistant_api.hpp) · [Validación de propuestas](../include/imguistudio/services/studio_assistant_proposal.hpp) · [Política de reportes](../SECURITY.es.md)

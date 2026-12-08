@@ -1,4 +1,5 @@
 #include "editor/studio_preview.hpp"
+#include "app/studio_vulkan.hpp"
 #include "imguistudio/project/studio_project_io.hpp"
 #include "imgui_internal.h"
 #include <GLFW/glfw3.h>
@@ -19,16 +20,21 @@ struct Harness {
   PreviewItem lastInspectorItem;
   size_t seriesApplications = 0;
   std::vector<ImGuiNode> nodes;
-  explicit Harness(NativeImageCache* images = nullptr) : preview(images) {
-    ImGui::CreateContext();
+  VulkanRenderer* renderer = nullptr;
+  explicit Harness(NativeImageCache* images = nullptr, VulkanRenderer* gpu = nullptr)
+      : preview(images), renderer(gpu) {
+    if (!renderer) ImGui::CreateContext();
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr; io.DisplaySize = ImVec2(1200, 900); io.DeltaTime = 1.0f / 60.0f;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    unsigned char* pixels = nullptr; int width = 0, height = 0;
-    io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    if (!renderer) {
+      unsigned char* pixels = nullptr; int width = 0, height = 0;
+      io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+    }
   }
-  ~Harness() { ImGui::DestroyContext(); }
+  ~Harness() { if (!renderer) ImGui::DestroyContext(); }
   void frame(bool inspector = false, bool design = false) {
+    if (renderer) assert(renderer->beginFrame());
     preview.beginFrame(design);
     ImGui::NewFrame();
     ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
@@ -47,6 +53,7 @@ struct Harness {
     } else preview.render(nodes);
     ImGui::End();
     ImGui::Render();
+    if (renderer) assert(renderer->present(ImGui::GetDrawData(), ImVec4(0, 0, 0, 1)));
   }
   PreviewItem item(const std::string& id, int option = -1) const {
     for (const auto& value : preview.report().items)
@@ -113,19 +120,20 @@ void verifyImages() {
   };
 
   assert(glfwInit());
-  glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-  auto* window = glfwCreateWindow(100, 100, "ImGui Studio image test", nullptr, nullptr);
+  if (glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+  glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+  auto* window = glfwCreateWindow(1200, 900, "ImGui Studio image test", nullptr, nullptr);
   assert(window);
   setStudioWindowIcon(window);
   assert(glfwGetError(nullptr) == GLFW_NO_ERROR);
 #if defined(_WIN32)
   assert(SendMessageW(glfwGetWin32Window(window), WM_GETICON, ICON_SMALL, 0) != 0);
 #endif
-  glfwMakeContextCurrent(window);
-  GLuint textureId = 0;
+  ImGui::CreateContext();
   {
-    NativeImageCache cache;
-    Harness h(&cache);
+    VulkanRenderer renderer(window);
+    NativeImageCache cache(renderer);
+    Harness h(&cache, &renderer);
     auto image = createDefaultNode(WidgetType::Image);
     image.width = 100; image.height = 70;
     image.props.imageAsset = import(png, sizeof(png), ".png");
@@ -136,29 +144,18 @@ void verifyImages() {
     const auto loaded = projectFromJson(document);
     assert(loaded && projectToJson(*loaded.project) == document);
     h.nodes = loaded.project->nodes[0].children;
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 8);
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, 7);
     h.frame(); h.frame();
     const auto welcome = cache.welcomeTexture();
     assert(welcome.id && welcome.width > 0 && welcome.height > 0 && welcome.error.empty());
     assert(cache.welcomeTexture().id == welcome.id);
+    const auto logo = cache.internalLogoTexture();
+    assert(logo.id && logo.width == 1119 && logo.height == 958 && logo.error.empty());
     const auto icon = cache.appIconTexture();
-    assert(icon.id && icon.width == 64 && icon.height == 64 && icon.error.empty());
+    assert(icon.id && icon.width == 256 && icon.height == 256 && icon.error.empty());
     const auto texture = cache.texture(h.nodes.front().props.imageAsset);
     assert(texture.id && texture.width == 2 && texture.height == 1 && texture.error.empty());
     const auto buttonTexture = cache.texture(h.nodes.back().props.imageAsset);
     assert(buttonTexture.id && buttonTexture.width == 2 && buttonTexture.height == 2 && buttonTexture.error.empty());
-    textureId = static_cast<GLuint>(texture.id);
-    GLint value = 0;
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &value); assert(value == 0);
-    glGetIntegerv(GL_UNPACK_ALIGNMENT, &value); assert(value == 8);
-    glGetIntegerv(GL_UNPACK_ROW_LENGTH, &value); assert(value == 7);
-    glBindTexture(GL_TEXTURE_2D, textureId);
-    std::array<unsigned char, 8> rgba{};
-    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
-    assert((rgba == std::array<unsigned char, 8>{255, 0, 0, 255, 0, 255, 0, 128}));
-    glBindTexture(GL_TEXTURE_2D, 0);
-
     const auto item = h.item(image.id);
     assert(item.maximum.x - item.minimum.x == 100 && item.maximum.y - item.minimum.y == 70);
     bool drawn = false;
@@ -179,10 +176,10 @@ void verifyImages() {
     h.preview.reset(); h.frame();
     assert(h.preview.report().limitations.size() == 1);
   }
-  assert(textureId && !glIsTexture(textureId));
+  ImGui::DestroyContext();
   glfwDestroyWindow(window);
   glfwTerminate();
-  std::cout << "[OK] Embedded PNG and JPEG, actual OpenGL pixels, aspect ratio, activation and invalid data.\n";
+  std::cout << "[OK] Embedded PNG and JPEG, Vulkan presentation, aspect ratio, activation and invalid data.\n";
 }
 }
 

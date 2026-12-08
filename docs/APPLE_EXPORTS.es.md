@@ -14,7 +14,7 @@ cmake --build build/packs --target studio_macos_pack studio_ios_pack
 ```
 
 En `build/packs/optional-packs/` encontrarás los ZIP. Descomprime el destino
-que quieras usar. En **Código generado → C++**, elige **Exportar macOS** o
+que quieras usar. En **IDE → C++**, elige **Exportar macOS** o
 **Exportar iOS**, selecciona la carpeta con `template.version` e indica una
 carpeta de salida nueva.
 

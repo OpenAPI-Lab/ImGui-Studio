@@ -20,6 +20,10 @@ struct PreviewTitleBarBounds {
   float windowLeft, windowRight;
 };
 
+struct PreviewWindowResizeBounds {
+  ImVec2 minimum, maximum, minimumSize;
+};
+
 struct PreviewItem {
   std::string nodeId;
   WidgetType type;
@@ -40,6 +44,7 @@ struct PreviewItem {
   const char* palettePreset = nullptr;
   std::optional<PreviewTitleBarBounds> titleBarBounds;
   std::shared_ptr<const ImGuiNode> paletteTemplate;
+  std::optional<PreviewWindowResizeBounds> windowResizeBounds;
 };
 
 PreviewItem observeNativeItem(const ImGuiNode& node, const std::string& parentId,
@@ -89,10 +94,10 @@ class NativePreview {
   static bool usesCustomTitle(const ImGuiNode& root);
   static bool canRenderInTitleBar(WidgetType type);
   TitleBarHit renderTitleBar(const ImGuiNode& root, PreviewWindowState* state = nullptr);
-  void drawWindowShadow(const ImGuiNode& root, ImVec2 canvasMin, ImVec2 canvasMax) const;
+  void drawWindowShadow(const ImGuiNode& root, ImVec2 canvasMin, ImVec2 canvasMax, bool designing = false) const;
   PreviewWindowState& windowState(const std::string& id) { return windows_[id]; }
   void renderWindowBody(const ImGuiNode& root);
-  void recordWindow(const ImGuiNode& node);
+  void recordWindow(const ImGuiNode& node, ImVec2 canvasMinimum, ImVec2 canvasMaximum);
   void recordTitleBar(const ImGuiNode& node);
   const PreviewReport& report() const { return report_; }
   const WidgetProps* value(const std::string& nodeId) const;
@@ -131,7 +136,7 @@ class PlotSeriesEditor {
 };
 
 // The inspector edits a document copy. Applying a series is a discrete change.
-bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor);
+bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor, bool indentSections = false);
 void renderTitlePosition(WidgetProps& props);
 void applyWindowChromePreset(WidgetProps& props, const WindowChrome::Preset& preset);
 void applyPreviewStyle(const ImGuiStyleConfig& style);

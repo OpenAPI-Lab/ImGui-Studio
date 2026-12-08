@@ -4,7 +4,7 @@
 
 | Superficie | Disponible | Validación y alcance |
 | --- | --- | --- |
-| Editor de escritorio | Dear ImGui, GLFW y OpenGL. | Compilación y arranque en Windows con GCC y MSVC. Wayland directo y XWayland comprobados en Ubuntu 24.04 bajo WSL. Configuración macOS pendiente de ejecución. |
+| Editor de escritorio | Dear ImGui, GLFW y Vulkan. | Arranque Vulkan en Windows con GCC y en Ubuntu 24.04 WSL con Wayland directo y XWayland. Vulkan en macOS queda pendiente de ejecución. |
 | Proyecto | Inicio, recientes, guardado, historial, undo/redo y recuperación. | Pruebas de persistencia, ediciones, conflictos y sesiones. Guarda como otro archivo cuando se detecta un conflicto. |
 | Diseño | Lienzo libre, jerarquía, inspector, título configurable, vista previa, imágenes y gráficas. | El soporte puede variar por control y por propiedad. La referencia de edición detalla los tipos compatibles. |
 | Biblioteca y extensiones | Widgets propios, importación/exportación y catálogo curado imgui-knobs. | La perilla tiene preview y salida C++. Los otros exportadores generan un marcador para ese tipo. |

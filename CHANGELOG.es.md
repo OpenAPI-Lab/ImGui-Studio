@@ -2,15 +2,26 @@
 
 [English](CHANGELOG.md)
 
-## Sin publicar
+## 2.0.0 Alpha
+
+- Bienvenida, Diseñador, IDE y Marketplace rediseñados con un sistema visual compartido, Inter, Tabler Icons, siete paletas y seis idiomas de interfaz.
+- Studio dibuja con Vulkan y programa fotogramas en respuesta a la entrada y a cambios visuales. Las exportaciones C++ de escritorio permiten elegir OpenGL o Vulkan.
+- Los proyectos nuevos usan el contenedor ISFS 1.0. Puedes seguir abriendo diseños JSON y guardar una copia en ISFS con **Guardar como**. [Formato y migración](docs/PROJECT_FORMAT.es.md)
+- El Diseñador admite colocación libre, alineación, Favoritos y paneles móviles y redimensionables. La vista previa interactiva conserva el diseño del proyecto. La vista previa C++ de escritorio puede incluir código Dear ImGui escrito a mano.
+- El IDE edita archivos del proyecto y muestra el código generado con resaltado de Tree-sitter sin conexión. El resaltado semántico admite un servidor de lenguaje externo configurado para un espacio de trabajo de confianza.
+- El Marketplace distingue el contenido de instalación directa, las descargas de código para integración manual y la biblioteca local. Ofrece fuentes de proyecto revisadas con sus avisos de licencia.
+- El asistente de Windows puede actualizar una instalación existente e incluye avisos legales sin conexión. El actualizador de 1.x no reconoce la etiqueta con sufijo Alpha. Descarga esta versión manualmente si actualizas desde 1.0.3. [Guía de instalación y actualización](docs/INSTALLATION.es.md)
+
+El editor requiere un dispositivo Vulkan 1.1 con soporte de presentación. La ejecución y validación del DMG en macOS siguen pendientes. La cobertura de widgets varía según el destino de exportación. [Capacidades y validación](docs/CAPABILITIES.es.md)
+
+## 1.0.3 — 2026-12-02
 
 - Los controles de tamaño entre paneles aparecen al pasar el cursor o al arrastrar. Los paneles contiguos comparten un fondo continuo.
-
 - Las exportaciones C++ requieren C++20 en escritorio, Android, macOS e iOS. El backend nativo de las exportaciones C y el puente nativo de la barra de título de las exportaciones Rust también se compilan con C++20.
-
 - El editor se compila con C++20 y la ventana muestra el nombre **ImGui Studio** con un icono provisional.
 - Pantalla de inicio con barra de ajustes, ilustración y una tarjeta de novedades que se puede ocultar.
 - **Apariencia de Studio** conserva las paletas y retira el ajuste de redondeo de paneles.
+- El inglés es el idioma principal de la documentación. Los dos README tienen una estructura nueva y una captura del editor.
 
 ## 1.0.2 — 2026-12-02
 

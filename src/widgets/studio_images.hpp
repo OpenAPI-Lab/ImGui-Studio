@@ -16,6 +16,8 @@ struct ImageImport {
 ImageImport importImage(const std::filesystem::path& path);
 void setStudioWindowIcon(GLFWwindow* window);
 
+class VulkanRenderer;
+
 class NativeImageCache {
  public:
   struct Texture {
@@ -24,7 +26,7 @@ class NativeImageCache {
     std::string error;
   };
 
-  NativeImageCache() = default;
+  explicit NativeImageCache(VulkanRenderer& renderer) : renderer_(renderer) {}
   NativeImageCache(const NativeImageCache&) = delete;
   NativeImageCache& operator=(const NativeImageCache&) = delete;
   ~NativeImageCache();
@@ -32,13 +34,17 @@ class NativeImageCache {
   Texture texture(const std::shared_ptr<const nlohmann::json>& asset);
   Texture welcomeTexture();
   Texture appIconTexture();
+  Texture internalLogoTexture();
 
  private:
+  Texture loadTexture(const std::shared_ptr<const nlohmann::json>& asset, bool mipmaps);
   struct Entry {
     Texture texture;
     int lastFrame;
+    size_t storageBytes;
   };
   using Entries = std::map<std::shared_ptr<const nlohmann::json>, Entry>;
+  VulkanRenderer& renderer_;
   Entries entries_;
   size_t bytes_ = 0;
   void erase(Entries::iterator entry);

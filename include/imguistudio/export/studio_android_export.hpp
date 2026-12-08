@@ -31,6 +31,7 @@ inline CppBundle generateAndroidCppBundle(const StudioProject& project, const st
   if (images) cmake += std::string(CppCodegen::imageCMake) +
     "\ntarget_include_directories(studio_export PRIVATE \"${stb_SOURCE_DIR}\")\n";
   if (bundle.generated.hasKnobs) cmake += "\ntarget_sources(studio_export PRIVATE imgui-knobs.cpp)\n";
+  noteProjectFontOmission(project,bundle,"This target uses its default font.");
   return bundle;
 }
 

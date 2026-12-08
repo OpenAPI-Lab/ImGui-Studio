@@ -850,6 +850,7 @@ frames. Consulta codegen_report.txt para las omisiones y las líneas por widget.
   if (generated.hasTitleButtons) bundle.files["README.md"] +=
     "\nConsulta state.get(\"node:<id>\", ImBoolean::new).get() después de render para detectar el clic de un botón de título.\n"
     "El indicador se reinicia en el siguiente render. Los botones de título de esta salida responden al ratón.\n";
+  noteProjectFontOmission(project,bundle,"This target uses its default font.");
   return bundle;
 }
 

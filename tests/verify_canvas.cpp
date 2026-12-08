@@ -1,7 +1,7 @@
 #include "editor/studio_canvas.hpp"
 #include "imguistudio/project/studio_project_io.hpp"
 #include "editor/studio_ui.hpp"
-#include "imgui_internal.h"
+#include "studio_pointer_test.hpp"
 
 #include <cassert>
 #include <iostream>
@@ -223,26 +223,10 @@ int main() {
   assert(app.target(rootId).hierarchy);
   const auto* hierarchy = ImGui::FindWindowByName("##Hierarchy");
   const auto* palette = ImGui::FindWindowByName("##WidgetPalette");
-  const auto* code = ImGui::FindWindowByName("##CodeDrawer");
-  assert(hierarchy && palette && code);
+  assert(hierarchy && palette);
   const auto* leftDivider = ImGui::FindWindowByName("##HierarchySplitter");
   assert(leftDivider && leftDivider->Pos.y == palette->Pos.y + palette->Size.y);
-  assert(hierarchy->Pos.y == leftDivider->Pos.y + leftDivider->Size.y && hierarchy->Pos.y == code->Pos.y);
-  {
-    auto& platform = ImGui::GetPlatformIO();
-    const auto originalSetter = platform.Platform_SetClipboardTextFn;
-    auto* originalData = platform.Platform_ClipboardUserData;
-    std::string copied;
-    platform.Platform_ClipboardUserData = &copied;
-    platform.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) {
-      *static_cast<std::string*>(ImGui::GetPlatformIO().Platform_ClipboardUserData) = text;
-    };
-    ImGui::ActivateItemByID(ImHashStr("###CopyCode", 0, code->ID));
-    app.frame(); app.frame();
-    platform.Platform_SetClipboardTextFn = originalSetter;
-    platform.Platform_ClipboardUserData = originalData;
-    assert(copied.find("ImGui::Begin(") != std::string::npos);
-  }
+  assert(hierarchy->Pos.y == leftDivider->Pos.y + leftDivider->Size.y);
   app.move(EditorHarness::center(background));
   io.AddKeyEvent(ImGuiKey_Home, true); app.frame();
   io.AddKeyEvent(ImGuiKey_Home, false); app.frame();
@@ -523,8 +507,12 @@ int main() {
   assert(app.target(distant.id).minimum.y == offscreen.minimum.y);
   app.beginDrag(sourceRow);
   app.move(bottom);
-  for (int i = 0; i < 100 && app.target(distant.id).maximum.y > bottom.y - 65; ++i) app.frame();
-  app.move(ImVec2(rowX, (sourceRow.clipMinimum.y + sourceRow.clipMaximum.y) / 2));
+  // Move off the edge before aiming at the row. Derive the stopping point
+  // from the visible panel so the row stays out of either autoscroll margin.
+  const float middle = (sourceRow.clipMinimum.y + sourceRow.clipMaximum.y) * .5f;
+  for (int i = 0; i < 100 && EditorHarness::center(app.target(distant.id)).y > middle + 22; ++i)
+    app.frame();
+  app.move(ImVec2(rowX, middle));
   app.frame();
   const auto revealed = app.target(distant.id);
   assert(revealed.minimum.y >= revealed.clipMinimum.y && revealed.maximum.y <= revealed.clipMaximum.y);
@@ -911,7 +899,7 @@ int main() {
     const auto menuButton = [&](const char* label) {
       auto* menu = ImGui::FindWindowByName("##MainMenuBar");
       assert(menu);
-      ImGui::ActivateItemByID(ImHashStr(label, 0, menu->GetID("##menubar")));
+      ImGui::ActivateItemByID(ImHashStr(label, 0, menu->GetID("##MenuBar")));
       app.frame(); app.frame();
     };
     const auto controlCenter = [](const ImGuiWindow& window, int indexFromRight) {
@@ -927,6 +915,18 @@ int main() {
     app.clickAt(controlCenter(*design, 0)); // Close only selects the window in design.
     assert(app.editor.selectedNodeId() == id && app.editor.undoCount() == 0);
     menuButton("###Preview");
+    auto* surface = ImGui::FindWindowByName("##PreviewCanvas");
+    assert(surface && surface->Active);
+    assert(surface->ScrollMax.x == 0 && surface->ScrollMax.y == 0);
+    for (const auto* name : {"##CenterCanvas","##WidgetPalette","##Hierarchy","##RightInspector","##CodeDrawer"}) {
+      const auto* panel = ImGui::FindWindowByName(name);
+      assert(!panel || !panel->Active);
+    }
+    const auto clickReset = [&] {
+      auto* actions = ImGui::FindWindowByName("##StudioActions");
+      assert(actions && actions->Active);
+      StudioPointerTest::click(actions->GetID("###PreviewReset"),[&] { app.frame(); });
+    };
     auto* preview = ImGui::FindWindowByName(("###canvas-preview_" + id).c_str());
     assert(preview && preview->Active && preview->Size.y == 270);
     const auto initialPos = preview->Pos;
@@ -951,10 +951,84 @@ int main() {
     assert(preview->Size.x == 420 && preview->Size.y == 270 && preview->Pos.x == initialPos.x);
     app.clickAt(controlCenter(*preview, 0)); app.frame();
     assert(!preview->Active);
-    menuButton("###PreviewReset");
+    clickReset();
     assert(preview->Active && !preview->Collapsed && preview->Size.x == 420 && preview->Size.y == 270);
     menuButton("###Ide");
-    assert(design->Active && design->Size.x == 420 && design->Size.y == 270);
+    auto* ide = ImGui::FindWindowByName("##IdeWorkspace");
+    assert(ide && ide->Active && !design->Active && !preview->Active);
+    assert(ide->Size.x == ImGui::GetMainViewport()->WorkSize.x);
+    const auto child = [&](const char* name) {
+      for (auto* window : ImGui::GetCurrentContext()->Windows) {
+        if (window->Active && window->ParentWindow == ide && window->ChildId == ide->GetID(name)) return window;
+      }
+      return static_cast<ImGuiWindow*>(nullptr);
+    };
+    auto* files = child("##IdeFiles");
+    auto* source = child("##IdeSource");
+    assert(files && source);
+
+    auto& platform = ImGui::GetPlatformIO();
+    const auto originalSetter = platform.Platform_SetClipboardTextFn;
+    auto* originalData = platform.Platform_ClipboardUserData;
+    std::string copied;
+    platform.Platform_ClipboardUserData = &copied;
+    platform.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) {
+      *static_cast<std::string*>(ImGui::GetPlatformIO().Platform_ClipboardUserData) = text;
+    };
+    const auto bundle = generateCppBundle(app.editor.project());
+    ImGui::ActivateItemByID(source->GetID("###CopyCode"));
+    app.frame(); app.frame();
+    assert(copied == bundle.files.at("ui.hpp"));
+    assert(files->DC.ChildWindows.Size == 1);
+    auto* tree = files->DC.ChildWindows.front();
+    const auto generated = tree->GetID("###GeneratedCode");
+    const auto entry = ImHashStr("##IdeFile",0,ImHashStr("CMakeLists.txt",0,generated));
+    StudioPointerTest::click(entry,[&] { app.frame(); });
+    ImGui::ActivateItemByID(source->GetID("###CopyCode"));
+    app.frame(); app.frame();
+    assert(copied == bundle.files.at("CMakeLists.txt"));
+    platform.Platform_SetClipboardTextFn = originalSetter;
+    platform.Platform_ClipboardUserData = originalData;
+    menuButton("###Designer");
+    assert(!ide->Active && !surface->Active && design->Active && design->Size.x == 420 && design->Size.y == 270);
+    assert(projectToJson(app.editor.project()) == initial && app.editor.undoCount() == 0);
+  }
+  {
+    auto project = createDefaultProject("Scrollable preview");
+    project.canvas.width = 1800;
+    project.canvas.height = 1200;
+    auto farWindow = createDefaultNode(WidgetType::Window);
+    farWindow.x = 1578;
+    farWindow.y = 1000;
+    farWindow.width = 220;
+    farWindow.height = 150;
+    const auto farId = farWindow.id;
+    project.nodes.push_back(std::move(farWindow));
+    const auto initial = projectToJson(project);
+    EditorHarness app(std::move(project));
+    app.frame(); app.frame();
+    const auto selection = app.editor.selectedNodeId();
+    auto* menu = ImGui::FindWindowByName("##MainMenuBar");
+    assert(menu);
+    ImGui::ActivateItemByID(ImHashStr("###Preview",0,menu->GetID("##MenuBar")));
+    app.frame(); app.frame();
+    auto* surface = ImGui::FindWindowByName("##PreviewCanvas");
+    assert(surface && surface->ScrollbarX && surface->ScrollbarY);
+    auto* distant = ImGui::FindWindowByName(("###canvas-preview_" + farId).c_str());
+    assert(distant && distant->Pos.x >= surface->InnerRect.Max.x && distant->Pos.y >= surface->InnerRect.Max.y);
+    auto trackX = ImGui::GetWindowScrollbarRect(surface,ImGuiAxis_X);
+    auto trackY = ImGui::GetWindowScrollbarRect(surface,ImGuiAxis_Y);
+    app.clickAt({trackX.Max.x-4,trackX.GetCenter().y});
+    app.clickAt({trackY.GetCenter().x,trackY.Max.y-4});
+    app.frame();
+    assert(surface->Scroll.x > 0 && surface->Scroll.y > 0);
+    assert(surface->InnerRect.Contains(distant->Pos));
+    app.clickAt({distant->Pos.x+25,distant->Pos.y+10});
+    assert(app.editor.selectedNodeId() == selection);
+    auto* actions = ImGui::FindWindowByName("##StudioActions");
+    assert(actions && actions->Active);
+    StudioPointerTest::click(actions->GetID("###PreviewReset"),[&] { app.frame(); });
+    assert(surface->Scroll.x == 0 && surface->Scroll.y == 0);
     assert(projectToJson(app.editor.project()) == initial && app.editor.undoCount() == 0);
   }
   {
@@ -1057,8 +1131,12 @@ int main() {
     const auto initial = header();
     assert(app.item(menu.id).titleBar && app.item(menu.id).minimum.y < initial.maximum.y);
     app.clickAt(ImVec2(initial.maximum.x - 24, EditorHarness::center(initial).y));
+    app.move({initial.maximum.x - 7, EditorHarness::center(initial).y});
+    assert(ImGui::GetMouseCursor() != ImGuiMouseCursor_ResizeEW);
     const ImVec2 edge(initial.maximum.x - 4, EditorHarness::center(initial).y);
-    app.move(edge); io.AddMouseButtonEvent(0, true); app.frame();
+    app.move(edge);
+    assert(ImGui::GetMouseCursor() == ImGuiMouseCursor_ResizeEW);
+    io.AddMouseButtonEvent(0, true); app.frame();
     app.move(ImVec2(edge.x - 64, edge.y)); app.release();
     assert(app.editor.project().nodes.front().props.windowAppearance.titleOffsetRight == 64);
     assert(header().maximum.x == initial.maximum.x - 64 && app.item(rootId).minimum.x == initial.minimum.x);
@@ -1129,6 +1207,153 @@ int main() {
     assert(EditorHarness::center(visible).y >= visible.clipMinimum.y && EditorHarness::center(visible).y <= visible.clipMaximum.y);
     app.click(visible);
     assert(app.editor.project().nodes.front().children.back().type == WidgetType::Toggle);
+  }
+  {
+    auto freeProject = createDefaultProject("Unsnapped placement");
+    freeProject.canvas.freePlacement = true;
+    auto& root = freeProject.nodes.front();
+    root.width = 640;
+    root.height = 480;
+    const auto item = createDefaultNode(WidgetType::Button);
+    root.children.push_back(item);
+    EditorHarness app(freeProject);
+    app.frame(); app.frame();
+    const auto before = app.item(item.id);
+    const auto mouse = EditorHarness::center(before);
+    app.beginDrag(before);
+    app.move({mouse.x + 137, mouse.y + 103});
+    app.release();
+    const auto* moved = findNodeById(app.editor.project().nodes, item.id);
+    assert(moved && moved->useCursorPos);
+    assert(std::abs(moved->x - (before.minimum.x - before.coordinateOrigin.x + 137)) <= 1);
+    assert(std::abs(moved->y - (before.minimum.y - before.coordinateOrigin.y + 103)) <= 1);
+    assert(generateCppDetailed(app.editor.project()).code.find("ImGui::SetCursorPos(") != std::string::npos);
+  }
+  {
+    io.DisplaySize = {1600,900};
+    auto document = createDefaultProject("Designer device and alignment");
+    auto& window = document.nodes.front();
+    window.width = 460;
+    window.height = 360;
+    window.x = 20;
+    window.y = 24;
+    auto first = createDefaultNode(WidgetType::Button);
+    first.useCursorPos = true; first.x = 36; first.y = 60; first.width = 96; first.height = 32;
+    auto second = createDefaultNode(WidgetType::Button);
+    second.useCursorPos = true; second.x = 190; second.y = 140; second.width = 66; second.height = 42;
+    window.children = {first, second};
+    EditorHarness app(document);
+    app.frame(); app.frame();
+    const auto command = [&](const char* id) {
+      auto* toolbar = ImGui::FindWindowByName("##StudioActions");
+      assert(toolbar && toolbar->Active);
+      ImGui::ActivateItemByID(toolbar->GetID(id));
+      app.frame(); app.frame();
+    };
+    command("###TargetPhone");
+    assert(app.editor.project().canvas.width == 390 && app.editor.project().canvas.height == 844);
+    assert(projectToJson(app.editor.project())["nodes"] == projectToJson(document)["nodes"]);
+    const auto saved = projectFromJson(projectToJson(app.editor.project()));
+    assert(saved && saved.project->source.at("studioWorkspace").at("device") == "phone");
+    assert(generateCppDetailed(app.editor.project(),CppEmitMode::Full).code.find("glfwCreateWindow(390, 844") != std::string::npos);
+    command("##QuickUndo");
+    assert(projectToJson(app.editor.project()) == projectToJson(document));
+    command("##QuickRedo");
+    assert(projectToJson(app.editor.project()) == projectToJson(*saved.project));
+    command("###TargetVehicle");
+    assert(app.editor.project().canvas.width == 1920);
+    command("###TargetDesktop");
+    assert(app.editor.project().canvas.width == 1280 && app.editor.project().canvas.landscape);
+    command("###TargetCustom");
+    auto* dimensions = ImGui::FindWindowByName("###CanvasDimensions");
+    assert(dimensions && dimensions->Active);
+    ImGui::ActivateItemByID(dimensions->GetID("###ApplyValues"));
+    app.frame(); app.frame();
+    assert(app.editor.project().source.at("studioWorkspace").at("device") == "custom");
+    command("##WorkspaceZoomIn");
+    command("##WorkspaceZoomIn");
+    app.click(app.item(first.id));
+    app.click(app.item(second.id),true);
+    assert(app.editor.selectedNodeIds().size() == 2);
+    const auto baseline = projectToJson(app.editor.project());
+    const auto visible = [](const PreviewItem& item, int component) {
+      if (component == 0) return item.minimum.x;
+      if (component == 1) return (item.minimum.x + item.maximum.x)*.5f;
+      if (component == 2) return item.maximum.x;
+      if (component == 3) return item.minimum.y;
+      if (component == 4) return (item.minimum.y + item.maximum.y)*.5f;
+      return item.maximum.y;
+    };
+    const char* actions[] = {"###AlignLeft", "###AlignCenter", "###AlignRight",
+      "###AlignTop", "###AlignMiddle", "###AlignBottom"};
+    for (int i = 0; i < IM_ARRAYSIZE(actions); ++i) {
+      auto* toolbar = ImGui::FindWindowByName("##StudioActions");
+      assert(toolbar && toolbar->Active);
+      const auto beforeFirst = *findNodeById(app.editor.project().nodes,first.id);
+      const auto beforeSecond = *findNodeById(app.editor.project().nodes,second.id);
+      StudioPointerTest::click(toolbar->GetID(actions[i]),[&] { app.frame(); });
+      assert(std::abs(visible(app.item(first.id),i) - visible(app.item(second.id),i)) <= 1.f);
+      const auto& afterFirst = *findNodeById(app.editor.project().nodes,first.id);
+      const auto& afterSecond = *findNodeById(app.editor.project().nodes,second.id);
+      if (i < 3) {
+        assert(afterFirst.x != beforeFirst.x || afterSecond.x != beforeSecond.x);
+        assert(afterFirst.y == beforeFirst.y && afterSecond.y == beforeSecond.y);
+      } else {
+        assert(afterFirst.y != beforeFirst.y || afterSecond.y != beforeSecond.y);
+        assert(afterFirst.x == beforeFirst.x && afterSecond.x == beforeSecond.x);
+      }
+      const auto aligned = projectToJson(app.editor.project());
+      assert(aligned != baseline && projectFromJson(aligned));
+      command("##QuickUndo");
+      assert(projectToJson(app.editor.project()) == baseline);
+      command("##QuickRedo");
+      assert(projectToJson(app.editor.project()) == aligned);
+      command("##QuickUndo");
+    }
+    assert(resolveCanvasAlignment(app.editor.project(),app.editor.designReport().items,{first.id}).issue ==
+      AlignmentIssue::TooFew);
+    assert(resolveCanvasAlignment(app.editor.project(),app.editor.designReport().items,{first.id,window.id}).issue ==
+      AlignmentIssue::DifferentParents);
+  }
+  {
+    auto document = createDefaultProject("Eight resize grips");
+    auto& root = document.nodes.front();
+    root.x = 40; root.y = 55; root.width = 456; root.height = 352;
+    EditorHarness app(document);
+    app.frame(); app.frame();
+    const auto original = projectToJson(document);
+    const ImVec2 directions[] = {{-1,-1},{0,-1},{1,-1},{1,0},{1,1},{0,1},{-1,1},{-1,0}};
+    for (const auto direction : directions) {
+      const auto item = app.item(root.id);
+      const auto point = [&](float lo,float hi,float dir) {
+        return dir < 0 ? lo+4.f : dir > 0 ? hi-4.f : (lo+hi)*.5f;
+      };
+      const ImVec2 start{point(item.minimum.x,item.maximum.x,direction.x),
+                        point(item.minimum.y,item.maximum.y,direction.y)};
+      const auto hit = canvasWindowResizeDirection(item.minimum,item.maximum,start);
+      assert(hit.x == direction.x && hit.y == direction.y);
+      app.move(start);
+      io.AddMouseButtonEvent(0,true); app.frame();
+      app.move({start.x+direction.x*24,start.y+direction.y*32});
+      assert(projectToJson(app.editor.project()) == original);
+      app.release();
+      const auto& resized = app.editor.project().nodes.front();
+      assert(resized.width == root.width+(direction.x == 0 ? 0 : 24));
+      assert(resized.height == root.height+(direction.y == 0 ? 0 : 32));
+      assert(resized.x == root.x-(direction.x < 0 ? 24 : 0));
+      assert(resized.y == root.y-(direction.y < 0 ? 32 : 0));
+      assert(app.editor.undoCount() == 1);
+      app.undo();
+      assert(projectToJson(app.editor.project()) == original);
+    }
+    const auto item = app.item(root.id);
+    const ImVec2 start{item.minimum.x+4,item.minimum.y+4};
+    app.move(start);
+    io.AddMouseButtonEvent(0,true); app.frame();
+    app.move({start.x-24,start.y-32});
+    app.pressKey(ImGuiKey_Escape);
+    app.release();
+    assert(projectToJson(app.editor.project()) == original && app.editor.undoCount() == 0);
   }
   ImGui::DestroyContext();
   std::cout << "[OK] Native selection, move, resize, hierarchy navigation, undo/redo, cancellation, clipping and zoom.\n";

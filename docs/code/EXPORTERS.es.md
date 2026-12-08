@@ -27,3 +27,6 @@ Los generadores producen código, diagnósticos y rangos de líneas. Los bundles
 
 Ejecuta `CppExportGenerationTest`, las pruebas `GeneratedCpp_*` y las pruebas de generación Android/Apple. Para cada lenguaje, elige su prueba de runtime en [validación](../VALIDATION.es.md).
 
+## Fuentes del proyecto
+
+El paquete C++ de escritorio resuelve `projectFont` cuando el llamador proporciona el recurso local correspondiente. `includeCppProjectFont()` comprueba la declaración, el aviso y los indicadores de incorporación antes de generar el código. Incrusta los bytes originales en `studio_project_font.cpp`, inicializa Dear ImGui antes del primer fotograma y copia `LICENSE.project-font.txt` junto al ejecutable y en la instalación de CMake. Los demás destinos usan su fuente predeterminada y registran la omisión. `ProjectFontLibraryTest` comprueba las decisiones de inclusión, los archivos inválidos o restringidos y la conservación del aviso.

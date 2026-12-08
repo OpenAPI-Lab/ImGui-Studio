@@ -5,7 +5,7 @@
 
 | Capa | Responsabilidad y motivo |
 | --- | --- |
-| Host gráfico | [src/app/main.cpp](../src/app/main.cpp) inicia GLFW, OpenGL, Dear ImGui y las fuentes. Mantiene el ciclo de eventos y entrega cada fotograma a `StudioApp`. |
+| Host gráfico | [src/app/main.cpp](../src/app/main.cpp) inicia GLFW, Vulkan, Dear ImGui y las fuentes. Mantiene el ciclo de eventos y entrega cada fotograma a `StudioApp`. |
 | Editor | [studio_ui.cpp](../src/editor/studio_ui.cpp) coordina diálogos, paneles y sesión. [studio_canvas.cpp](../src/editor/studio_canvas.cpp) interpreta selección, geometría y arrastre. |
 | Documento | [studio_types.hpp](../include/imguistudio/project/studio_types.hpp) define nodos, propiedades, estilo y lienzo. [studio_document_edit.hpp](../include/imguistudio/project/studio_document_edit.hpp) valida ediciones estructurales para que UI y otros llamadores compartan las mismas reglas. |
 | Vista previa | [studio_preview.cpp](../src/editor/studio_preview.cpp) dibuja controles del documento y recoge estado transitorio. La interacción de la vista previa se separa de las propiedades guardadas. |

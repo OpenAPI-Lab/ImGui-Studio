@@ -4,7 +4,7 @@
 #include "imguistudio/project/studio_project_io.hpp"
 
 #include <atomic>
-#include <future>
+#include "studio_frame_requests.hpp"
 
 namespace ImGuiStudio {
 
@@ -34,7 +34,7 @@ class StudioExtensionCatalog {
   std::string error_;
   bool installed_ = false;
   std::atomic<bool> cancellation_{false};
-  std::future<ProjectSaveResult> job_;
+  FrameRequests::Job<ProjectSaveResult> job_;
 };
 
 } // namespace ImGuiStudio

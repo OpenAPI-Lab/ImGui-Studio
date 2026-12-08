@@ -1,6 +1,7 @@
 #pragma once
 #include "studio_codegen.hpp"
 #include "imguistudio/project/studio_project_io.hpp"
+#include "imguistudio/project/studio_project_fonts.hpp"
 #include "studio_knobs_sources.hpp"
 #include "studio_status_source.hpp"
 #include "imguistudio/export/detail/studio_codegen_vulkan.hpp"
@@ -8,6 +9,8 @@
 #include <initializer_list>
 
 namespace ImGuiStudio {
+
+inline constexpr char customPreviewFilename[] = "studio_custom_ui.hpp";
 enum class CppRenderer { OpenGL, Vulkan };
 inline const char* cppRendererLabel(CppRenderer renderer) {
   return renderer == CppRenderer::Vulkan ? "Vulkan" : "OpenGL";
@@ -16,6 +19,13 @@ struct CppBundle {
   GeneratedCpp generated;
   std::map<std::string, std::string> files;
 };
+inline void noteProjectFontOmission(const StudioProject& project, CppBundle& bundle, const char* reason) {
+  if (project.projectFontId.empty()) return;
+  const auto message = std::string("Project font omitted. ") + reason;
+  bundle.generated.diagnostics.push_back({"projectFont",message});
+  bundle.files["codegen_report.txt"] += "\n[projectFont] " + message + "\n";
+}
+
 inline constexpr char imageExportReadme[] = R"README(
 Las imágenes PNG y JPEG están incrustadas en el código generado. CMake
 obtiene stb_image para el ejecutable GLFW, que carga y libera las
@@ -85,7 +95,86 @@ inline bool replaceCppTemplateMarker(std::string& content, std::string_view mark
   return true;
 }
 
-inline CppBundle generateCppBundle(const StudioProject& project, CppRenderer renderer = CppRenderer::OpenGL) {
+inline void includeCppProjectFont(const StudioProject& project, CppBundle& bundle, const ProjectFontAsset* font) {
+  if (project.projectFontId.empty()) return;
+  if (!font || project.projectFontId != font->id || !font->canDistribute() ||
+      projectFontEmbeddingFlags(font->bytes) != 0u || !usableFontNotice(font->notice)) {
+    noteProjectFontOmission(project,bundle,"The local font or its redistribution permissions are unavailable.");
+    return;
+  }
+  auto& host = bundle.files.at("main.cpp");
+  const auto start = host.find("int main(");
+  const auto init = host.find("ApplyStudioStyle();",start);
+  if (start == std::string::npos || init == std::string::npos) {
+    bundle.generated.error = "Desktop C++ font initialization point missing";
+    return;
+  }
+  host.insert(init + std::string_view("ApplyStudioStyle();").size(),
+    "\n    if (!LoadStudioProjectFont()) std::fputs(\"Project font failed to load. Using the default font.\\n\", stderr);");
+  host.insert(start,"#include <cstdio>\nbool LoadStudioProjectFont();\n\n");
+  std::string code = "#include \"imgui.h\"\n\nnamespace {\nconst unsigned char data[] = {\n";
+  code.reserve(code.size() + font->bytes.size()*6 + 1024);
+  constexpr char hex[] = "0123456789abcdef";
+  for (size_t i=0;i<font->bytes.size();++i) {
+    const auto byte = static_cast<unsigned char>(font->bytes[i]);
+    code += "0x";
+    code += hex[byte>>4];
+    code += hex[byte&15];
+    code += ',';
+    if ((i+1)%24 == 0) code += '\n';
+  }
+  code += "\n};\nconstexpr ImWchar ranges[] = {";
+  for (const auto value : projectFontRanges) code += std::to_string(value) + ',';
+  code += R"CPP(};
+}
+
+bool LoadStudioProjectFont() {
+    auto& io = ImGui::GetIO();
+    ImFontConfig config;
+    config.FontDataOwnedByAtlas = false;
+    config.OversampleH = 1;
+    config.OversampleV = 1;
+    auto* font = io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(data),
+        static_cast<int>(sizeof(data)),16.0f,&config,ranges);
+    if (!font || !io.Fonts->Build()) {
+        io.Fonts->Clear();
+        io.FontDefault = io.Fonts->AddFontDefault();
+        return false;
+    }
+    io.FontDefault = font;
+    return true;
+}
+)CPP";
+  bundle.files["studio_project_font.cpp"] = std::move(code);
+  bundle.files["LICENSE.project-font.txt"] = font->notice;
+  bundle.files["README.md"] +=
+    "\nProject font: the original TrueType bytes are embedded in studio_project_font.cpp. "
+    "Distribute LICENSE.project-font.txt with the executable. "
+    "CMake also installs that file beside the executable.\n";
+  auto& cmake = bundle.files["CMakeLists.txt"];
+  cmake.insert(cmake.find("FetchContent_Declare(glfw"),"set(GLFW_INSTALL OFF CACHE BOOL \"Install GLFW\" FORCE)\n");
+  cmake += R"CMAKE(
+target_sources(studio_export PRIVATE studio_project_font.cpp)
+set_tests_properties(ExportSmoke PROPERTIES FAIL_REGULAR_EXPRESSION "Project font failed to load")
+install(TARGETS studio_export RUNTIME DESTINATION .)
+function(studio_install_notice source name)
+  add_custom_command(TARGET studio_export POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${source}" "$<TARGET_FILE_DIR:studio_export>/${name}")
+  install(FILES "${source}" DESTINATION . RENAME "${name}")
+endfunction()
+studio_install_notice("${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.project-font.txt" LICENSE.project-font.txt)
+studio_install_notice("${imgui_SOURCE_DIR}/LICENSE.txt" LICENSE.dear-imgui.txt)
+studio_install_notice("${glfw_SOURCE_DIR}/LICENSE.md" LICENSE.glfw.txt)
+)CMAKE";
+  if (bundle.generated.hasKnobs)
+    cmake += "studio_install_notice(\"${CMAKE_CURRENT_SOURCE_DIR}/LICENSE.imgui-knobs.txt\" LICENSE.imgui-knobs.txt)\n";
+  if (bundle.generated.hasImageTextures)
+    cmake += "studio_install_notice(\"${stb_SOURCE_DIR}/LICENSE\" LICENSE.stb.txt)\n";
+}
+
+inline CppBundle generateCppBundle(const StudioProject& project, CppRenderer renderer = CppRenderer::OpenGL,
+                                   std::optional<std::string_view> customUi = std::nullopt,
+                                   const ProjectFontAsset* font = nullptr) {
   CppBundle bundle = generateCppInterfaceBundle(project,
     std::string("C++20 / Dear ImGui 1.91.5 / GLFW 3.4 / ") + cppRendererLabel(renderer));
   if (!bundle.generated.error.empty()) return bundle;
@@ -196,6 +285,20 @@ historial ni el JSON original. UTF-8 en cadenas; fuentes/IME se configuran apart
   if (bundle.generated.hasStatusWidgets) {
     bundle.files["README.md"] += "\nInterruptor, indicador de carga y progreso circular usan studio_status_widgets.hpp.\n";
   }
+  if (customUi) {
+    auto& host = bundle.files.at("main.cpp");
+    const auto main = host.find("int main(");
+    const auto render = host.find("RenderStudioUI(state);");
+    if (main == std::string::npos || render == std::string::npos || main >= render) {
+      bundle.generated.error = "C++ custom UI integration point missing";
+      return bundle;
+    }
+    host.insert(render + std::string_view("RenderStudioUI(state);").size(), " RenderStudioCustomUI();");
+    host.insert(main, "#include \"studio_custom_ui.hpp\"\n\n");
+    bundle.files.emplace(customPreviewFilename, *customUi);
+    bundle.files["README.md"] += "\nRenderStudioCustomUI() in studio_custom_ui.hpp runs after RenderStudioUI().\n";
+  }
+  includeCppProjectFont(project,bundle,font);
   return bundle;
 }
 
@@ -233,8 +336,10 @@ inline ProjectSaveResult writeGeneratedBundle(const CppBundle& bundle, const std
   return writeNewExportDirectory(bundle.files, destination, limit);
 }
 inline ProjectSaveResult exportCppBundle(const StudioProject& project, const std::filesystem::path& destination,
-                                         CppRenderer renderer = CppRenderer::OpenGL) {
-  const auto bundle = generateCppBundle(project, renderer);
+                                         CppRenderer renderer = CppRenderer::OpenGL,
+                                         std::optional<std::string_view> customUi = std::nullopt,
+                                         const ProjectFontAsset* font = nullptr) {
+  const auto bundle = generateCppBundle(project, renderer, customUi,font);
   if (!bundle.generated.error.empty()) return {false, bundle.generated.error};
   return writeGeneratedBundle(bundle,destination);
 }

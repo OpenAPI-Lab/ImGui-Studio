@@ -2,9 +2,17 @@
 
 [Español](CANVAS.es.md)
 
+## Device profiles and alignment
+
+Designer supports desktop, phone, vehicle, and custom canvas dimensions. The controls appear in the toolbar on a wide window and under **View → Device**. A compact window provides a device and alignment button. Changing the profile updates the project canvas and the startup size of supported exported applications. Widgets and windows keep their own dimensions. Use **Undo** or **Redo** to reverse the change.
+
+Ctrl-click to select two or more sibling widgets and choose **Align selection**. Align to the outside edges or the center of the selection along either axis. The operation assigns explicit coordinates in the parent and can be undone in one step. Alignment requires visible widgets that support free positioning. Rows, grids, and other containers that manage child positions retain their own layout behavior.
+
+Canvas tabs navigate between the document's windows. The **+** button adds a window to the project. Editor panels can still be resized, dragged, and folded. A new wide session opens Generated Code and Hierarchy to the right of the canvas. Sessions with a saved layout restore their own panel arrangement.
+
 ## Choose flow or free positioning
 
-Open [Title bar and free canvas](../examples/barra-y-lienzo-libre.json) from **File → Open JSON project…** and switch to **IDE** mode. In flow layout, order in **Hierarchy** sets the sequence. A row or column sets the direction, while **Flow** wraps to a new row when space runs out. In free layout, each control uses `x` and `y` relative to its container. Use **Alt+drag** or enable **Free position** in the inspector.
+Open [Title bar and free canvas](../examples/barra-y-lienzo-libre.json) from **File → Open JSON project…** and switch to **Designer**. In flow layout, order in **Hierarchy** sets the sequence. A row or column sets the direction, while **Flow** wraps to a new row when space runs out. In free layout, each control uses `x` and `y` relative to its container. Use **Alt+drag** or enable **Free position** in the inspector.
 
 | Gesture | Expected result |
 | --- | --- |
@@ -15,7 +23,7 @@ Open [Title bar and free canvas](../examples/barra-y-lienzo-libre.json) from **F
 | Middle mouse button and Ctrl+wheel | Pan and zoom from 50% to 150%. **Home** resets the view. |
 | Esc during a drag | Cancels the edit. Any automatic panning can leave the view shifted. |
 
-The drop marker previews the location. The document updates on release and the whole gesture is undoable. If a widget is hidden, select it in the hierarchy and check whether the parent clips it. Use **Preview** to try interactions. Return to **IDE** to change initial values.
+The drop marker previews the location. The document updates on release and the whole gesture is undoable. If a widget is hidden, select it in the hierarchy and check whether the parent clips it. Use **Preview** to try interactions. Return to **Designer** to change initial values.
 
 ## Tree contract
 

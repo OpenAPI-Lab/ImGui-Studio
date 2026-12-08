@@ -1623,10 +1623,33 @@ static int generateAppleCases(const fs::path& packs, const fs::path& output) {
   return 0;
 }
 
+static int generateCombinedPreview(const fs::path& output) {
+  auto project = createDefaultProject("Combined preview");
+  const auto& window = project.nodes.front();
+  const auto title = window.label + "###studio_" + CppCodegen::hexId(window.id) + "_" + CppCodegen::hexId(window.imguiId);
+  const auto hook = std::string("#pragma once\n#include \"imgui_internal.h\"\n#include <cstdlib>\n#include <cstdio>\n"
+    "inline void RenderStudioCustomUI() {\n"
+    "  if (!ImGui::FindWindowByName(") + CppCodegen::quote(title) + ")) std::abort();\n"
+    "  if (ImGui::Begin(\"Handwritten control\")) ImGui::Button(\"Custom button\");\n"
+    "  ImGui::End();\n"
+    "  std::puts(\"custom frame rendered\");\n}\n";
+  for (const auto renderer : {CppRenderer::OpenGL, CppRenderer::Vulkan}) {
+    const auto bundle = generateCppBundle(project, renderer, hook);
+    assert(bundle.generated.error.empty() && bundle.files.at(customPreviewFilename) == hook);
+    const auto& host = bundle.files.at("main.cpp");
+    assert(host.find("#include \"studio_custom_ui.hpp\"") < host.find("int main("));
+    assert(host.find("RenderStudioUI(state); RenderStudioCustomUI();") != std::string::npos);
+  }
+  const auto result = exportCppBundle(project, output, CppRenderer::OpenGL, hook);
+  if (!result) { std::cerr << result.error << '\n'; return 1; }
+  return 0;
+}
+
 int main(int argc, char** argv) {
   if (argc == 4 && std::string_view(argv[1]) == "--apple") return generateAppleCases(pathFromUtf8(argv[2]),pathFromUtf8(argv[3]));
   if (argc == 4 && std::string_view(argv[1]) == "--android") return generateAndroidCase(pathFromUtf8(argv[2]),pathFromUtf8(argv[3]));
   if (argc == 3 && std::string_view(argv[1]) == "--vulkan") return generateVulkanCase(pathFromUtf8(argv[2]));
+  if (argc == 3 && std::string_view(argv[1]) == "--combined-preview") return generateCombinedPreview(pathFromUtf8(argv[2]));
   assert(sanitizeIdent("__class__") == "value_class");
   assert(CppCodegen::number(48) == "48.0f");
   assert(escapeString(std::string("\0" "7",2)) == "\\0007");

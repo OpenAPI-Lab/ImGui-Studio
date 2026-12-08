@@ -1,0 +1,42 @@
+{
+  "projectName": "ImGui-Studio",
+  "projectOwner": "OpenAPI-Lab",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": [
+    "README.md",
+    "README.es.md"
+  ],
+  "commit": false,
+  "contributorTemplate": "<a href=\"<%= contributor.profile %>\"><b><%= contributor.name %></b></a><br /><%= contributions %>",
+  "types": {
+    "ideas": {
+      "symbol": "🤔",
+      "description": "Ideas and suggestions",
+      "link": "https://github.com/OpenAPI-Lab/ImGui-Studio/blob/main/CONTRIBUTING.md#contribution-categories"
+    },
+    "test": {
+      "symbol": "⚠️",
+      "description": "Functional testing",
+      "link": "https://github.com/OpenAPI-Lab/ImGui-Studio/blob/main/CONTRIBUTING.md#contribution-categories"
+    },
+    "review": {
+      "symbol": "👀",
+      "description": "Visual interface review",
+      "link": "https://github.com/OpenAPI-Lab/ImGui-Studio/blob/main/CONTRIBUTING.md#contribution-categories"
+    }
+  },
+  "contributors": [
+    {
+      "login": "IronBoy-tech",
+      "name": "IronBoy-Tech",
+      "avatar_url": "https://avatars.githubusercontent.com/u/365362623?v=4",
+      "profile": "https://github.com/IronBoy-Tech",
+      "contributions": [
+        "ideas",
+        "test",
+        "review"
+      ]
+    }
+  ]
+}

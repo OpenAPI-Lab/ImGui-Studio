@@ -1,0 +1,31 @@
+if(CPACK_GENERATOR STREQUAL "NSIS" OR CPACK_GENERATOR STREQUAL "NSIS64")
+  # The editor may use a different compiler or architecture than the NSIS host.
+  set(generator "@STUDIO_SETUP_MSVC_GENERATOR@")
+  if(NOT generator)
+    find_program(vswhere NAMES vswhere.exe
+      PATHS "$ENV{ProgramFiles\(x86\)}/Microsoft Visual Studio/Installer" NO_DEFAULT_PATH)
+    if(vswhere)
+      execute_process(COMMAND "${vswhere}" -latest -products "*"
+        -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationVersion
+        OUTPUT_VARIABLE version OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+      if(version MATCHES "^18\\.")
+        set(generator "Visual Studio 18 2026")
+      elseif(version MATCHES "^17\\.")
+        set(generator "Visual Studio 17 2022")
+      elseif(version MATCHES "^16\\.")
+        set(generator "Visual Studio 16 2019")
+      endif()
+    endif()
+  endif()
+  if(NOT generator)
+    message(FATAL_ERROR "NSIS packages require Visual Studio C++ x86. Set STUDIO_SETUP_MSVC_GENERATOR for a custom toolchain.")
+  endif()
+  set(build "@CMAKE_CURRENT_BINARY_DIR@/studio-setup-msvc-x86")
+  execute_process(COMMAND "@CMAKE_COMMAND@" -S "@studio_packaging_dir@/setup"
+    -B "${build}" -G "${generator}" -A Win32
+    "-DSTUDIO_SETUP_OUTPUT_DIRECTORY=@studio_setup_plugin_dir@"
+    COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND "@CMAKE_COMMAND@" --build "${build}"
+    --config Release --target StudioSetupUI
+    COMMAND_ERROR_IS_FATAL ANY)
+endif()

@@ -236,7 +236,9 @@ class NativeBuild {
     return run(project,smoke);
   }
 
-  bool build(const StudioProject& project, const std::filesystem::path& workspace, const BuildSettings& settings) {
+  bool build(const StudioProject& project, const std::filesystem::path& workspace, const BuildSettings& settings,
+             std::optional<std::string_view> customUi = std::nullopt,
+             const ProjectFontAsset* font = nullptr) {
     if (busy()) return false;
     phase_ = BuildPhase::Idle;
     error_.clear(); log_.clear(); exit_.reset(); executable_.clear(); fingerprint_.clear(); source_.clear();
@@ -313,7 +315,7 @@ class NativeBuild {
           return fail(std::string("Directorio de dependencia inexistente: ")+dependency.first);
       if (vulkan && !settings.vulkanRoot.empty() && !std::filesystem::is_directory(pathFromUtf8(settings.vulkanRoot)))
         return fail("No se encuentra el directorio del SDK de Vulkan.");
-      if (!prepareExport(project,root,c ? generateCBundle(project) : generateCppBundle(project,settings.cppRenderer))) return false;
+      if (!prepareExport(project,root,c ? generateCBundle(project) : generateCppBundle(project,settings.cppRenderer,customUi,font))) return false;
       ProcessCommand command{cmake_,source_,{"-S",pathToUtf8(source_),"-B",pathToUtf8(build_),"-DCMAKE_BUILD_TYPE=" + settings.configuration}};
       if (vulkan && !settings.vulkanRoot.empty())
         command.arguments.push_back("-DVulkan_ROOT=" + pathToUtf8(std::filesystem::absolute(pathFromUtf8(settings.vulkanRoot))));

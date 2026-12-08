@@ -1,4 +1,6 @@
+#include "../services/studio_frame_requests.hpp"
 #include "studio_preview.hpp"
+#include "studio_design.hpp"
 #include "imguistudio/localization/studio_locale.hpp"
 #include "imguistudio/widgets/studio_knob.hpp"
 #include "imguistudio/widgets/studio_status_widgets.hpp"
@@ -99,7 +101,7 @@ template <size_t N>
 void titleCombo(const char* label, std::string& value, const char* const (&choices)[N],
                 const char* const (&labels)[N], size_t fallback = 0) {
   int index = static_cast<int>(titleChoice(value, choices, fallback));
-  if (ImGui::Combo(label, &index, labels, static_cast<int>(N))) value = choices[index];
+  if (studioCombo(label,index,labels)) value = choices[index];
 }
 
 void drawTitleIcon(ImDrawList& draw, size_t icon, ImVec2 center, float radius, ImU32 color) {
@@ -108,7 +110,7 @@ void drawTitleIcon(ImDrawList& draw, size_t icon, ImVec2 center, float radius, I
   const auto line = [&](float x1, float y1, float x2, float y2) {
     draw.AddLine(point(x1, y1), point(x2, y2), color, stroke);
   };
-  const auto box = [&] { draw.AddRect(point(-0.95f, -0.75f), point(0.95f, 0.75f), color, 1, 0, stroke); };
+  const auto box = [&] { draw.AddRect(point(-0.95f, -0.75f), point(0.95f, 0.75f), color, 1.f, stroke); };
   switch (icon) {
     case 1: case 2: {
       box();
@@ -121,7 +123,7 @@ void drawTitleIcon(ImDrawList& draw, size_t icon, ImVec2 center, float radius, I
       draw.AddCircleFilled(point(0.8f, -0.56f), stroke, color);
       break;
     case 4:
-      draw.AddRect(point(-0.85f, -0.48f), point(0.5f, 0.85f), color, 1, 0, stroke);
+      draw.AddRect(point(-0.85f, -0.48f), point(0.5f, 0.85f), color, 1.f, stroke);
       line(-0.35f, 0.35f, 0.9f, -0.9f);
       break;
     case 5:
@@ -143,7 +145,7 @@ void drawTitleIcon(ImDrawList& draw, size_t icon, ImVec2 center, float radius, I
       line(0.04f, 0.32f, 0.59f, 0.32f);
       break;
     case 9:
-      draw.AddRect(point(-0.88f, -0.5f), point(0.88f, 0.75f), color, 2, 0, stroke);
+      draw.AddRect(point(-0.88f, -0.5f), point(0.88f, 0.75f), color, 2.f, stroke);
       line(0, -0.95f, 0, -0.5f);
       draw.AddCircleFilled(point(-0.36f, 0.07f), stroke, color);
       draw.AddCircleFilled(point(0.36f, 0.07f), stroke, color);
@@ -170,10 +172,10 @@ void drawWindowTitleIcon(ImDrawList& draw, size_t icon, ImVec2 center, float rad
   const auto pt = [&](float x, float y) { return ImVec2(center.x + x * radius, center.y + y * radius); };
   const float stroke = std::max(1.0f, radius * 0.22f);
   if (icon == 2) {
-    draw.AddRect(pt(-1, -0.77f), pt(1, 0.77f), color, stroke, 0, stroke);
+    draw.AddRect(pt(-1, -0.77f), pt(1, 0.77f), color, stroke, stroke);
     draw.AddLine(pt(-1, -0.27f), pt(1, -0.27f), color, stroke);
   } else if (icon == 5) {
-    draw.AddRect(pt(-1, -0.45f), pt(1, 0.72f), color, stroke, 0, stroke);
+    draw.AddRect(pt(-1, -0.45f), pt(1, 0.72f), color, stroke, stroke);
     draw.AddLine(pt(-0.96f, -0.45f), pt(-0.68f, -0.76f), color, stroke);
     draw.AddLine(pt(-0.68f, -0.76f), pt(-0.18f, -0.76f), color, stroke);
     draw.AddLine(pt(-0.18f, -0.76f), pt(0.10f, -0.45f), color, stroke);
@@ -332,7 +334,7 @@ size_t animationOption(const AnimationOption (&options)[N], const std::string& i
 template<size_t N>
 void animationCombo(const char* label, const AnimationOption (&options)[N], std::string& id, size_t fallback) {
   const auto selected = animationOption(options, id, fallback);
-  if (ImGui::BeginCombo(label, options[selected].label)) {
+  if (beginStudioSelector(label,options[selected].label)) {
     for (const auto& option : options)
       if (ImGui::Selectable(option.label, id == option.id)) id = option.id;
     ImGui::EndCombo();
@@ -446,18 +448,19 @@ ScopedPreviewWindowStyle::~ScopedPreviewWindowStyle() {
   ImGui::GetStyle() = original_;
 }
 
-void NativePreview::drawWindowShadow(const ImGuiNode& root, ImVec2 canvasMin, ImVec2 canvasMax) const {
+void NativePreview::drawWindowShadow(const ImGuiNode& root, ImVec2 canvasMin, ImVec2 canvasMax, bool designing) const {
   const auto& a = root.props.windowAppearance;
   const size_t shadow = titleChoice(a.shadow, kWindowShadows);
-  if (shadow == 0) return;
+  if (shadow == 0 && (!designing || root.props.noBackground)) return;
   auto* window = ImGui::GetCurrentWindow();
   if (window->Hidden) return;
   auto& draw = *window->DrawList;
   const ImRect bounds(window->Pos, ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y));
-  const int rings = shadow == 1 ? 6 : 10;
-  const float thickness = (shadow == 1 ? 1.5f : 2.2f) * scale_;
+  const bool soft = shadow <= 1;
+  const int rings = soft ? 6 : 10;
+  const float thickness = (soft ? 1.5f : 2.2f) * scale_;
   ImVec4 tint = shadow == 3 ? ImGui::GetStyle().Colors[ImGuiCol_Border] : ImVec4(0, 0, 0, 1);
-  const float opacity = std::min(tint.w, shadow == 1 ? 0.26f : shadow == 2 ? 0.45f : 0.4f);
+  const float opacity = std::min(tint.w, shadow == 0 ? 0.35f : shadow == 1 ? 0.26f : shadow == 2 ? 0.45f : 0.4f);
   draw.PushClipRect(canvasMin, canvasMax, false);
   for (int i = rings; i > 0; --i) {
     const float extent = thickness * static_cast<float>(i);
@@ -466,7 +469,7 @@ void NativePreview::drawWindowShadow(const ImGuiNode& root, ImVec2 canvasMin, Im
     // The rings stay outside the window, even when its body is transparent.
     draw.AddRect(ImVec2(bounds.Min.x - extent, bounds.Min.y - extent),
                  ImVec2(bounds.Max.x + extent, bounds.Max.y + extent * 1.2f),
-                 ImGui::GetColorU32(tint), window->WindowRounding + extent, 0, thickness);
+                 ImGui::GetColorU32(tint), window->WindowRounding + extent, thickness);
   }
   draw.PopClipRect();
 }
@@ -537,8 +540,9 @@ void NativePreview::observe(const ImGuiNode& node, ImVec2 minimum, ImVec2 maximu
   report_.items.push_back(std::move(item));
 }
 
-void NativePreview::recordWindow(const ImGuiNode& node) {
+void NativePreview::recordWindow(const ImGuiNode& node, ImVec2 canvasMinimum, ImVec2 canvasMaximum) {
   auto item = observeNativeItem(node, {}, node.id, 0);
+  item.windowResizeBounds = PreviewWindowResizeBounds{canvasMinimum,canvasMaximum,ImGui::GetStyle().WindowMinSize};
   item.minimum = ImGui::GetWindowPos();
   const auto size = ImGui::GetWindowSize();
   item.maximum = ImVec2(item.minimum.x + size.x, item.minimum.y + size.y);
@@ -756,7 +760,7 @@ TitleBarHit NativePreview::renderTitleBar(const ImGuiNode& root, PreviewWindowSt
         } else if (kind == WindowControl::Minimize && !restore) {
           draw.AddLine(ImVec2(a.x, center.y), ImVec2(b.x, center.y), text, stroke);
         } else {
-          draw.AddRect(a, b, text, 0, 0, stroke);
+          draw.AddRect(a, b, text, 0.f, stroke);
           if (restore) draw.AddLine(ImVec2(a.x, a.y + size * 0.65f), ImVec2(b.x, a.y + size * 0.65f), text, stroke);
         }
       }
@@ -1081,6 +1085,8 @@ void NativePreview::renderNode(const ImGuiNode& n, bool selectTab, bool flowChil
         statusWidth, size.y > 0.0f ? size.y : 24.0f * scale_);
       break;
     case WidgetType::Spinner:
+      if (!designMode_ && std::isfinite(p.speed) && p.speed > 0 &&
+          ImGui::IsRectVisible(ImVec2(statusWidth, statusWidth))) FrameRequests::animate();
       StudioStatusWidgets::spinner(n.label.c_str(), statusWidth, p.speed, !designMode_);
       break;
     case WidgetType::CircularProgress:
@@ -1277,6 +1283,8 @@ void NativePreview::renderNode(const ImGuiNode& n, bool selectTab, bool flowChil
         if (playing) {
           const double now = ImGui::GetTime();
           const double start = animationStarts_.try_emplace(n.id, now).first->second;
+          const double duration = std::isfinite(p.animDuration) ? std::max(minAnimationDuration, p.animDuration) : 1400;
+          if (p.animLoop || now - start < duration / 1000) FrameRequests::animate();
           amount = animationAmount(p, now - start);
         }
         const auto effect = animationOption(animationEffects, p.animType, PulseAlpha);
@@ -1561,7 +1569,7 @@ void renderTitlePosition(WidgetProps& p) {
   if (p.titleBarSide == "free") {
     finiteInput("X en la barra", p.titleBarX);
     bool centered = !p.titleBarY;
-    if (ImGui::Checkbox(surfaceLabel(StudioText::CenterVertically).c_str(), &centered)) p.titleBarY = centered ? std::nullopt : std::optional<float>(0);
+    if (studioCheckbox(surfaceLabel(StudioText::CenterVertically).c_str(), &centered)) p.titleBarY = centered ? std::nullopt : std::optional<float>(0);
     if (p.titleBarY) finiteInput("Y en la barra", *p.titleBarY);
   }
 }
@@ -1598,7 +1606,7 @@ void editOptionalNumber(const char* label, std::optional<float>& value, float fa
                         const char* format = "%.0f") {
   ImGui::PushID(label);
   bool enabled = value.has_value();
-  if (ImGui::Checkbox(label, &enabled)) value = enabled ? std::optional<float>(fallback) : std::nullopt;
+  if (studioCheckbox(label, &enabled)) value = enabled ? std::optional<float>(fallback) : std::nullopt;
   if (value) ImGui::SliderFloat("##valor", &*value, lo, hi, format, ImGuiSliderFlags_AlwaysClamp);
   ImGui::PopID();
 }
@@ -1606,7 +1614,7 @@ void editOptionalNumber(const char* label, std::optional<float>& value, float fa
 void editOptionalColor(const char* label, std::optional<Color4>& value, ImGuiCol themeColor) {
   ImGui::PushID(label);
   bool enabled = value.has_value();
-  if (ImGui::Checkbox(label, &enabled)) {
+  if (studioCheckbox(label, &enabled)) {
     const auto& c = ImGui::GetStyle().Colors[themeColor];
     value = enabled ? std::optional<Color4>(Color4{c.x, c.y, c.z, c.w}) : std::nullopt;
   }
@@ -1626,13 +1634,13 @@ void editWidgetColor(ImGuiNode& node, const char* label, const char* key, ImGuiC
   else source.erase(key);
 }
 
-bool renderWindowAppearance(WidgetProps& p) {
+bool renderWindowAppearance(WidgetProps& p, bool indentSections) {
   auto& a = p.windowAppearance;
   bool presetChanged = false;
   const auto found = std::find_if(std::begin(WindowChrome::presets), std::end(WindowChrome::presets),
     [&](const WindowChrome::Preset& preset) { return a.preset == preset.id; });
   const char* current = found == std::end(WindowChrome::presets) ? "Personalizado" : found->name;
-  if (ImGui::BeginCombo(surfaceLabel(StudioText::VisualPreset).c_str(), current)) {
+  if (beginStudioSelector(studioPropertyField(surfaceLabel(StudioText::VisualPreset)).c_str(), current)) {
     for (const auto& preset : WindowChrome::presets) {
       if (ImGui::Selectable(preset.name, a.preset == preset.id)) {
         applyWindowChromePreset(p, preset);
@@ -1641,14 +1649,15 @@ bool renderWindowAppearance(WidgetProps& p) {
     }
     ImGui::EndCombo();
   }
-  if (ImGui::CollapsingHeader(surfaceLabel(StudioText::WindowAppearance).c_str())) {
-    titleCombo(surfaceLabel(StudioText::WindowIcon).c_str(), a.titleIcon, kWindowTitleIcons,
+  if (studioSectionHeader(surfaceLabel(StudioText::WindowAppearance).c_str())) {
+    const StudioIndent properties(indentSections ? StudioDesign::treeIndent : 0.f);
+    titleCombo(studioPropertyField(surfaceLabel(StudioText::WindowIcon)).c_str(), a.titleIcon, kWindowTitleIcons,
       {"Ninguno", "Bot", "Aplicación", "Terminal", "Destellos", "Carpeta", "Capas"});
-    titleCombo(surfaceLabel(StudioText::Shadow).c_str(), a.shadow, kWindowShadows, {"Ninguna", "Suave", "Profunda", "Resplandor"});
-    ImGui::Checkbox(surfaceLabel(StudioText::TransparentTitle).c_str(), &a.transparentTitle);
-    ImGui::Checkbox(surfaceLabel(StudioText::TitleSeparator).c_str(), &a.titleSeparator);
-    ImGui::Checkbox(surfaceLabel(StudioText::NoWindowBackground).c_str(), &p.noBackground);
-    ImGui::Checkbox(surfaceLabel(StudioText::ResizeGrip).c_str(), &a.showResizeGrip);
+    titleCombo(studioPropertyField(surfaceLabel(StudioText::Shadow)).c_str(), a.shadow, kWindowShadows, {"Ninguna", "Suave", "Profunda", "Resplandor"});
+    studioCheckbox(surfaceLabel(StudioText::TransparentTitle).c_str(), &a.transparentTitle);
+    studioCheckbox(surfaceLabel(StudioText::TitleSeparator).c_str(), &a.titleSeparator);
+    studioCheckbox(surfaceLabel(StudioText::NoWindowBackground).c_str(), &p.noBackground);
+    studioCheckbox(surfaceLabel(StudioText::ResizeGrip).c_str(), &a.showResizeGrip);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", surfaceText(StudioText::ResizeGripHint));
     editOptionalNumber(surfaceLabel(StudioText::OwnTitleHeight).c_str(), a.titleHeight, 28, 20, 72);
     editOptionalNumber(surfaceLabel(StudioText::TitleLeftMargin).c_str(), a.titleOffsetLeft, 16, 0, 4096);
@@ -1668,7 +1677,7 @@ bool renderWindowAppearance(WidgetProps& p) {
 }
 } // namespace
 
-bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
+bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor, bool indentSections) {
   auto& p = node.props;
   const bool chart2d = node.type == WidgetType::Chart2d;
   const bool chart3d = node.type == WidgetType::Chart3d;
@@ -1683,22 +1692,21 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
     if (!text) ImGui::InputText(surfaceLabel(StudioText::Placeholder).c_str(), &p.hint);
   }
   if (node.type == WidgetType::Checkbox || node.type == WidgetType::Toggle)
-    ImGui::Checkbox(surfaceLabel(StudioText::InitialValue).c_str(), &p.checked);
+    studioCheckbox(surfaceLabel(StudioText::InitialValue).c_str(), &p.checked);
   if (isStatusWidget(node.type)) ImGui::TextWrapped("%s", surfaceText(StudioText::BuiltInStatusUnsupported));
   if (node.type == WidgetType::Spinner && finiteInput(surfaceLabel(StudioText::SpinnerSpeed).c_str(), p.speed))
     p.speed = std::clamp(p.speed, 0.0f, 10.0f);
   if (node.type == WidgetType::Window) {
-    ImGui::SeparatorText(surfaceText(StudioText::TitleBar));
-    presetChanged = renderWindowAppearance(p);
-    ImGui::Checkbox(surfaceLabel(StudioText::ShowTitle).c_str(), &p.showTitleText);
-    ImGui::Checkbox(surfaceLabel(StudioText::CollapseArrow).c_str(), &p.showCollapseArrow);
-    ImGui::Checkbox(surfaceLabel(StudioText::PreventCollapse).c_str(), &p.noCollapse);
-    ImGui::Checkbox(surfaceLabel(StudioText::MinimizeButton).c_str(), &p.showMinimizeButton);
-    ImGui::Checkbox(surfaceLabel(StudioText::MaximizeButton).c_str(), &p.showMaximizeButton);
-    ImGui::Checkbox(surfaceLabel(StudioText::CloseButton).c_str(), &p.closable);
-    titleCombo(surfaceLabel(StudioText::ControlsSide).c_str(), p.windowControlsSide, kWindowControlSides, {surfaceText(StudioText::Left), surfaceText(StudioText::Center), surfaceText(StudioText::Right)}, 2);
-    titleCombo(surfaceLabel(StudioText::ControlsStyle).c_str(), p.windowControlsVariant, kWindowControlVariants, {"Iconos", "Semáforo", "Píldoras", "Clásico"});
-    titleCombo(surfaceLabel(StudioText::TitleAlign).c_str(), p.titleAlign, kTitleAlignments, {surfaceText(StudioText::Left), surfaceText(StudioText::Center), surfaceText(StudioText::Right)});
+    presetChanged = renderWindowAppearance(p,indentSections);
+    studioCheckbox(surfaceLabel(StudioText::ShowTitle).c_str(), &p.showTitleText);
+    studioCheckbox(surfaceLabel(StudioText::CollapseArrow).c_str(), &p.showCollapseArrow);
+    studioCheckbox(surfaceLabel(StudioText::PreventCollapse).c_str(), &p.noCollapse);
+    studioCheckbox(surfaceLabel(StudioText::MinimizeButton).c_str(), &p.showMinimizeButton);
+    studioCheckbox(surfaceLabel(StudioText::MaximizeButton).c_str(), &p.showMaximizeButton);
+    studioCheckbox(surfaceLabel(StudioText::CloseButton).c_str(), &p.closable);
+    titleCombo(studioPropertyField(surfaceLabel(StudioText::ControlsSide)).c_str(), p.windowControlsSide, kWindowControlSides, {surfaceText(StudioText::Left), surfaceText(StudioText::Center), surfaceText(StudioText::Right)}, 2);
+    titleCombo(studioPropertyField(surfaceLabel(StudioText::ControlsStyle)).c_str(), p.windowControlsVariant, kWindowControlVariants, {"Iconos", "Semáforo", "Píldoras", "Clásico"});
+    titleCombo(studioPropertyField(surfaceLabel(StudioText::TitleAlign)).c_str(), p.titleAlign, kTitleAlignments, {surfaceText(StudioText::Left), surfaceText(StudioText::Center), surfaceText(StudioText::Right)});
   }
   if (node.type == WidgetType::TitleBarButton) {
     ImGui::SeparatorText(surfaceText(StudioText::TitleBar));
@@ -1709,11 +1717,12 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
     float rounding = p.titleBarBtnRounding.value_or(p.titleBarBtnVariant == "pill" ? 999.0f : 6.0f);
     if (finiteInput("Redondeo", rounding)) p.titleBarBtnRounding = std::max(0.0f, rounding);
   }
-  if (node.type != WidgetType::Window && ImGui::CollapsingHeader(surfaceLabel(StudioText::WidgetColors).c_str())) {
+  if (node.type != WidgetType::Window && studioSectionHeader(surfaceLabel(StudioText::WidgetColors).c_str())) {
+    const StudioIndent properties(indentSections ? StudioDesign::treeIndent : 0.f);
     for (const auto& slot : widgetColors)
       if (showsWidgetColor(node.type, slot.use)) editWidgetColor(node, surfaceLabel(slot.label).c_str(), slot.key, slot.color);
   }
-  if (node.type == WidgetType::Selectable) ImGui::Checkbox(surfaceLabel(StudioText::Selected).c_str(), &p.selected);
+  if (node.type == WidgetType::Selectable) studioCheckbox(surfaceLabel(StudioText::Selected).c_str(), &p.selected);
   if (ProjectJson::integerWidget(node.type)) {
     ImGui::InputInt(surfaceLabel(StudioText::InitialValue).c_str(), &p.intValue);
     if (node.type != WidgetType::InputInt) {
@@ -1755,7 +1764,7 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
     ImGui::ColorEdit4(surfaceLabel(StudioText::Color).c_str(), &p.color.r);
   if (chart2d) {
     const auto selected = Chart2d::modeIndex(p.chart2dType);
-    if (ImGui::BeginCombo(surfaceLabel(StudioText::ChartType).c_str(), Chart2d::modes[selected].label)) {
+    if (beginStudioSelector(surfaceLabel(StudioText::ChartType).c_str(), Chart2d::modes[selected].label)) {
       for (const auto& mode : Chart2d::modes)
         if (ImGui::Selectable(mode.label, p.chart2dType == mode.id)) p.chart2dType = mode.id;
       ImGui::EndCombo();
@@ -1763,7 +1772,7 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
   }
   if (chart3d) {
     const auto selected = Chart3d::modeIndex(p.chart3dType);
-    if (ImGui::BeginCombo(surfaceLabel(StudioText::ChartType).c_str(), Chart3d::modes[selected].label)) {
+    if (beginStudioSelector(surfaceLabel(StudioText::ChartType).c_str(), Chart3d::modes[selected].label)) {
       for (const auto& mode : Chart3d::modes)
         if (ImGui::Selectable(mode.label, p.chart3dType == mode.id)) p.chart3dType = mode.id;
       ImGui::EndCombo();
@@ -1776,7 +1785,7 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
     const char* directions[] = {"left", "right", "up", "down"};
     int index = 1;
     for (int i = 0; i < 4; ++i) if (p.arrowDir == directions[i]) index = i;
-    if (ImGui::Combo(surfaceLabel(StudioText::Direction).c_str(), &index, directions, 4)) p.arrowDir = directions[index];
+    if (studioCombo(surfaceLabel(StudioText::Direction).c_str(),index,directions)) p.arrowDir = directions[index];
   }
   const bool model = isModelView(node.type);
   if (itemList(node.type) || model || node.type == WidgetType::MenuBar || chart2d) {
@@ -1804,9 +1813,9 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
     ImGui::InputText(surfaceLabel(StudioText::OverlayText).c_str(), &p.overlay);
   const bool plot = plotWidget(node.type);
   if (plot && !chart3d) {
-    if (chart2d) ImGui::Checkbox(surfaceLabel(StudioText::AutoMinimum).c_str(), &p.chartAutoMin);
+    if (chart2d) studioCheckbox(surfaceLabel(StudioText::AutoMinimum).c_str(), &p.chartAutoMin);
     if (!chart2d || !p.chartAutoMin) finiteInput("Escala minima", p.minFloat);
-    if (chart2d) ImGui::Checkbox(surfaceLabel(StudioText::AutoMaximum).c_str(), &p.chartAutoMax);
+    if (chart2d) studioCheckbox(surfaceLabel(StudioText::AutoMaximum).c_str(), &p.chartAutoMax);
     if (!chart2d || !p.chartAutoMax) finiteInput("Escala maxima", p.maxFloat);
   }
   if (node.type == WidgetType::Table || node.type == WidgetType::GridLayout || node.type == WidgetType::GridView) {
@@ -1827,10 +1836,10 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
   }
   if (node.type == WidgetType::ChildWindow || node.type == WidgetType::Table || node.type == WidgetType::PositionerFlow ||
       model || isTemplateContainer(node.type))
-    ImGui::Checkbox(surfaceLabel(StudioText::Border).c_str(), &p.border);
+    studioCheckbox(surfaceLabel(StudioText::Border).c_str(), &p.border);
   if (node.type == WidgetType::Loader || node.type == WidgetType::Component)
     ImGui::InputText(node.type == WidgetType::Loader ? "Componente origen" : "Nombre del componente", &p.sourceComponent);
-  if (node.type == WidgetType::Loader) ImGui::Checkbox(surfaceLabel(StudioText::InitiallyLoaded).c_str(), &p.loaderActive);
+  if (node.type == WidgetType::Loader) studioCheckbox(surfaceLabel(StudioText::InitiallyLoaded).c_str(), &p.loaderActive);
   if (node.type == WidgetType::Animation) {
     animationCombo("Tipo de animación", animationEffects, p.animType, PulseAlpha);
     double duration = p.animDuration;
@@ -1838,14 +1847,14 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor) {
     if (ImGui::InputDouble(surfaceLabel(StudioText::Duration).c_str(), &duration, step, 0, "%.2f") && std::isfinite(duration))
       p.animDuration = std::max(minAnimationDuration, duration);
     animationCombo("Curva", animationCurves, p.animEasing, 1);
-    ImGui::Checkbox(surfaceLabel(StudioText::Loop).c_str(), &p.animLoop);
-    ImGui::Checkbox(surfaceLabel(StudioText::InitiallyActive).c_str(), &p.animRunning);
+    studioCheckbox(surfaceLabel(StudioText::Loop).c_str(), &p.animLoop);
+    studioCheckbox(surfaceLabel(StudioText::InitiallyActive).c_str(), &p.animRunning);
   }
   if (node.type == WidgetType::Repeater) {
     ImGui::SliderInt(surfaceLabel(StudioText::Instances).c_str(), &p.repeatCount, 1, kMaxRepeaterInstances);
     ImGui::SliderFloat(surfaceLabel(StudioText::InstanceSpacing).c_str(), &p.spacing, 0, 48);
   }
-  if (node.type == WidgetType::CollapsingHeader || node.type == WidgetType::TreeNode) ImGui::Checkbox(surfaceLabel(StudioText::InitiallyOpen).c_str(), &p.defaultOpen);
+  if (node.type == WidgetType::CollapsingHeader || node.type == WidgetType::TreeNode) studioCheckbox(surfaceLabel(StudioText::InitiallyOpen).c_str(), &p.defaultOpen);
   if (node.type == WidgetType::RowLayout || node.type == WidgetType::ColumnLayout || node.type == WidgetType::GridLayout ||
       node.type == WidgetType::PositionerFlow)
     finiteInput("Espaciado", p.spacing);

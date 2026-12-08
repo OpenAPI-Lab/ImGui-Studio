@@ -3,7 +3,7 @@
 [English](EXPORTING.md)
 
 
-En **Código generado** selecciona lenguaje y una carpeta nueva. El editor genera el código del diseño, un host de ejemplo y el informe `codegen_report.txt`. Los rangos del informe relacionan nodos con código. Revisa los avisos antes de integrar un control. La [matriz de capacidades](CAPABILITIES.es.md) distingue la generación de la ejecución verificada.
+En **IDE** selecciona lenguaje y una carpeta nueva. El editor genera el código del diseño, un host de ejemplo y el informe `codegen_report.txt`. Los rangos del informe relacionan nodos con código. Revisa los avisos antes de integrar un control. La [matriz de capacidades](CAPABILITIES.es.md) distingue la generación de la ejecución verificada.
 
 ## C++ en una aplicación existente
 
