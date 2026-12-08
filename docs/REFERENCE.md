@@ -2,7 +2,7 @@
 
 [Español](REFERENCE.es.md)
 
-The desktop editor uses C++20, Dear ImGui, GLFW, and OpenGL. The [source map](SOURCE_MAP.md) identifies the files responsible for the model, serialization, preview, editor gestures, exporters, processes, and packaging. See the [changelog](../CHANGELOG.md) for platform verification.
+The desktop editor uses C++20, Dear ImGui 1.93.1, GLFW, and Vulkan. The [source map](SOURCE_MAP.md) identifies the files responsible for the model, serialization, preview, editor gestures, exporters, processes, and packaging. See the [changelog](../CHANGELOG.md) for platform verification.
 
 ## Projects and recovery
 

@@ -1,4 +1,5 @@
 #include "studio_images.hpp"
+#include "app/studio_vulkan.hpp"
 #include "imguistudio/widgets/studio_image_data.hpp"
 #include "imguistudio/project/studio_project_io.hpp"
 
@@ -19,29 +20,13 @@ constexpr unsigned char appIcon[] = {
 #include "studio_app_icon.inc"
 };
 
-std::string encode(std::string_view bytes) {
-  using ImageData::base64;
-  std::string result;
-  result.reserve((bytes.size() + 2) / 3 * 4);
-  for (size_t i = 0; i < bytes.size(); i += 3) {
-    const unsigned a = static_cast<unsigned char>(bytes[i]);
-    const unsigned b = i + 1 < bytes.size() ? static_cast<unsigned char>(bytes[i + 1]) : 0;
-    const unsigned c = i + 2 < bytes.size() ? static_cast<unsigned char>(bytes[i + 2]) : 0;
-    result += base64[a >> 2];
-    result += base64[((a & 3) << 4) | (b >> 4)];
-    result += i + 1 < bytes.size() ? base64[((b & 15) << 2) | (c >> 6)] : '=';
-    result += i + 2 < bytes.size() ? base64[c & 63] : '=';
-  }
-  return result;
-}
-
 template<size_t Size>
 std::string_view imageBytes(const unsigned char (&bytes)[Size]) {
   return {reinterpret_cast<const char*>(bytes), Size};
 }
 
 std::shared_ptr<const Json> embeddedAsset(const char* name, std::string_view bytes) {
-  return std::make_shared<const Json>(Json{{"name", name}, {"data", encode(bytes)}});
+  return std::make_shared<const Json>(Json{{"name", name}, {"data", ImageData::encode(bytes)}});
 }
 
 using Pixels = std::unique_ptr<stbi_uc, decltype(&stbi_image_free)>;
@@ -51,32 +36,6 @@ Pixels decodePixels(std::string_view bytes, int& width, int& height) {
                                      nullptr, STBI_rgb_alpha), &stbi_image_free);
 }
 
-GLuint upload(const stbi_uc* pixels, int width, int height) {
-  GLint previousTexture, alignment, rowLength;
-  glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
-  glGetIntegerv(GL_UNPACK_ALIGNMENT, &alignment);
-  glGetIntegerv(GL_UNPACK_ROW_LENGTH, &rowLength);
-  GLuint texture = 0;
-  glGenTextures(1, &texture);
-  if (!texture) return 0;
-  glBindTexture(GL_TEXTURE_2D, texture);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  constexpr GLint clampToEdge = 0x812F;
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, clampToEdge);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, clampToEdge);
-  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-  GLint uploadedWidth = 0;
-  glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &uploadedWidth);
-  glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
-  glPixelStorei(GL_UNPACK_ROW_LENGTH, rowLength);
-  glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
-  if (uploadedWidth == width) return texture;
-  glDeleteTextures(1, &texture);
-  return 0;
-}
 } // namespace
 
 ImageImport importImage(const std::filesystem::path& path) {
@@ -88,7 +47,7 @@ ImageImport importImage(const std::filesystem::path& path) {
   int width = 0, height = 0;
   if (bytes.text.empty() || !decodePixels(bytes.text, width, height))
     return {nullptr, "La imagen debe ser PNG o JPEG válida de hasta 4096 × 4096 píxeles."};
-  return {std::make_shared<const Json>(Json{{"name", pathToUtf8(path.filename())}, {"data", encode(bytes.text)}}), {}};
+  return {std::make_shared<const Json>(Json{{"name", pathToUtf8(path.filename())}, {"data", ImageData::encode(bytes.text)}}), {}};
 }
 
 void setStudioWindowIcon(GLFWwindow* window) {
@@ -108,9 +67,8 @@ NativeImageCache::~NativeImageCache() {
 void NativeImageCache::erase(Entries::iterator entry) {
   const auto& texture = entry->second.texture;
   if (texture.id) {
-    const GLuint id = static_cast<GLuint>(texture.id);
-    glDeleteTextures(1, &id);
-    bytes_ -= static_cast<size_t>(texture.width) * texture.height * 4;
+    renderer_.retire(texture.id);
+    bytes_ -= entry->second.storageBytes;
   }
   entries_.erase(entry);
 }
@@ -131,12 +89,24 @@ NativeImageCache::Texture NativeImageCache::welcomeTexture() {
   return texture(asset);
 }
 
+NativeImageCache::Texture NativeImageCache::internalLogoTexture() {
+  static constexpr unsigned char logo[] = {
+#include "studio_internal_logo.inc"
+  };
+  static const auto asset = embeddedAsset("ImGui_Studio_Logo_Transparent.png", imageBytes(logo));
+  return loadTexture(asset,true);
+}
+
 NativeImageCache::Texture NativeImageCache::appIconTexture() {
   static const auto asset = embeddedAsset("app-icon.png", imageBytes(appIcon));
   return texture(asset);
 }
 
 NativeImageCache::Texture NativeImageCache::texture(const std::shared_ptr<const Json>& asset) {
+  return loadTexture(asset,false);
+}
+
+NativeImageCache::Texture NativeImageCache::loadTexture(const std::shared_ptr<const Json>& asset, bool mipmaps) {
   if (!asset) return {};
   const int frame = ImGui::GetFrameCount();
   const auto existing = entries_.find(asset);
@@ -148,19 +118,28 @@ NativeImageCache::Texture NativeImageCache::texture(const std::shared_ptr<const 
   const auto* encoded = ImageData::encoded(*asset);
   const auto bytes = encoded ? ImageData::decode(*encoded) : std::string();
   auto pixels = bytes.empty() ? Pixels(nullptr, &stbi_image_free) : decodePixels(bytes, result.width, result.height);
+  size_t required = 0;
   if (!pixels) result.error = "Datos de imagen inválidos o demasiado grandes.";
   else {
-    const size_t required = static_cast<size_t>(result.width) * result.height * 4;
+    required = static_cast<size_t>(result.width) * result.height * 4;
+    if (mipmaps) {
+      int w = result.width, h = result.height;
+      while (w > 1 || h > 1) {
+        w = std::max(1,w/2);
+        h = std::max(1,h/2);
+        required += static_cast<size_t>(w)*h*4;
+      }
+    }
     for (auto it = entries_.begin(); bytes_ + required > textureBudget && it != entries_.end();) {
       if (it->second.lastFrame != frame) erase(it++);
       else ++it;
     }
     if (bytes_ + required > textureBudget) return {0, 0, 0, "Límite de texturas visibles alcanzado."};
-    result.id = upload(pixels.get(), result.width, result.height);
+    result.id = renderer_.upload(pixels.get(), result.width, result.height, mipmaps);
     if (result.id) bytes_ += required;
-    else result.error = "No se pudo crear la textura OpenGL.";
+    else return {0, 0, 0, "No se pudo preparar la textura Vulkan."};
   }
-  entries_.emplace(asset, Entry{result, frame});
+  entries_.emplace(asset, Entry{result, frame, required});
   return result;
 }
 } // namespace ImGuiStudio

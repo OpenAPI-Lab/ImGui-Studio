@@ -9,6 +9,8 @@ Describe current behavior, expected behavior, and affected platforms in each con
 
 ## Your first contribution
 
+- **macOS testing.** Help verify the Vulkan editor on a physical Mac and report the results. [macOS validation checklist](docs/MACOS_VALIDATION.md)
+
 - **Documentation.** Open an example from `examples/`, follow the procedure, update both languages, and check the links. If a UI label changes, verify its spelling in the interface catalog before documenting it.
 - **Editor.** Start in the canvas for selection issues. Inspect the inspector and preview for value or drawing issues. Include a minimal JSON design and test in both design and preview modes. [Source map](docs/SOURCE_MAP.md)
 - **Exports.** Reduce the design to one widget and export the affected language. Include the relevant excerpt from `codegen_report.txt` and identify whether generation, compilation, or startup failed. Specify the graphics backend and any required export pack. [Export guide](docs/EXPORTING.md)
@@ -31,6 +33,16 @@ For graphics changes, use the [build guide](docs/BUILD_AND_TEST.md) to build the
 - Open an issue with the version or commit, OS, architecture, compiler, and relevant backend. On Linux, specify Wayland, X11, or WSLg. For export issues, identify the language and destination.
 - Attach a small sample project and reproducible steps. Include the relevant Run / Build output or excerpt from `codegen_report.txt`.
 - For features, explain who uses them, where they appear in the editor, and which files or outputs change. Use the [security policy](SECURITY.md) for sensitive issues.
+
+## Contribution categories
+
+ImGui Studio recognizes ideas, design feedback, testing, and review through All Contributors. The contributor list is generated in both README files from [`.all-contributorsrc`](.all-contributorsrc).
+
+- `ideas` covers ideas and suggestions, including design and usability feedback.
+- `test` includes hands-on functional testing of the application.
+- `review` includes visual review and validation of the interface.
+
+Record the work the contributor actually performed. After updating the registry, maintainers can regenerate both tables with the optional All Contributors CLI and review the diff. [CLI commands](https://allcontributors.org/en/cli/reference/commands/)
 
 ## Prepare a change
 

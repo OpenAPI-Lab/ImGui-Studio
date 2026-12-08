@@ -8,13 +8,17 @@ Cada ejecutable, script o proyecto generado verifica un contrato distinto. Los c
 
 | Archivo | Qué hace | Por qué existe y qué conservar |
 | --- | --- | --- |
+| [verify_wayland_chrome.cpp](../../tests/verify_wayland_chrome.cpp) | Verifica regiones de interacción, negociación de decoración y aislamiento en X11. | Las pruebas en vivo usan los servidores gráficos disponibles. |
+| [verify_wayland_patch.cmake](../../tests/verify_wayland_patch.cmake) | Verifica la preparación, reutilización y rechazo de entradas modificadas. | Prepara árboles independientes y comprueba los hashes registrados. |
 | [verify_core.cpp](../../tests/verify_core.cpp) | Ejercita tipos y rutas básicas del generador sin GUI. | Fija las reglas que debe conservar una compilación mínima. |
 | [verify_persistence.cpp](../../tests/verify_persistence.cpp) | Abre fixtures, guarda diseños y compara los datos recuperados. | Comprueba compatibilidad y campos desconocidos al cambiar JSON. |
+| [verify_isfs.cpp](../../tests/verify_isfs.cpp) | Verifica la lectura de ISFS con un archivo de referencia y casos inválidos. | Comprueba rangos, integridad, compatibilidad, recursos y referencias. |
 | [verify_sessions.cpp](../../tests/verify_sessions.cpp) | Ejecuta escenarios de revisión, locks y recuperación con procesos auxiliares. | La concurrencia y el fin abrupto requieren procesos reales. |
 | [verify_document_edit.cpp](../../tests/verify_document_edit.cpp) | Comprueba planes de movimiento, restricciones y resultados del árbol. | Aísla reglas del modelo de eventos gráficos. |
 | [verify_canvas.cpp](../../tests/verify_canvas.cpp) | Alimenta eventos Dear ImGui y comprueba gestos de diseño, menús contextuales y Supr. | Verifica el destino, la protección al editar texto y que el borrado se pueda deshacer. |
 | [verify_preview.cpp](../../tests/verify_preview.cpp) | Prueba render, entrada, geometría y recursos en preview. | Comprueba que un gesto temporal no modifique el modelo. |
 | [verify_session_ui.cpp](../../tests/verify_session_ui.cpp) | Prueba recuperación y preferencias del editor con estado aislado. | Comprueba que los separadores, tamaños mínimos y paneles visibles se recuperen al abrir otro proyecto. |
+| [studio_pointer_test.hpp](../../tests/studio_pointer_test.hpp) | Localiza el rectángulo real de un control y envía movimiento, pulsación y liberación del puntero. | Las pruebas confirman el control alcanzado y verifican posiciones, preferencias o estados dibujados. |
 | [verify_codegen.cpp](../../tests/verify_codegen.cpp) | Produce fixtures de exportación y comprueba contenido y preservación. | El código generado sirve de entrada para las pruebas de compilación y runtime. |
 | [studio_chrome_interactions.hpp](../../tests/studio_chrome_interactions.hpp) | Añade gestos y aserciones de ventana a casos emitidos. | Permite comprobar acciones más allá de compilar el código fuente. |
 | [verify_status_widgets.cpp](../../tests/verify_status_widgets.cpp) | Verifica estado y empaquetado del helper de los widgets de estado. | El helper aparece solo en diseños que lo usan. |

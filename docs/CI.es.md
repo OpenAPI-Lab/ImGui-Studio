@@ -26,7 +26,7 @@ Para verificar Wayland, inicia el editor dentro de una sesión Wayland como se i
 
 ## Imágenes de disco para macOS
 
-Con el flujo en la rama principal, ejecuta **Actions → macOS packages → Run workflow**. Descarga los artefactos `ImGuiStudio-macOS-arm64` y `ImGuiStudio-macOS-x86_64` del resultado. Cada uno contiene el DMG para macOS 15 o posterior y su suma SHA-256. El flujo monta la imagen y comprueba la arquitectura, las bibliotecas, la licencia y la documentación del editor. La firma Developer ID, la notarización y el arranque gráfico se verifican aparte. Para publicar, adjunta cada DMG y su suma a la versión correspondiente en GitHub Releases. [Flujo de empaquetado](../.github/workflows/macos-package.yml)
+Al subir una etiqueta de versión como `v1.0.3` sobre un commit que contiene el flujo, se inicia el empaquetado. Para compilar bajo demanda, ejecuta **Actions → macOS packages → Run workflow** cuando el flujo esté en la rama principal. Descarga los artefactos `ImGuiStudio-macOS-arm64` y `ImGuiStudio-macOS-x86_64` del resultado. Cada uno contiene el DMG para macOS 15 o posterior y su suma SHA-256. El flujo monta la imagen y comprueba la arquitectura, las bibliotecas, la licencia y la documentación del editor. La firma Developer ID, la notarización y el arranque gráfico se verifican aparte. Para publicar, adjunta cada DMG y su suma a la versión correspondiente en GitHub Releases. [Flujo de empaquetado](../.github/workflows/macos-package.yml)
 
 ## Repetir la comprobación de documentación
 

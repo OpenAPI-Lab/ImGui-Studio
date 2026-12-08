@@ -1,0 +1,10 @@
+#pragma once
+
+namespace ImGuiStudio::Code::Queries {
+inline constexpr char c[] = R"STUDIO_QUERY(@studio_query_c@)STUDIO_QUERY";
+inline constexpr char cpp[] = R"STUDIO_QUERY(@studio_query_cpp@)STUDIO_QUERY";
+inline constexpr char csharp[] = R"STUDIO_QUERY(@studio_query_csharp@)STUDIO_QUERY";
+inline constexpr char java[] = R"STUDIO_QUERY(@studio_query_java@)STUDIO_QUERY";
+inline constexpr char rust[] = R"STUDIO_QUERY(@studio_query_rust@)STUDIO_QUERY";
+inline constexpr char python[] = R"STUDIO_QUERY(@studio_query_python@)STUDIO_QUERY";
+}

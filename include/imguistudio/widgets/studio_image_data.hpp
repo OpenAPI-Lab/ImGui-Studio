@@ -8,6 +8,21 @@ inline constexpr size_t maxFileSize = 2 * 1024 * 1024;
 inline constexpr size_t maxEncodedSize = (maxFileSize + 2) / 3 * 4;
 inline constexpr std::string_view base64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
+inline std::string encode(std::string_view bytes) {
+  std::string result;
+  result.reserve((bytes.size() + 2) / 3 * 4);
+  for (size_t i = 0; i < bytes.size(); i += 3) {
+    const unsigned a = static_cast<unsigned char>(bytes[i]);
+    const unsigned b = i + 1 < bytes.size() ? static_cast<unsigned char>(bytes[i + 1]) : 0;
+    const unsigned c = i + 2 < bytes.size() ? static_cast<unsigned char>(bytes[i + 2]) : 0;
+    result += base64[a >> 2];
+    result += base64[((a & 3) << 4) | (b >> 4)];
+    result += i + 1 < bytes.size() ? base64[((b & 15) << 2) | (c >> 6)] : '=';
+    result += i + 2 < bytes.size() ? base64[c & 63] : '=';
+  }
+  return result;
+}
+
 inline const std::string* encoded(const nlohmann::json& asset) {
   const auto data = asset.find("data");
   return data != asset.end() && data->is_string() ? &data->get_ref<const std::string&>() : nullptr;

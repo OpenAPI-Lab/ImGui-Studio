@@ -100,6 +100,7 @@ struct CanvasConfig {
   std::string orientation = "landscape";
   int width = 1280;
   int height = 720;
+  bool freePlacement = false;
 };
 
 struct WindowAppearance {
@@ -192,6 +193,13 @@ struct ImGuiNode {
   std::vector<ImGuiNode> children;
 };
 
+inline bool validProjectFontId(std::string_view id) {
+  return !id.empty() && id.size() <= 80 &&
+    std::all_of(id.begin(),id.end(),[](char c) {
+      return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || c == '_';
+    });
+}
+
 struct StudioProject {
   // Original JSON fields survive edits, copies, undo and snapshots. Null means new data.
   nlohmann::json source;
@@ -199,6 +207,7 @@ struct StudioProject {
   ImGuiStyleConfig style;
   CanvasConfig canvas;
   std::vector<ImGuiNode> nodes;
+  std::string projectFontId;
 };
 
 inline std::string nextId(const std::string& prefix = "node") {

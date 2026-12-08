@@ -1,0 +1,222 @@
+diff --git a/src/wl_platform.h b/src/wl_platform.h
+--- a/src/wl_platform.h
++++ b/src/wl_platform.h
+@@ -347,6 +347,8 @@
+ 
+ // Wayland-specific per-window data
+ //
++#include "../include/GLFW/studio_wayland_chrome.h"
++
+ typedef struct _GLFWwindowWayland
+ {
+     int                         width, height;
+@@ -386,6 +388,12 @@
+ 
+     _GLFWcursor*                currentCursor;
+     double                      cursorPosX, cursorPosY;
++    GLFWstudiowaylandhitfun      studioHitTest;
++    void*                        studioHitData;
++    unsigned int                 studioConsumedButtons;
++    GLFWbool                     studioCaptionClick;
++    uint32_t                     studioCaptionTime;
++    double                       studioCaptionX, studioCaptionY;
+ 
+     char*                       appId;
+ 
+diff --git a/src/wl_window.c b/src/wl_window.c
+--- a/src/wl_window.c
++++ b/src/wl_window.c
+@@ -1384,6 +1384,11 @@
+     if (surface == window->wl.surface)
+     {
+         window->wl.hovered = GLFW_TRUE;
++        if (window->wl.studioHitTest)
++        {
++            window->wl.cursorPosX = wl_fixed_to_double(sx);
++            window->wl.cursorPosY = wl_fixed_to_double(sy);
++        }
+         _glfwSetCursorWayland(window, window->wl.currentCursor);
+         _glfwInputCursorEnter(window, GLFW_TRUE);
+     }
+@@ -1527,6 +1532,110 @@
+     }
+ }
+ 
++/* ImGui Studio client decoration bridge. Keep all requests inside the
++ * real pointer event so the seat serial is valid for the implicit grab. */
++static GLFWbool studioWaylandChromeActive(_GLFWwindow* window)
++{
++    return window->wl.studioHitTest && window->wl.xdg.toplevel &&
++           !window->decorated && !window->monitor && !window->wl.fullscreen &&
++           (!window->wl.xdg.decoration ||
++            window->wl.xdg.decorationMode == ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
++}
++
++GLFWAPI void glfwSetStudioWaylandHitTest(GLFWwindow* handle,
++                                       GLFWstudiowaylandhitfun callback,
++                                       void* data)
++{
++    _GLFW_REQUIRE_INIT();
++    if (_glfw.platform.platformID != GLFW_PLATFORM_WAYLAND || !handle)
++        return;
++
++    _GLFWwindow* window = (_GLFWwindow*) handle;
++    window->wl.studioHitTest = callback;
++    window->wl.studioHitData = data;
++    window->wl.studioCaptionClick = GLFW_FALSE;
++}
++
++GLFWAPI int glfwStudioWaylandChromeActive(GLFWwindow* handle)
++{
++    _GLFW_REQUIRE_INIT_OR_RETURN(GLFW_FALSE);
++    if (_glfw.platform.platformID != GLFW_PLATFORM_WAYLAND || !handle)
++        return GLFW_FALSE;
++    return studioWaylandChromeActive((_GLFWwindow*) handle);
++}
++
++static GLFWbool studioHandlePointerButton(_GLFWwindow* window, uint32_t serial,
++                                         uint32_t time, uint32_t button, uint32_t state)
++{
++    if (button != BTN_LEFT && button != BTN_RIGHT)
++        return GLFW_FALSE;
++
++    const unsigned int mask = button == BTN_LEFT ? 1 : 2;
++    const GLFWbool consumed = (window->wl.studioConsumedButtons & mask) != 0;
++    window->wl.studioConsumedButtons &= ~mask;
++    if (state != WL_POINTER_BUTTON_STATE_PRESSED)
++        return consumed;
++
++    if (!studioWaylandChromeActive(window) || !_glfw.wl.seat ||
++        window->cursorMode == GLFW_CURSOR_DISABLED)
++        return GLFW_FALSE;
++
++    const double x = window->wl.cursorPosX;
++    const double y = window->wl.cursorPosY;
++    const int region = window->wl.studioHitTest(window->wl.studioHitData, x, y);
++    struct xdg_toplevel* toplevel = window->wl.xdg.toplevel;
++    struct wl_seat* seat = _glfw.wl.seat;
++
++    const GLFWbool doubleClick = region == GLFW_STUDIO_CAPTION &&
++        window->wl.studioCaptionClick && time - window->wl.studioCaptionTime < 400 &&
++        fabs(x - window->wl.studioCaptionX) < 4 && fabs(y - window->wl.studioCaptionY) < 4;
++    window->wl.studioCaptionClick = GLFW_FALSE;
++
++    if (region == GLFW_STUDIO_CAPTION)
++    {
++        if (button == BTN_RIGHT)
++            xdg_toplevel_show_window_menu(toplevel, seat, serial, (int32_t) x, (int32_t) y);
++        else if (doubleClick && window->resizable)
++        {
++            if (window->wl.maximized)
++                xdg_toplevel_unset_maximized(toplevel);
++            else
++                xdg_toplevel_set_maximized(toplevel);
++        }
++        else
++        {
++            window->wl.studioCaptionClick = GLFW_TRUE;
++            window->wl.studioCaptionTime = time;
++            window->wl.studioCaptionX = x;
++            window->wl.studioCaptionY = y;
++            xdg_toplevel_move(toplevel, seat, serial);
++        }
++    }
++    else
++    {
++        if (button != BTN_LEFT || !window->resizable || window->wl.maximized)
++            return GLFW_FALSE;
++        switch (region)
++        {
++            case GLFW_STUDIO_TOP:
++            case GLFW_STUDIO_BOTTOM:
++            case GLFW_STUDIO_LEFT:
++            case GLFW_STUDIO_RIGHT:
++            case GLFW_STUDIO_TOP_LEFT:
++            case GLFW_STUDIO_TOP_RIGHT:
++            case GLFW_STUDIO_BOTTOM_LEFT:
++            case GLFW_STUDIO_BOTTOM_RIGHT:
++                xdg_toplevel_resize(toplevel, seat, serial, region);
++                break;
++            default:
++                return GLFW_FALSE;
++        }
++    }
++
++    window->wl.studioConsumedButtons |= mask;
++    return GLFW_TRUE;
++}
++
+ static void pointerHandleButton(void* userData,
+                                 struct wl_pointer* pointer,
+                                 uint32_t serial,
+@@ -1541,6 +1650,8 @@
+     if (window->wl.hovered)
+     {
+         _glfw.wl.serial = serial;
++        if (studioHandlePointerButton(window, serial, time, button, state))
++            return;
+ 
+         _glfwInputMouseClick(window,
+                              button - BTN_LEFT,
+@@ -2585,6 +2696,17 @@
+         else
+             mode = ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE;
+ 
++        // A compositor may keep the same client-side mode and send no new
++        // configure. Synchronize GLFW's fallback before requesting the mode.
++        if (window->wl.studioHitTest && !window->monitor &&
++            window->wl.xdg.decorationMode == ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE)
++        {
++            if (enabled)
++                createFallbackDecorations(window);
++            else
++                destroyFallbackDecorations(window);
++        }
++
+         zxdg_toplevel_decoration_v1_set_mode(window->wl.xdg.decoration, mode);
+     }
+     else if (window->wl.xdg.toplevel)
+diff --git a/include/GLFW/studio_wayland_chrome.h b/include/GLFW/studio_wayland_chrome.h
+new file mode 100644
+--- /dev/null
++++ b/include/GLFW/studio_wayland_chrome.h
+@@ -0,0 +1,39 @@
++/* ImGui Studio extension for GLFW 3.4. Distributed under GLFW's zlib license. */
++#ifndef _glfw3_studio_wayland_chrome_h_
++#define _glfw3_studio_wayland_chrome_h_
++
++#include "glfw3.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* xdg-shell resize-edge values. Client and caption are extension values. */
++enum
++{
++    GLFW_STUDIO_CLIENT = 0,
++    GLFW_STUDIO_TOP = 1,
++    GLFW_STUDIO_BOTTOM = 2,
++    GLFW_STUDIO_LEFT = 4,
++    GLFW_STUDIO_TOP_LEFT = 5,
++    GLFW_STUDIO_BOTTOM_LEFT = 6,
++    GLFW_STUDIO_RIGHT = 8,
++    GLFW_STUDIO_TOP_RIGHT = 9,
++    GLFW_STUDIO_BOTTOM_RIGHT = 10,
++    GLFW_STUDIO_CAPTION = 16
++};
++
++typedef int (*GLFWstudiowaylandhitfun)(void* data, double x, double y);
++
++/* Main thread only. NULL removes the callback. The callback must not call GLFW. */
++GLFWAPI void glfwSetStudioWaylandHitTest(GLFWwindow* window,
++                                       GLFWstudiowaylandhitfun callback,
++                                       void* data);
++
++/* True when the compositor allows the editor to supply the decoration. */
++GLFWAPI int glfwStudioWaylandChromeActive(GLFWwindow* window);
++
++#ifdef __cplusplus
++}
++#endif
++#endif

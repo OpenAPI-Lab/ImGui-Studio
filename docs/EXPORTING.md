@@ -3,7 +3,7 @@
 [Español](EXPORTING.es.md)
 
 
-In **Generated code**, choose a language and a new directory. The editor emits design code, a sample host, and `codegen_report.txt`. Report line ranges map nodes to code. Review diagnostics before integrating a control. The [capability matrix](CAPABILITIES.md) distinguishes generation from verified execution.
+In **IDE**, choose a language and a new directory. The editor emits design code, a sample host, and `codegen_report.txt`. Report line ranges map nodes to code. Review diagnostics before integrating a control. The [capability matrix](CAPABILITIES.md) distinguishes generation from verified execution.
 
 ## C++ in an existing application
 

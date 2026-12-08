@@ -1019,6 +1019,7 @@ Consulta codegen_report.txt para las omisiones y rangos por widget.
     bundle.files["README.md"] += "\nLos botones de título usan el puente C++20 studio_title_bar.cpp y el Dear ImGui de imgui-sys.\n"
       "Conserva el puente y build.rs al integrar ui.rs. Consulta el booleano del botón después de render_ui.\n";
   }
+  noteProjectFontOmission(project,bundle,"This target uses its default font.");
   return bundle;
 }
 

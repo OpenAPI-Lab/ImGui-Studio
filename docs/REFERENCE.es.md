@@ -2,12 +2,12 @@
 
 [English](REFERENCE.md)
 
-Implementación nativa del estudio en **C++20** usando **Dear ImGui**, **GLFW** y **OpenGL 3**.
+Implementación nativa del estudio en **C++20** usando **Dear ImGui**, **GLFW** y **Vulkan**.
 
 El código de ImGui Studio se distribuye bajo la [licencia MIT](../LICENSE).
 
 ## Estructura
-- `CMakeLists.txt`: Descarga `glfw` (3.4) e `imgui` (v1.91.5) mediante archivos con SHA-256 fijado; permite compilar el núcleo sin dependencias gráficas.
+- `CMakeLists.txt`: Descarga `glfw` (3.4) y Dear ImGui 1.93.1 para Studio mediante archivos con SHA-256 fijado; permite compilar el núcleo sin dependencias gráficas.
 - `include/imguistudio/project/studio_types.hpp`: Modelo de proyecto, widgets, estilos ImGui, contenedores y helpers de árbol.
 - `include/imguistudio/project/studio_snapshots.hpp`: Historial de versiones con respaldo automático no destructivo y comparación estructural.
 - `include/imguistudio/export/studio_codegen.hpp`: Generador de código C++20 (`.hpp`, `RenderStudioUI()` y `.cpp` completo).
@@ -21,7 +21,7 @@ El código de ImGui Studio se distribuye bajo la [licencia MIT](../LICENSE).
 - `include/imguistudio/build/studio_build_profiles.hpp` / `tests/verify_build_profiles.cpp`: Perfiles versionados, conflictos e incorporación al proyecto.
 - `include/imguistudio/build/studio_build_diagnostics.hpp` / `tests/verify_build_diagnostics.cpp`: Diagnósticos incrementales y relación con nodos del diseño.
 - `src/editor/studio_ui.hpp` / `src/editor/studio_ui.cpp`: Interfaz IDE nativa en Dear ImGui (paleta drag-and-drop, jerarquía, lienzo interactivo, modo vista previa real, inspector, visor de código e historial).
-- `src/app/main.cpp`: Punto de entrada nativo GLFW + OpenGL3.
+- `src/app/main.cpp`: Punto de entrada nativo GLFW y Vulkan.
 - `tests/verify_core.cpp`: Pruebas unitarias en C++20 sin dependencias gráficas.
 - `include/imguistudio/project/studio_serialization.hpp`: Importación y exportación de proyectos JSON, validación y conservación de campos desconocidos.
 - `include/imguistudio/project/studio_project_io.hpp`: Lectura limitada y guardado mediante archivo temporal, flush y reemplazo nativo.
@@ -77,7 +77,7 @@ existentes, según la compatibilidad de los controles que contiene.
 
 ### Extensiones del catálogo
 
-En **Widgets → Mi biblioteca → Catálogo** puedes instalar o retirar
+En **Herramientas → Ajustes → Marketplace** puedes instalar o retirar
 [imgui-knobs](https://github.com/altschuler/imgui-knobs/tree/6b4b5923129c1e8fa4cd30f8c59439643d44f22f),
 una perilla MIT incluida en la selección de
 [extensiones de Dear ImGui](https://github.com/ocornut/imgui/wiki/Useful-Extensions#knobs).
@@ -406,10 +406,10 @@ Límites explícitos:
 
 ## Canvas de edición: cuarta entrega
 
-La barra superior tiene accesos directos a **IDE** (modo diseño) y
-**Vista previa**. **Widgets** queda arriba a la izquierda y **Jerarquía**
-debajo, al lado de **Código generado**. El panel de código se puede
-ocultar desde **Vista**.
+La barra superior tiene accesos a **Diseñador**, **Vista previa** e **IDE**.
+En **Diseñador**, **Widgets** queda arriba a la izquierda y **Jerarquía**
+debajo. El panel opcional **Código generado** se activa en **Vista → Paneles**.
+**IDE** muestra los archivos generados y el contenido del archivo seleccionado.
 
 El modo diseño usa los mismos controles Dear ImGui que el preview. Los valores de
 checkbox, campos y selectores están bloqueados en diseño: un clic selecciona el
@@ -522,8 +522,7 @@ Con generadores de configuración única (Ninja/Make):
 
 En Windows con Ninja, el ejecutable es `build/native/bin/imgui_studio.exe`. Con
 Visual Studio, un build Debug genera `build/native/bin/Debug/imgui_studio.exe`.
-`--smoke-test` crea una ventana oculta,
-inicializa OpenGL y dibuja tres frames sin guardar `imgui.ini`. No comprueba todos los
+`--smoke-test` inicializa Vulkan y presenta tres fotogramas sin guardar `imgui.ini`. Wayland abre una ventana temporal para presentar. No comprueba todos los
 gestos ni sustituye las pruebas visuales de cada plataforma. El smoke test desactiva
 la persistencia de sesiones, por lo que no escribe en el directorio de datos del usuario.
 
@@ -696,8 +695,7 @@ La exportación no modifica ni guarda el proyecto abierto.
 El scaffold fija versiones y hashes de Dear ImGui/GLFW, compila el adaptador oficial
 para `std::string` y no depende del editor, JSON, historial ni credenciales AI.
 Permite configurar y compilar con CMake y ejecutar `--smoke-test`. La descarga inicial
-necesita red; Linux requiere las dependencias de sistema de GLFW/OpenGL. El arranque
-usa OpenGL 3.0/GLSL 130 y en macOS solicita 3.2 core/GLSL 150.
+necesita red. Linux requiere las dependencias de GLFW y el cargador Vulkan. El editor requiere Vulkan 1.1 y presenta mediante superficies GLFW.
 
 Se corrigieron literales flotantes, nombres reservados y colisiones de variables,
 IDs de ventanas/widgets, formatos numéricos, cadenas escapadas y texto sin límite
@@ -978,7 +976,7 @@ ctest --test-dir build/wsl-native --output-on-failure -j 3
 ./build/wsl-native/bin/imgui_studio --smoke-test
 ```
 
-Si ya tienes las fuentes de GLFW 3.4 y Dear ImGui 1.91.5, puedes pasar sus rutas
+Si ya tienes las fuentes de GLFW 3.4 y Dear ImGui 1.93.1, puedes pasar sus rutas
 con `FETCHCONTENT_SOURCE_DIR_GLFW` y `FETCHCONTENT_SOURCE_DIR_IMGUI`.
 En Ubuntu 24.04.1 LTS sobre WSL 2 con GCC 13.3 pasaron las 20 pruebas
 configuradas, incluido Build/Run de un proyecto C++ exportado. Mesa informó

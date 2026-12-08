@@ -8,6 +8,7 @@ El flujo de red, los secretos y la aplicación de cambios son responsabilidades 
 
 | Archivo | Qué hace | Por qué existe y qué conservar |
 | --- | --- | --- |
+| [studio_frame_requests.hpp](../../src/services/studio_frame_requests.hpp) | Publica resultados de tareas completadas y solicita fotogramas para animaciones visibles. | Los trabajadores avisan al bucle de eventos después de publicar resultados. El hilo principal controla el estado de ImGui. |
 | [studio_assistant_api.hpp](../../include/imguistudio/services/studio_assistant_api.hpp) | Define formatos por proveedor, endpoints, autenticación y conversión de respuestas. | Valida la conexión antes de preparar la petición. Un nuevo proveedor requiere fixtures de petición y respuesta. |
 | [studio_assistant_proposal.hpp](../../include/imguistudio/services/studio_assistant_proposal.hpp) | `readAssistantProposal` interpreta la propuesta. `applyAssistantProposal` propone una edición del árbol. | El contenido de una respuesta se valida como datos del proyecto y la propuesta debe corresponder al documento de origen. |
 | [studio_assistant_http.hpp](../../src/services/studio_assistant_http.hpp) | Declara el resultado HTTP y el límite del transporte. | Los llamadores pueden tratar cancelación y error sin usar directamente libcurl. |
@@ -18,6 +19,8 @@ El flujo de red, los secretos y la aplicación de cambios son responsabilidades 
 | [studio_assistant_vault.cpp](../../src/services/studio_assistant_vault.cpp) | Implementa adaptadores de almacenamiento y carga por plataforma. | Una entrada se identifica por proveedor y URL base. El proyecto JSON y el código emitido quedan fuera del llavero. |
 | [studio_extensions.hpp](../../src/services/studio_extensions.hpp) | Declara `StudioExtensionCatalog` y la interfaz de instalación usada por la UI. | La presencia en la paleta depende del catálogo. Los nodos del diseño conservan sus datos. |
 | [studio_extensions.cpp](../../src/services/studio_extensions.cpp) | Descarga y compara los archivos fijados de imgui-knobs y conserva el registro de instalación. | Solo activa la entrada tras comprobar los bytes y confirmar el registro. El renderer usa el adaptador compilado. |
+| [studio_marketplace.hpp](../../src/services/studio_marketplace.hpp) | Declara las preferencias, conectividad y operaciones de fuentes. | La UI usa resultados sin esperar a la red. |
+| [studio_marketplace.cpp](../../src/services/studio_marketplace.cpp) | Verifica los bytes descargados y aplica cambios atómicos. | Las variantes revisadas mantienen identificadores fijos y avisos propios. Las consultas de versiones no autorizan automáticamente una revisión externa. |
 
 ### Ejemplo en C++
 

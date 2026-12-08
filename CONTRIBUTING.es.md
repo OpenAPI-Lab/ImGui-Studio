@@ -9,6 +9,8 @@ Cada cambio debe identificar el comportamiento actual, el resultado esperado y l
 
 ## Tu primera contribución
 
+- **Pruebas de macOS.** Ayuda a verificar el editor Vulkan en un Mac físico y comparte los resultados. [Guía de validación de macOS](docs/MACOS_VALIDATION.es.md)
+
 - **Documentación.** Abre un ejemplo de `examples/`, reproduce el procedimiento descrito, corrige la guía en español e inglés y comprueba los enlaces. Si cambia una etiqueta de la aplicación, compárala con el catálogo de interfaz antes de escribir el nuevo nombre.
 - **Editor.** Para un problema de selección, empieza en el lienzo. Para uno de valores o dibujo, revisa el inspector y la vista previa. Incluye el JSON mínimo que reproduce el fallo y prueba con diseño y vista previa. [Mapa del código](docs/SOURCE_MAP.es.md)
 - **Exportación.** Reduce el diseño a un widget y genera el lenguaje afectado. Adjunta el fragmento de `codegen_report.txt` y señala si falla al generar, compilar o ejecutar. Indica el backend gráfico y si se necesita un complemento opcional. [Guía de exportación](docs/EXPORTING.es.md)
@@ -31,6 +33,16 @@ Para cambios gráficos, usa la [guía de compilación](docs/BUILD_AND_TEST.es.md
 - Abre un issue con versión o commit, sistema, arquitectura, compilador y backend relevante. En Linux indica Wayland, X11 o WSLg. Para un fallo de exportación añade lenguaje y destino.
 - Adjunta un proyecto pequeño con datos de ejemplo y pasos repetibles. Incluye el diagnóstico relevante de Run / Build o el fragmento de `codegen_report.txt`.
 - Para funciones nuevas explica quién las usa, en qué parte del editor aparecen y qué archivos o resultados cambian. Usa la [política de seguridad](SECURITY.es.md) para incidentes sensibles.
+
+## Categorías de contribución
+
+ImGui Studio reconoce ideas, sugerencias de diseño, pruebas y revisiones mediante All Contributors. La lista de contribuidores se genera en ambos README a partir de [`.all-contributorsrc`](.all-contributorsrc).
+
+- `ideas` abarca ideas y sugerencias, incluidas las de diseño y usabilidad.
+- `test` incluye las pruebas funcionales mediante el uso de la aplicación.
+- `review` incluye la revisión y validación visual de la interfaz.
+
+Registra el trabajo que realmente realizó cada persona. Tras actualizar el registro, los responsables del proyecto pueden regenerar ambas tablas con la herramienta opcional de All Contributors y revisar los cambios. [Comandos de la herramienta](https://allcontributors.org/en/cli/reference/commands/)
 
 ## Preparar un cambio
 

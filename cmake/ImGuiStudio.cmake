@@ -2,6 +2,26 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+add_library(isfs_core STATIC
+  src/project/isfs_reader.cpp
+  src/project/isfs_writer.cpp
+  src/project/isfs_migration.cpp
+  src/project/isfs_model.cpp)
+target_compile_features(isfs_core PUBLIC cxx_std_20)
+target_include_directories(isfs_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(isfs_core SYSTEM PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/picosha2")
+if(WIN32)
+  target_link_libraries(isfs_core PRIVATE advapi32 bcrypt)
+elseif(APPLE)
+  find_library(isfs_security_framework Security REQUIRED)
+  target_link_libraries(isfs_core PRIVATE "${isfs_security_framework}")
+endif()
+if(MSVC)
+  target_compile_options(isfs_core PRIVATE /utf-8 /W4 /WX)
+else()
+  target_compile_options(isfs_core PRIVATE -Wall -Wextra -Werror)
+endif()
+
 add_library(studio_core INTERFACE)
 set(studio_knobs "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui-knobs")
 file(READ "${studio_knobs}/LICENSE" STUDIO_KNOBS_LICENSE)
@@ -25,14 +45,14 @@ file(READ templates/studio_vulkan_images.hpp studio_vulkan_images)
 configure_file(packaging/studio_vulkan_source.hpp.in generated/studio_vulkan_source.hpp @ONLY NEWLINE_STYLE UNIX)
 target_include_directories(studio_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
-option(BUILD_STUDIO_GUI "Build the native GLFW/OpenGL editor" ON)
+option(BUILD_STUDIO_GUI "Build the native GLFW/Vulkan editor" ON)
 option(STUDIO_PACKAGING "Enable staged installation and CPack for the native editor" OFF)
 set(studio_pack_directory "${CMAKE_CURRENT_BINARY_DIR}/optional-packs")
-set(studio_android_pack "${studio_pack_directory}/ImGuiStudio-Android-Cpp-${PROJECT_VERSION}.zip")
+set(studio_android_pack "${studio_pack_directory}/ImGuiStudio-Android-Cpp-${STUDIO_VERSION}.zip")
 set(studio_android_template "${CMAKE_CURRENT_SOURCE_DIR}/templates/android")
 
 function(studio_add_template_pack target folder)
-  set(archive "${studio_pack_directory}/ImGuiStudio-${folder}-${PROJECT_VERSION}.zip")
+  set(archive "${studio_pack_directory}/ImGuiStudio-${folder}-${STUDIO_VERSION}.zip")
   set(entries)
   foreach(source IN LISTS ARGN)
     get_filename_component(name "${source}" NAME)
@@ -77,27 +97,48 @@ if(BUILD_STUDIO_GUI)
   endif()
   include(FetchContent)
 
-  # Fetch GLFW 3.4
-  FetchContent_Declare(
-    glfw
-    URL https://codeload.github.com/glfw/glfw/tar.gz/refs/tags/3.4
-    URL_HASH SHA256=c038d34200234d071fae9345bc455e4a8f2f544ab60150765d7704e08f3dac01
-  )
+  include(cmake/StudioWaylandGlfw.cmake)
   set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
   set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
   set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
   if(STUDIO_PACKAGING)
     set(GLFW_INSTALL OFF)
   endif()
-  FetchContent_MakeAvailable(glfw)
+  option(STUDIO_WAYLAND_CHROME "Integrate the editor window with Wayland xdg-shell" ON)
+  set(STUDIO_GLFW_ARCHIVE "" CACHE FILEPATH "Optional verified GLFW tarball for the Wayland bridge")
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND STUDIO_WAYLAND_CHROME AND
+     (NOT DEFINED GLFW_BUILD_WAYLAND OR GLFW_BUILD_WAYLAND))
+    set(studio_glfw_patch "${studio_glfw_patch_dir}/glfw-${studio_glfw_version}-studio-wayland-${studio_glfw_patch_revision}.patch")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${studio_glfw_patch}")
+    if(STUDIO_GLFW_ARCHIVE)
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${STUDIO_GLFW_ARCHIVE}")
+    endif()
+    if(FETCHCONTENT_SOURCE_DIR_GLFW)
+      message(STATUS "Wayland bridge uses a verified private GLFW tree. FETCHCONTENT_SOURCE_DIR_GLFW is used with the bridge disabled.")
+    endif()
+    studio_prepare_wayland_glfw("${CMAKE_CURRENT_BINARY_DIR}/_deps/studio-glfw"
+      "${STUDIO_GLFW_ARCHIVE}" "${studio_glfw_patch}" glfw_SOURCE_DIR)
+    # Keep the patched dependency private to the editor, including at install time.
+    set(GLFW_LIBRARY_TYPE STATIC)
+    add_subdirectory("${glfw_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/_deps/studio-glfw-build" EXCLUDE_FROM_ALL)
+    set(studio_wayland_bridge ON)
+  else()
+    FetchContent_Declare(glfw URL "${studio_glfw_url}" URL_HASH "SHA256=${studio_glfw_sha256}")
+    FetchContent_MakeAvailable(glfw)
+  endif()
 
-  # Fetch Dear ImGui v1.91.5
+  # Fetch Dear ImGui v1.93.1
   FetchContent_Declare(
     imgui
-    URL https://codeload.github.com/ocornut/imgui/tar.gz/refs/tags/v1.91.5
-    URL_HASH SHA256=2aa2d169c569368439e5d5667e0796d09ca5cc6432965ce082e516937d7db254
+    URL https://codeload.github.com/ocornut/imgui/tar.gz/refs/tags/v1.93.1
+    URL_HASH SHA256=ab054563b427b32d3096a1bd975813d355aaabecfeb537f13cfda9d1dedfe2af
   )
   FetchContent_MakeAvailable(imgui)
+  file(STRINGS "${imgui_SOURCE_DIR}/imgui.h" studio_imgui_version
+    REGEX "^#define IMGUI_VERSION +\"1[.]93[.]1\"$")
+  if(NOT studio_imgui_version)
+    message(FATAL_ERROR "ImGui Studio requires Dear ImGui 1.93.1. Check FETCHCONTENT_SOURCE_DIR_IMGUI.")
+  endif()
 
   FetchContent_Declare(
     stb
@@ -106,7 +147,15 @@ if(BUILD_STUDIO_GUI)
   )
   FetchContent_MakeAvailable(stb)
 
-  find_package(OpenGL REQUIRED)
+  find_path(STUDIO_VULKAN_INCLUDE_DIR NAMES vulkan/vulkan.h
+    HINTS "$ENV{VULKAN_SDK}/Include" "$ENV{VULKAN_SDK}/include")
+  if(NOT STUDIO_VULKAN_INCLUDE_DIR)
+    FetchContent_Declare(studio_vulkan_headers
+      URL https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/v1.3.275
+      URL_HASH SHA256=7161da645dbd33fd4ea61eec08e0d77389a640010acbf4afc00234f84df9b314)
+    FetchContent_MakeAvailable(studio_vulkan_headers)
+    set(STUDIO_VULKAN_INCLUDE_DIR "${studio_vulkan_headers_SOURCE_DIR}/include")
+  endif()
 
   add_library(imgui_lib STATIC
     ${imgui_SOURCE_DIR}/imgui.cpp
@@ -116,7 +165,6 @@ if(BUILD_STUDIO_GUI)
     ${imgui_SOURCE_DIR}/imgui_widgets.cpp
     ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
-    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
     ${studio_knobs}/imgui-knobs.cpp
   )
 
@@ -126,25 +174,44 @@ if(BUILD_STUDIO_GUI)
     ${studio_knobs}
   )
 
-  target_link_libraries(imgui_lib PUBLIC glfw OpenGL::GL)
+  target_link_libraries(imgui_lib PUBLIC glfw)
 
-  function(studio_embed_image filename output)
-    set(image "${CMAKE_CURRENT_SOURCE_DIR}/assets/${filename}")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${image}")
-    file(READ "${image}" bytes HEX)
+  add_library(studio_graphics STATIC src/app/studio_vulkan.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp)
+  target_include_directories(studio_graphics PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  target_include_directories(studio_graphics SYSTEM PRIVATE "${STUDIO_VULKAN_INCLUDE_DIR}")
+  target_compile_definitions(studio_graphics PRIVATE IMGUI_IMPL_VULKAN_NO_PROTOTYPES)
+  target_compile_definitions(studio_graphics PUBLIC GLFW_INCLUDE_NONE)
+  target_link_libraries(studio_graphics PUBLIC imgui_lib)
+
+  function(studio_embed_asset filename output)
+    set(asset "${CMAKE_CURRENT_SOURCE_DIR}/${filename}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${asset}")
+    file(READ "${asset}" bytes HEX)
     string(REGEX REPLACE "(..)" "0x\\1," bytes "${bytes}")
     string(REGEX REPLACE "(0x..,0x..,0x..,0x..,0x..,0x..,0x..,0x..,)" "\\1\n" bytes "${bytes}")
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/${output}.inc" CONTENT "${bytes}\n")
   endfunction()
-  studio_embed_image(welcome.jpg studio_welcome_image)
-  studio_embed_image(app-icon.png studio_app_icon)
+  studio_embed_asset(assets/welcome.jpg studio_welcome_image)
+  studio_embed_asset(assets/app-icon.png studio_app_icon)
+  studio_embed_asset(assets/ImGui_Studio_Logo_Transparent.png studio_internal_logo)
+  studio_embed_asset(third_party/tabler-icons/tabler-outline.ttf studio_tabler_outline)
+  studio_embed_asset(third_party/inter/welcome-display.ttf studio_welcome_display)
+  studio_embed_asset(third_party/inter/studio-regular.ttf studio_inter_regular)
+  studio_embed_asset(third_party/inter/studio-semibold.ttf studio_inter_semibold)
   add_library(studio_images STATIC src/widgets/studio_images.cpp)
   target_include_directories(studio_images PRIVATE ${stb_SOURCE_DIR})
-  target_link_libraries(studio_images PUBLIC studio_core imgui_lib)
+  target_link_libraries(studio_images PUBLIC studio_core studio_graphics)
 
   find_package(Threads REQUIRED)
+  include(cmake/StudioSyntax.cmake)
+  add_library(studio_code STATIC src/editor/studio_code.cpp src/editor/studio_semantic.cpp)
+  target_include_directories(studio_code PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(studio_code PRIVATE studio_core studio_syntax Threads::Threads)
   add_library(studio_assistant STATIC src/services/studio_assistant_panel.cpp src/services/studio_assistant_http.cpp
-    src/services/studio_assistant_vault.cpp src/services/studio_extensions.cpp src/services/studio_updates.cpp)
+    src/services/studio_assistant_vault.cpp src/services/studio_extensions.cpp src/services/studio_marketplace.cpp
+    src/services/studio_updates.cpp)
+  target_include_directories(studio_assistant SYSTEM PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/picosha2")
   target_link_libraries(studio_assistant PUBLIC studio_core imgui_lib PRIVATE Threads::Threads)
   if(WIN32)
     target_link_libraries(studio_assistant PRIVATE advapi32 bcrypt shell32)
@@ -185,36 +252,81 @@ if(BUILD_STUDIO_GUI)
     endif()
   endif()
 
+  target_include_directories(imgui_lib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  if(WIN32)
+    target_sources(imgui_lib PRIVATE src/app/studio_native_file.cpp)
+    target_link_libraries(imgui_lib PUBLIC ole32 shell32 uuid)
+  elseif(APPLE)
+    enable_language(OBJCXX)
+    target_sources(imgui_lib PRIVATE src/app/studio_native_file.mm)
+    set_property(TARGET imgui_lib PROPERTY OBJCXX_STANDARD 20)
+  else()
+    target_sources(imgui_lib PRIVATE src/app/studio_native_file_linux.cpp)
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+      pkg_check_modules(STUDIO_DBUS QUIET IMPORTED_TARGET dbus-1)
+      if(STUDIO_DBUS_FOUND)
+        target_compile_definitions(imgui_lib PRIVATE STUDIO_FILE_PORTAL)
+        target_link_libraries(imgui_lib PUBLIC PkgConfig::STUDIO_DBUS)
+      endif()
+    endif()
+  endif()
+
   add_executable(imgui_studio
     src/app/main.cpp
     src/editor/studio_ui.cpp
     src/editor/studio_preview.cpp
     src/editor/studio_canvas.cpp
     src/editor/studio_update_panel.cpp
+    src/editor/studio_secondary.cpp
   )
   set_target_properties(imgui_studio PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-  target_compile_definitions(studio_assistant PUBLIC STUDIO_APP_VERSION="${PROJECT_VERSION}")
+  target_compile_definitions(studio_assistant PUBLIC STUDIO_APP_VERSION="${STUDIO_VERSION}")
 
+  target_compile_definitions(imgui_studio PRIVATE STUDIO_BUILD_CONFIGURATION="$<CONFIG>")
+  find_package(Git QUIET)
+  if(GIT_FOUND)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" describe --always --dirty --abbrev=12
+      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE studio_build_revision
+      OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(studio_build_revision MATCHES "^[A-Za-z0-9._+-]+$")
+      target_compile_definitions(imgui_studio PRIVATE STUDIO_BUILD_REVISION="${studio_build_revision}")
+    endif()
+  endif()
   target_include_directories(imgui_studio PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
   )
 
   target_link_libraries(imgui_studio PRIVATE imgui_lib studio_images)
+  if(studio_wayland_bridge)
+    target_compile_definitions(imgui_studio PRIVATE STUDIO_WAYLAND_CHROME)
+  endif()
 
   if(APPLE)
+    enable_language(OBJCXX)
+    target_sources(imgui_studio PRIVATE src/app/studio_cocoa_chrome.mm src/app/studio_cocoa_documents.mm)
+    set_property(TARGET imgui_studio PROPERTY OBJCXX_STANDARD 20)
     target_link_libraries(imgui_lib PUBLIC "-framework Cocoa" "-framework IOKit" "-framework CoreVideo")
     set_target_properties(imgui_studio PROPERTIES
       MACOSX_BUNDLE TRUE
       OUTPUT_NAME "ImGui Studio"
       MACOSX_BUNDLE_BUNDLE_NAME "ImGui Studio"
       MACOSX_BUNDLE_GUI_IDENTIFIER "org.imguistudio.desktop"
+      MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/studio_macos_info.plist.in"
+      MACOSX_BUNDLE_INFO_STRING "ImGui Studio ${STUDIO_VERSION}"
       MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
       MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
   elseif(WIN32)
     set_target_properties(imgui_studio PROPERTIES WIN32_EXECUTABLE TRUE)
-    target_link_libraries(imgui_lib PUBLIC gdi32 opengl32 comdlg32)
+    target_link_libraries(imgui_studio PRIVATE comctl32 shell32)
+    target_link_libraries(imgui_lib PUBLIC gdi32 comdlg32)
   elseif(UNIX)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND GLFW_BUILD_X11)
+      find_package(X11 REQUIRED)
+      target_compile_definitions(imgui_studio PRIVATE STUDIO_X11_CHROME)
+      target_link_libraries(imgui_studio PRIVATE X11::X11)
+    endif()
     target_link_libraries(imgui_lib PUBLIC ${CMAKE_DL_LIBS} pthread)
   endif()
 
@@ -224,7 +336,7 @@ if(BUILD_STUDIO_GUI)
     target_compile_options(imgui_studio PRIVATE /utf-8)
   endif()
 
-  target_link_libraries(imgui_studio PRIVATE studio_core studio_assistant)
+  target_link_libraries(imgui_studio PRIVATE studio_core studio_assistant studio_code isfs_core)
   if(STUDIO_PACKAGING)
     include(packaging/StudioPackaging.cmake)
   endif()
@@ -235,7 +347,44 @@ option(BUILD_CORE_TEST "Build standalone C++20 core verification test" ON)
 if(BUILD_CORE_TEST OR (BUILD_STUDIO_GUI AND STUDIO_PACKAGING))
   enable_testing()
 endif()
+if(BUILD_CORE_TEST AND studio_wayland_bridge)
+  add_executable(verify_wayland_chrome tests/verify_wayland_chrome.cpp)
+  target_include_directories(verify_wayland_chrome PRIVATE src)
+  target_link_libraries(verify_wayland_chrome PRIVATE imgui_lib)
+  add_test(NAME WaylandChromeGeometry COMMAND verify_wayland_chrome)
+  add_test(NAME WaylandPatchIntegrity COMMAND "${CMAKE_COMMAND}"
+    "-DMODULE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/StudioWaylandGlfw.cmake"
+    "-DROOT=${CMAKE_CURRENT_BINARY_DIR}/wayland-patch-tests"
+    "-DARCHIVE=${studio_glfw_verified_archive}"
+    "-DPATCH=${studio_glfw_patch}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_wayland_patch.cmake")
+  option(STUDIO_TEST_WAYLAND_LIVE "Run native Wayland tests against the current compositor" OFF)
+  if(STUDIO_TEST_WAYLAND_LIVE)
+    add_test(NAME WaylandChromeLive COMMAND verify_wayland_chrome --wayland)
+    if(GLFW_BUILD_X11)
+      add_test(NAME WaylandBridgeX11Isolation COMMAND verify_wayland_chrome --x11)
+    endif()
+  endif()
+endif()
 if(BUILD_CORE_TEST)
+  find_package(Threads REQUIRED)
+  add_executable(verify_isfs tests/verify_isfs.cpp)
+  target_link_libraries(verify_isfs PRIVATE isfs_core Threads::Threads)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_compile_definitions(verify_isfs PRIVATE ISFS_TEST_NATIVE_FAILURES)
+    target_link_options(verify_isfs PRIVATE -Wl,--wrap=write -Wl,--wrap=fsync)
+  endif()
+  target_include_directories(verify_isfs SYSTEM PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/picosha2")
+  if(MSVC)
+    target_compile_options(verify_isfs PRIVATE /utf-8 /W4 /WX)
+  else()
+    target_compile_options(verify_isfs PRIVATE -Wall -Wextra -Werror)
+  endif()
+  add_test(NAME IsfsReaderTest COMMAND verify_isfs "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/isfs/minimal.isfs")
+  add_test(NAME IsfsWriterTest COMMAND verify_isfs "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/isfs/minimal.isfs" --writer)
+  add_test(NAME IsfsMigrationTest COMMAND verify_isfs --migration
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures" "${CMAKE_CURRENT_SOURCE_DIR}/examples")
+
   add_executable(verify_core tests/verify_core.cpp)
   target_link_libraries(verify_core PRIVATE studio_core)
   if(MSVC)
@@ -350,7 +499,7 @@ if(BUILD_CORE_TEST)
   add_test(NAME AppleCppExportGenerationTest COMMAND "${CMAKE_COMMAND}"
     "-DGENERATOR=$<TARGET_FILE:verify_codegen>"
     "-DPACKS=${studio_pack_directory}"
-    "-DVERSION=${PROJECT_VERSION}"
+    "-DVERSION=${STUDIO_VERSION}"
     "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/apple-export-checks"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_apple_export.cmake")
   option(STUDIO_TEST_APPLE_BUILD "Build generated macOS and iOS Simulator apps with Xcode" OFF)
@@ -361,13 +510,20 @@ if(BUILD_CORE_TEST)
     add_test(NAME AppleCppExportBuildTest COMMAND "${CMAKE_COMMAND}"
       "-DGENERATOR=$<TARGET_FILE:verify_codegen>"
       "-DPACKS=${studio_pack_directory}"
-      "-DVERSION=${PROJECT_VERSION}"
+      "-DVERSION=${STUDIO_VERSION}"
       "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/apple-build-checks"
       -DBUILD_APPLE=ON
       -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_apple_export.cmake")
     set_tests_properties(AppleCppExportBuildTest PROPERTIES TIMEOUT 720)
   endif()
   option(STUDIO_TEST_VULKAN_EXPORT "Compile and run the optional C++ Vulkan template" OFF)
+  if(BUILD_STUDIO_GUI OR STUDIO_TEST_VULKAN_EXPORT)
+    # Exercise the SDK actually pinned by the generated C++ project.
+    FetchContent_Declare(studio_export_imgui
+      URL https://codeload.github.com/ocornut/imgui/tar.gz/refs/tags/v1.91.5
+      URL_HASH SHA256=2aa2d169c569368439e5d5667e0796d09ca5cc6432965ce082e516937d7db254)
+    FetchContent_MakeAvailable(studio_export_imgui)
+  endif()
   set(STUDIO_VULKAN_TEST_ROOT "" CACHE PATH "Optional Vulkan SDK root for generated C++ tests")
   if(STUDIO_TEST_VULKAN_EXPORT)
     add_test(NAME GeneratedVulkanRuntime COMMAND "${CMAKE_COMMAND}"
@@ -376,7 +532,7 @@ if(BUILD_CORE_TEST)
       "-DBUILD_GENERATOR=${CMAKE_GENERATOR}"
       "-DVULKAN_ROOT=${STUDIO_VULKAN_TEST_ROOT}"
       "-DGLFW_SOURCE=${glfw_SOURCE_DIR}"
-      "-DIMGUI_SOURCE=${imgui_SOURCE_DIR}"
+      "-DIMGUI_SOURCE=${studio_export_imgui_SOURCE_DIR}"
       "-DSTB_SOURCE=${stb_SOURCE_DIR}"
       -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_vulkan_export.cmake")
     set_tests_properties(GeneratedVulkanRuntime PROPERTIES TIMEOUT 320)
@@ -439,6 +595,9 @@ if(BUILD_CORE_TEST)
       target_compile_options(verify_extensions PRIVATE -UNDEBUG)
     endif()
     add_test(NAME NativeExtensionCatalogTest COMMAND verify_extensions)
+    add_test(NAME ProjectFontLibraryTest COMMAND verify_extensions --fonts
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/inter/studio-regular.ttf"
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/inter/OFL.txt")
     add_executable(verify_updates tests/verify_updates.cpp)
     target_include_directories(verify_updates PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(verify_updates PRIVATE studio_assistant)
@@ -460,7 +619,7 @@ if(BUILD_CORE_TEST)
     target_compile_definitions(verify_build PRIVATE
       STUDIO_CMAKE_PATH="${CMAKE_COMMAND}"
       STUDIO_GLFW_SOURCE="${glfw_SOURCE_DIR}"
-      STUDIO_IMGUI_SOURCE="${imgui_SOURCE_DIR}")
+      STUDIO_IMGUI_SOURCE="${studio_export_imgui_SOURCE_DIR}")
     if(MSVC)
       target_compile_options(verify_build PRIVATE /utf-8 /UNDEBUG /W4 /WX)
     else()
@@ -503,6 +662,18 @@ if(BUILD_CORE_TEST)
         --rust-release "${STUDIO_RUST_TEST_CARGO}")
       set_tests_properties(NativeRustProjectBuildTest NativeRustReleaseBuildTest PROPERTIES TIMEOUT 480)
     endif()
+    find_package(OpenGL REQUIRED)
+    set(export_imgui "${studio_export_imgui_SOURCE_DIR}")
+    add_library(studio_export_imgui_lib STATIC
+      ${export_imgui}/imgui.cpp ${export_imgui}/imgui_draw.cpp
+      ${export_imgui}/imgui_tables.cpp ${export_imgui}/imgui_widgets.cpp
+      ${export_imgui}/misc/cpp/imgui_stdlib.cpp
+      ${export_imgui}/backends/imgui_impl_glfw.cpp
+      ${studio_knobs}/imgui-knobs.cpp)
+    target_include_directories(studio_export_imgui_lib PUBLIC ${export_imgui} ${export_imgui}/backends ${studio_knobs})
+    target_link_libraries(studio_export_imgui_lib PUBLIC glfw)
+    add_library(studio_export_opengl STATIC ${export_imgui}/backends/imgui_impl_opengl3.cpp)
+    target_link_libraries(studio_export_opengl PUBLIC studio_export_imgui_lib OpenGL::GL)
     set(generated_sources)
     foreach(case blank scene_inspector render_settings debug_console all_widgets edge empty window_chrome)
       list(APPEND generated_sources "${generated_dir}/${case}/runner.cpp" "${generated_dir}/${case}/peer.cpp")
@@ -519,7 +690,7 @@ if(BUILD_CORE_TEST)
     foreach(case blank scene_inspector render_settings debug_console all_widgets edge empty window_chrome)
       add_executable(generated_${case} "${generated_dir}/${case}/runner.cpp" "${generated_dir}/${case}/peer.cpp")
       add_dependencies(generated_${case} generate_cpp_cases)
-      target_link_libraries(generated_${case} PRIVATE imgui_lib)
+      target_link_libraries(generated_${case} PRIVATE studio_export_imgui_lib)
       if(MSVC)
         target_compile_options(generated_${case} PRIVATE /utf-8 /UNDEBUG /W4 /WX)
       else()
@@ -529,7 +700,7 @@ if(BUILD_CORE_TEST)
     endforeach()
     add_executable(generated_full "${generated_dir}/edge/full.cpp")
     add_dependencies(generated_full generate_cpp_cases)
-    target_link_libraries(generated_full PRIVATE imgui_lib)
+    target_link_libraries(generated_full PRIVATE studio_export_opengl)
     target_include_directories(generated_full PRIVATE ${stb_SOURCE_DIR})
     if(MSVC)
       target_compile_options(generated_full PRIVATE /utf-8 /W4 /WX)
@@ -539,18 +710,29 @@ if(BUILD_CORE_TEST)
     add_test(NAME GeneratedCppFullSmoke COMMAND generated_full --smoke-test)
     add_executable(generated_full_window_chrome "${generated_dir}/window_chrome/full.cpp")
     add_dependencies(generated_full_window_chrome generate_cpp_cases)
-    target_link_libraries(generated_full_window_chrome PRIVATE imgui_lib)
+    target_link_libraries(generated_full_window_chrome PRIVATE studio_export_opengl)
     add_test(NAME GeneratedCppWindowChromeSmoke COMMAND generated_full_window_chrome --smoke-test)
+    add_executable(verify_code tests/verify_code.cpp)
+    target_link_libraries(verify_code PRIVATE studio_code)
+    if(MSVC)
+      target_compile_options(verify_code PRIVATE /utf-8 /UNDEBUG)
+    else()
+      target_compile_options(verify_code PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME CodeHighlightingTest COMMAND verify_code)
+
     add_executable(verify_session_ui tests/verify_session_ui.cpp src/editor/studio_ui.cpp src/editor/studio_preview.cpp src/editor/studio_canvas.cpp)
-    target_sources(verify_session_ui PRIVATE src/editor/studio_update_panel.cpp)
+    target_sources(verify_session_ui PRIVATE src/editor/studio_update_panel.cpp src/editor/studio_secondary.cpp)
     target_include_directories(verify_session_ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(verify_session_ui PRIVATE studio_core imgui_lib studio_assistant studio_images)
+    target_link_libraries(verify_session_ui PRIVATE studio_core imgui_lib studio_assistant studio_images studio_code isfs_core)
     if(MSVC)
       target_compile_options(verify_session_ui PRIVATE /utf-8 /UNDEBUG)
     else()
       target_compile_options(verify_session_ui PRIVATE -UNDEBUG)
     endif()
-    add_test(NAME SessionRecoveryUiTest COMMAND verify_session_ui)
+    add_test(NAME SessionRecoveryUiTest COMMAND verify_session_ui
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/inter/studio-regular.ttf"
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/inter/OFL.txt")
     add_executable(verify_preview tests/verify_preview.cpp src/editor/studio_preview.cpp)
     target_include_directories(verify_preview PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(verify_preview PRIVATE studio_core imgui_lib studio_images)
@@ -562,10 +744,10 @@ if(BUILD_CORE_TEST)
     add_test(NAME NativeWidgetPreviewTest COMMAND verify_preview)
     add_test(NAME NativeImagePreviewTest COMMAND verify_preview --images)
     add_executable(verify_canvas tests/verify_canvas.cpp src/editor/studio_ui.cpp src/editor/studio_preview.cpp src/editor/studio_canvas.cpp)
-    target_sources(verify_canvas PRIVATE src/editor/studio_update_panel.cpp)
+    target_sources(verify_canvas PRIVATE src/editor/studio_update_panel.cpp src/editor/studio_secondary.cpp)
     target_include_directories(verify_canvas PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_definitions(verify_canvas PRIVATE STUDIO_EXAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples")
-    target_link_libraries(verify_canvas PRIVATE studio_core imgui_lib studio_assistant studio_images)
+    target_link_libraries(verify_canvas PRIVATE studio_core imgui_lib studio_assistant studio_images studio_code isfs_core)
     if(MSVC)
       target_compile_options(verify_canvas PRIVATE /utf-8 /UNDEBUG)
     else()

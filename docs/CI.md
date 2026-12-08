@@ -26,7 +26,7 @@ To check Wayland, start the editor in a Wayland session as described in [Reprodu
 
 ## macOS disk images
 
-Once the workflow is on the default branch, run **Actions → macOS packages → Run workflow**. Download `ImGuiStudio-macOS-arm64` and `ImGuiStudio-macOS-x86_64` from the completed run. Each artifact holds a DMG for macOS 15 or later and its SHA-256 checksum. The workflow mounts the image and checks the editor architecture, libraries, license, and documentation. Developer ID signing, notarization, and graphical startup are verified separately. To publish, attach each DMG and its checksum to the matching GitHub Release. [Packaging workflow](../.github/workflows/macos-package.yml)
+Pushing a release tag such as `v1.0.3` on a commit containing the workflow starts the packaging job. To build on demand, run **Actions → macOS packages → Run workflow** once the workflow is on the default branch. Download `ImGuiStudio-macOS-arm64` and `ImGuiStudio-macOS-x86_64` from the completed run. Each artifact holds a DMG for macOS 15 or later and its SHA-256 checksum. The workflow mounts the image and checks the editor architecture, libraries, license, and documentation. Developer ID signing, notarization, and graphical startup are verified separately. To publish, attach each DMG and its checksum to the matching GitHub Release. [Packaging workflow](../.github/workflows/macos-package.yml)
 
 ## Repeat the documentation check
 

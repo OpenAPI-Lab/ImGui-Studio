@@ -1,0 +1,76 @@
+# Prepare the editor's private GLFW source tree. The manifest is the only pin
+# for the tarball, patch, and the files that the patch is allowed to change.
+include("${CMAKE_CURRENT_LIST_DIR}/../third_party/glfw-wayland/manifest.cmake")
+set(studio_glfw_patch_dir "${CMAKE_CURRENT_LIST_DIR}/../third_party/glfw-wayland")
+set(studio_glfw_url "https://codeload.github.com/glfw/glfw/tar.gz/refs/tags/${studio_glfw_version}")
+
+function(studio_check_sha256 path expected)
+  if(NOT EXISTS "${path}")
+    message(FATAL_ERROR "Missing verified GLFW input: ${path}")
+  endif()
+  file(SHA256 "${path}" actual)
+  if(NOT actual STREQUAL expected)
+    message(FATAL_ERROR "GLFW SHA-256 mismatch for ${path}: expected ${expected}, got ${actual}")
+  endif()
+endfunction()
+
+function(studio_prepare_wayland_glfw root archive patch result)
+  studio_check_sha256("${patch}" "${studio_glfw_patch_sha256}")
+  file(MAKE_DIRECTORY "${root}")
+  file(LOCK "${root}/prepare.lock" GUARD FUNCTION TIMEOUT 120)
+  if(NOT archive)
+    set(archive "${root}/glfw-${studio_glfw_version}.tar.gz")
+    if(NOT EXISTS "${archive}")
+      if(FETCHCONTENT_FULLY_DISCONNECTED)
+        message(FATAL_ERROR "Offline Wayland build requires STUDIO_GLFW_ARCHIVE or an already cached GLFW tarball")
+      endif()
+      file(DOWNLOAD "${studio_glfw_url}" "${archive}.tmp"
+        EXPECTED_HASH "SHA256=${studio_glfw_sha256}" TLS_VERIFY ON
+        TIMEOUT 120 INACTIVITY_TIMEOUT 30)
+      file(RENAME "${archive}.tmp" "${archive}")
+    endif()
+  endif()
+  studio_check_sha256("${archive}" "${studio_glfw_sha256}")
+
+  set(identity "${studio_glfw_sha256}-${studio_glfw_patch_sha256}")
+  set(prepared "${root}/${identity}")
+  set(source "${prepared}")
+  if(NOT IS_DIRECTORY "${prepared}")
+    find_package(Git REQUIRED)
+    # Use a new temporary directory after an interrupted configure, then
+    # publish by rename on the same filesystem.
+    string(RANDOM LENGTH 12 ALPHABET 0123456789abcdef nonce)
+    set(staging "${root}/tmp-${nonce}")
+    file(MAKE_DIRECTORY "${staging}")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E tar xf "${archive}"
+      WORKING_DIRECTORY "${staging}" RESULT_VARIABLE unpacked)
+    if(NOT unpacked STREQUAL "0")
+      message(FATAL_ERROR "Unable to extract verified GLFW: ${unpacked}")
+    endif()
+    set(source "${staging}/glfw-${studio_glfw_version}")
+    set(apply "${CMAKE_COMMAND}" -E env --unset=GIT_DIR --unset=GIT_WORK_TREE --unset=GIT_INDEX_FILE
+      "GIT_CEILING_DIRECTORIES=${staging}"
+      "${GIT_EXECUTABLE}" -c core.autocrlf=false -c apply.ignoreWhitespace=no -c apply.whitespace=nowarn
+      -C "${source}" apply)
+    execute_process(COMMAND ${apply} --check "${patch}" RESULT_VARIABLE checked)
+    if(NOT checked STREQUAL "0")
+      message(FATAL_ERROR "The GLFW Wayland patch does not apply to the verified tarball")
+    endif()
+    execute_process(COMMAND ${apply} "${patch}" RESULT_VARIABLE applied)
+    if(NOT applied STREQUAL "0")
+      message(FATAL_ERROR "Unable to apply the GLFW Wayland patch")
+    endif()
+  endif()
+
+  foreach(entry IN LISTS studio_glfw_patched_files)
+    string(SUBSTRING "${entry}" 0 64 hash)
+    string(SUBSTRING "${entry}" 65 -1 file)
+    studio_check_sha256("${source}/${file}" "${hash}")
+  endforeach()
+  if(NOT source STREQUAL prepared)
+    file(RENAME "${source}" "${prepared}")
+    file(REMOVE_RECURSE "${staging}")
+  endif()
+  set("${result}" "${prepared}" PARENT_SCOPE)
+  set(studio_glfw_verified_archive "${archive}" PARENT_SCOPE)
+endfunction()

@@ -484,6 +484,7 @@ inline CanvasConfig readCanvas(const Json& j) {
   c.landscape = c.orientation != "portrait";
   c.width = read(j, "canvasWidth", c.width);
   c.height = read(j, "canvasHeight", c.height);
+  c.freePlacement = read(j, "freePlacement", c.freePlacement);
   require(c.width > 0 && c.height > 0, "canvas: dimensions must be positive");
   return c;
 }
@@ -494,6 +495,8 @@ inline Json canvasJson(const CanvasConfig& c) {
   Json out = fresh ? Json::object() : c.source;
   update(out, "canvasWidth", c.width, base.width, fresh);
   update(out, "canvasHeight", c.height, base.height, fresh);
+  if (c.freePlacement != base.freePlacement || out.contains("freePlacement"))
+    out["freePlacement"] = c.freePlacement;
   std::string orientation = c.orientation;
   if (c.landscape != base.landscape && orientation == base.orientation)
     orientation = c.landscape ? "landscape" : "portrait";
@@ -584,8 +587,10 @@ inline Json projectToJson(const StudioProject& p) {
   if (fresh || p.name != out.value("name", std::string())) out["name"] = p.name;
   out["style"] = ProjectJson::styleJson(p.style);
   if (fresh || out.contains("canvas") || p.canvas.width != 1280 || p.canvas.height != 720 ||
-      p.canvas.orientation != "landscape" || !p.canvas.landscape)
+      p.canvas.orientation != "landscape" || !p.canvas.landscape || p.canvas.freePlacement)
     out["canvas"] = ProjectJson::canvasJson(p.canvas);
+  if (p.projectFontId.empty()) out.erase("projectFont");
+  else out["projectFont"] = p.projectFontId;
   out["nodes"] = Json::array();
   for (const auto& n : p.nodes) out["nodes"].push_back(ProjectJson::nodeJson(n));
   return out;
@@ -603,6 +608,11 @@ inline ProjectLoadResult projectFromJson(const Json& j) {
     p.source = j; p.source.erase("nodes");
     p.name = j.at("name").get<std::string>();
     p.style = readStyle(j.at("style"));
+    if (j.contains("projectFont")) {
+      p.projectFontId = read(j,"projectFont",std::string{});
+      require(validProjectFontId(p.projectFontId),"project.projectFont: invalid local font ID");
+      p.source.erase("projectFont");
+    }
     if (j.contains("canvas")) p.canvas = readCanvas(j.at("canvas"));
     std::unordered_set<std::string> ids;
     for (const auto& node : j.at("nodes")) {

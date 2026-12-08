@@ -7,18 +7,23 @@
 #include "imguistudio/project/studio_snapshots.hpp"
 #include "imguistudio/project/studio_types.hpp"
 #include "imguistudio/project/studio_project_io.hpp"
+#include "imguistudio/project/isfs_studio.hpp"
+#include "imguistudio/project/studio_project_fonts.hpp"
 #include "imguistudio/localization/studio_locale.hpp"
 #include "imguistudio/widgets/studio_widget_library.hpp"
 #include "imguistudio/project/studio_session_store.hpp"
 #include "studio_preview.hpp"
 #include "studio_canvas.hpp"
+#include "studio_semantic.hpp"
 #include "studio_editor_appearance.hpp"
 #include "studio_editor_layout.hpp"
 #include "studio_project_file_picker.hpp"
 #include "services/studio_assistant_panel.hpp"
 #include "services/studio_extensions.hpp"
+#include "services/studio_marketplace.hpp"
 #include "services/studio_updates.hpp"
 
+#include <set>
 #include <string>
 #include <vector>
 
@@ -27,12 +32,28 @@ namespace ImGuiStudio {
 class StudioApp {
  public:
   explicit StudioApp(bool persistenceEnabled = true, std::optional<StudioProject> initialProject = std::nullopt,
-                     NativeImageCache* images = nullptr);
+                     NativeImageCache* images = nullptr, Code::Highlight::ReadyCallback generatedCodeReady = nullptr);
   void renderFrame();
+  void renderNativeSettings(StudioWindowChrome* chrome=nullptr, NativeImageCache* images=nullptr);
+  void openNativeSettings(int section = -1);
+  bool nativeSettingsOpen() const { return settingsDraft_.has_value(); }
+  std::string nativeSettingsTitle() const { return std::string("ImGui Studio — ") + locale_.text(StudioText::WelcomeSettings); }
+  bool takeSettingsMainFocusRequest() { return std::exchange(settingsMainFocus_,false); }
+  bool takeSettingsRaiseRequest() { return std::exchange(settingsRaise_,false); }
+  void cancelNativeSettings();
+  void failNativeSettings();
+  std::optional<double> nextIdleWorkDelay() const;
+  void setWindowChrome(StudioWindowChrome* chrome) { windowChrome_ = chrome; }
   bool requestClose();
+  bool requestOpenDocument(const std::filesystem::path& path);
+  const std::filesystem::path& projectPath() const { return projectPath_; }
+  void checkpointRecovery() { persistSession(); }
   bool shouldClose() const { return quitRequested_; }
   ImVec4 workspaceColor() const { return editorColor(editorPalettes[appearance_.palette].workspace); }
   const StudioProject& project() const { return project_; }
+  const ProjectFontAsset* activeProjectFont();
+  const ProjectFontAsset* marketplaceSample() const { return showWidgetStore_ ? marketplace_.sample() : nullptr; }
+  void setPreparedProjectFont(const std::string& id) { preparedProjectFont_ = id; }
   const std::string& selectedNodeId() const {
     static const std::string empty;
     return selectedIds_.empty() ? empty : selectedIds_.back();
@@ -43,11 +64,13 @@ class StudioApp {
   const std::vector<PreviewItem>& editTargets() const { return hierarchyItems_; }
 
  private:
+  StudioWindowChrome* windowChrome_ = nullptr;
   StudioProject project_;
   std::vector<StudioProject> past_;
   std::vector<StudioProject> future_;
   SnapshotManager snapshots_;
   std::optional<StudioProject> previewProject_;
+  bool previewScrollReset_ = true;
   NativePreview previewRenderer_;
   NativePreview designRenderer_;
   PlotSeriesEditor plotEditor_;
@@ -59,15 +82,31 @@ class StudioApp {
   struct CanvasPan { ImVec2 pointer, offset; };
   std::optional<CanvasPan> canvasPan_;
   std::filesystem::path projectPath_;
+  std::unique_ptr<Isfs::Reader> isfsRevision_;
+  bool projectEditable_ = true;
   bool welcomeOpen_ = false;
-  bool welcomeNewsDismissed_ = false;
+  bool showCommunity_ = false, showNotifications_ = false;
+  std::optional<StudioText> pendingSecondaryFocus_;
+  void focusSecondary(StudioText title);
+  bool newsRead_ = false, newsDismissed_ = false;
+  std::string latestUpdateNotice_, readUpdateNotice_, dismissedUpdateNotice_;
+  StudioUpdates::Status previousUpdateStatus_ = StudioUpdates::Status::Idle;
+  std::optional<StudioText> updateFailureNotice_;
+  bool updateFailureRead_ = false, updateFailureDismissed_ = false;
+  std::vector<std::filesystem::path> thirdPartyLicenses_;
+  std::optional<std::filesystem::path> noticeDirectory_;
+  std::optional<Json> contributorRegistry_;
+  std::filesystem::path selectedThirdPartyLicense_;
+  std::string thirdPartyLicenseText_, studioLicenseText_;
+  bool aboutResourcesLoaded_ = false;
+  bool welcomeAllRecent_ = false;
   StudioLocale locale_;
   EditorAppearance appearance_;
-  std::optional<size_t> pendingLanguage_;
   NativeImageCache* images_ = nullptr;
   StudioWidgetLibrary widgetLibrary_;
   std::shared_ptr<StudioExtensionCatalog> extensions_ = std::make_shared<StudioExtensionCatalog>();
   bool showWidgetLibrary_ = false;
+  bool showWidgetStore_ = false;
   bool exportLibraryWidget_ = false;
   size_t widgetBaseIndex_ = 0;
   std::string librarySelection_, libraryName_, libraryImportPath_, libraryExportPath_, libraryStatus_;
@@ -86,12 +125,25 @@ class StudioApp {
   std::string savedState_;
   std::string fileStatus_;
   std::string fileError_;
-  char projectPathBuf_[4096] = "";
+  std::string exportPath_;
   std::string imagePath_, imageEditNode_, imageError_;
   enum class PendingAction { None, New, Open, Exit };
   enum class FileDialog { None, Open, SaveAs, ExportCpp, ExportAndroid, ExportMacOS, ExportIOS,
                           ExportPython, ExportCSharp, ExportJava, ExportC, ExportRust };
   PendingAction pendingAction_ = PendingAction::None;
+  std::filesystem::path pendingDocument_;
+  struct NewProjectSetup {
+    std::string name = "MyProject";
+    std::string location;
+    int device = 0, width = 1280, height = 720;
+    bool addWindow = true, title = true, close = false;
+    bool confirmExisting = false;
+    std::optional<bool> replaceAdopt;
+    std::optional<Isfs::DestinationRevision> replaceRevision;
+    std::string error;
+  };
+  std::optional<NewProjectSetup> newProject_;
+  bool openNewProject_ = false;
   FileDialog fileDialog_ = FileDialog::None;
   CppRenderer exportCppRenderer_ = CppRenderer::OpenGL;
   std::array<std::string, 3> cppPackPaths_;
@@ -101,12 +153,26 @@ class StudioApp {
   bool interactiveEdit_ = false;
   bool canvasNeedsSync_ = true;
   std::map<std::string, std::array<float, 4>> canvasGeometry_;
-  bool confirmOverwrite_ = false;
-  ProjectFileBrowser fileBrowser_;
-  std::filesystem::path selectedProjectFile_;
+  std::string pickerPath_;
+  std::filesystem::path overwritePath_;
+  std::optional<Isfs::DestinationRevision> overwriteRevision_;
   bool openProjectPicker_ = false;
-  bool showAppearance_ = false;
-  bool showUpdates_ = false;
+  struct SettingsDraft {
+    EditorAppearance baseline;
+    size_t language;
+    StudioUpdatePreferences updates;
+    int section = 0;
+    std::string error;
+    std::array<std::optional<bool>,4> designerPanels{};
+    bool startupChanged=false, previewsChanged=false;
+  };
+  std::optional<SettingsDraft> settingsDraft_;
+  bool settingsWindowFailed_ = false, settingsMainFocus_ = false, settingsRaise_ = false;
+  StudioApp* settingsHost_ = nullptr;
+  bool applyNativeSettings();
+  bool showUpdates_ = false, updatesFocus_ = false;
+  void openUpdates();
+  int aboutDetail_ = 0;
   StudioUpdates updates_;
   std::optional<StudioText> updatesError_;
   bool appearanceDirty_ = true;
@@ -122,17 +188,27 @@ class StudioApp {
   std::string recoveryOriginPath_;
 
   std::vector<std::string> selectedIds_;
+  std::string designTabRoot_;
+  std::optional<std::array<int, 2>> canvasDimensions_;
+  bool openCanvasDimensions_ = false;
   bool widgetShortcutFocus_ = false;
   bool focusWidgetInspector_ = false;
   bool previewMode_ = false;
+  bool ideOpen_ = false;
   bool lastPreviewMode_ = false;
   bool snapToGrid_ = true;
+  bool snapFreeToGrid_ = false, showCanvasGuides_ = true;
+  bool snapEnabled() const { return project_.canvas.freePlacement ? snapFreeToGrid_ : snapToGrid_; }
   EditorLayout layout_;
   bool layoutDirty_ = false;
+  bool useInitialDesignerLayout_ = false;
   bool showHistoryPanel_ = false;
   bool showBuildPanel_ = false;
   bool showAssistant_ = false;
+  enum class DesignerRailTool { None, Widgets, Hierarchy, Code, Assistant };
+  DesignerRailTool designerRailTool_ = DesignerRailTool::Widgets;
   StudioAssistantPanel assistant_;
+  std::optional<ImVec4> assistantDock_;
   NativeBuild nativeBuild_;
   BuildProfileStore buildProfiles_;
   std::string buildProfileStatus_;
@@ -145,6 +221,20 @@ class StudioApp {
   CppEmitMode cppMode_ = CppEmitMode::Header;
   TargetLanguage codeLanguage_ = TargetLanguage::Cpp;
   std::optional<GeneratedCpp> codePreview_;
+  std::optional<CppBundle> ideBundle_;
+  CppRenderer ideCppRenderer_ = CppRenderer::OpenGL;
+  std::string ideSelectedFile_;
+  bool ideDocumentClosed_ = false;
+  bool ideExplorerVisible_ = true;
+  bool ideCompactExplorer_ = false;
+  Code::Highlight generatedHighlight_, workspaceHighlight_;
+  Code::Semantic semanticHighlight_;
+  std::string workspaceSelection_, workspaceOriginal_, workspaceBuffer_, workspaceError_, newWorkspaceName_;
+  std::optional<std::map<std::string, std::filesystem::path>> workspaceFileList_;
+  bool showNewWorkspaceFile_ = false, workspaceText_ = false;
+  bool launchCombinedPreview_ = false;
+  bool refreshIdeBundle_ = false;
+  std::optional<StudioProject> pendingWorkspaceMetadata_;
   int64_t lastEditMs_ = 0;
   bool pendingAutoSave_ = false;
 
@@ -159,18 +249,25 @@ class StudioApp {
   bool saveProjectTo(const std::filesystem::path& path, bool allowReplace);
   void requestProjectPicker(FileDialog mode);
   void renderProjectFilePicker();
-  void renderAppearance();
   void renderUpdates();
-  bool openProject(const std::filesystem::path& path);
+  bool openProject(const std::filesystem::path& path, bool loadHistory = true);
   void rememberProject(const std::filesystem::path& path);
   void renderWelcome();
   void renderWelcomeToolbar(float width);
   void renderWelcomeProjects(float width);
   void renderWelcomeFeature(float width, bool compact);
-  void renderLanguageChoices();
+  void renderWorkspaceTitle();
+  void renderWorkspaceChrome();
+  void renderDesignerDevices(bool toolbar);
+  void renderDesignerAlignment(bool toolbar);
+  void renderCanvasDimensions();
+  void renderDesignTabs();
+  void renderCodeActions(bool fileExplorer);
   const char* tr(StudioText key) const { return locale_.text(key); }
   std::string label(StudioText key, float maxWidth = 0.0f) const;
   void renderProjectDialogs();
+  void renderNewProject();
+  bool createProjectFromSetup(bool adopt, bool replace = false);
   void captureSnapshot(const std::string& label, SnapshotKind kind, bool skipSame = false);
   void bindHistory(const std::filesystem::path& path, bool loadExisting);
   void persistSession();
@@ -187,13 +284,61 @@ class StudioApp {
   void addWidgetToSelection(WidgetType type, const char* preset = nullptr);
   void insertWidgetIntoSelection(ImGuiNode node);
   void renderWidgetLibrary();
+  void renderWidgetLibraryContent();
+  void renderWidgetStore();
+  StudioMarketplace marketplace_;
+  std::string storeSearch_;
+  std::map<std::string,std::string> marketFontChoices_;
+  bool storeFocusSearch_ = false, storeCheckedCommunity_ = false;
+  std::string widgetSearch_;
+  std::set<std::string> widgetFavorites_;
+  bool showWidgetFavorites_ = false;
+  enum class StorePage { All, Widgets, Extensions, Fonts, Installed, Library, ImportedFonts, Updates, Sources };
+  StorePage storePage_ = StorePage::All;
+  bool storeNativeOnly_ = false;
+  bool storeSortByName_ = false;
+  bool storeImportWidget_ = false;
+  struct ProjectFontPanel {
+    bool open = false, focus = false, confirmed = false, distribute = false, restricted = false;
+    struct Entry {
+      std::string id, name;
+      bool commercialRestricted = false;
+      unsigned embeddingFlags = 0;
+      bool official = false;
+    };
+    std::filesystem::path fontFile, noticeFile;
+    std::string selection, status;
+    std::vector<Entry> entries;
+  } projectFontPanel_;
+  std::string cachedProjectFontId_, preparedProjectFont_;
+  std::optional<ProjectFontAsset> cachedProjectFont_;
+  void openProjectFonts();
+  void renderProjectFonts();
+  void renderProjectFontContent();
+  void openStoreFonts();
+  std::string repositoryUrl_;
+  std::optional<StudioText> repositoryNotice_;
+  void renderMarketSources();
+  void renderRepositoryManager();
+  void renderMarketUpdates();
+  void renderMarketTypeface(const char* family, bool installedOnly);
+  bool showAboutStudio_ = false;
+  void renderAboutStudio();
+  void renderCommunity();
+  void renderNotifications();
+  void renderSecondaryWindows();
+  bool hasUnreadNotifications() const;
+  void observeUpdateNotifications();
   void renderExtensionCatalog();
+  void renderStoreBanner();
+  void openStoreLibrary(bool importWidget);
   void openWidgetDraft(std::string name, const ImGuiNode* base, const LibraryWidget* original = nullptr);
   void renderWidgetDraftToolbar();
   void handleWidgetDraftAction();
   void renderTopMenuBar();
   void renderWidgetPalette(float x, float y, float width, float height);
-  void renderPanelHeading(StudioText title, bool& visible);
+  bool beginWorkspacePanel(const char* id, EditorPanel panel, ImVec2 position, ImVec2 size);
+  bool renderPanelHeading(StudioText title, EditorPanel panel, bool& visible);
   bool renderPanelSplitter(const char* id, ImVec2 pos, ImVec2 size, bool vertical, float current,
                           float maximum, float& preferred, bool reverse = false);
   void renderHierarchy(float x, float y, float width, float height);
@@ -204,7 +349,21 @@ class StudioApp {
   void resetCanvasView();
   void renderRightInspector(float x, float y, float w, float h);
   bool renderImageProperties(ImGuiNode& node, const StudioProject& edited);
-  void renderCodeDrawer(float x, float y, float w, float h);
+  void renderDesigner();
+  void renderPreviewWorkspace();
+  void renderPreviewCommands();
+  void resetPreview();
+  void renderCodeDrawer(float x, float y, float w, float h, bool fileExplorer = false);
+  void renderIdeFiles(const CppBundle& bundle);
+  void renderIdeExplorer(const CppBundle& bundle, bool compact);
+  void renderIdeDocument(const CppBundle& bundle, bool compact);
+  void renderNewWorkspaceFile();
+  bool saveWorkspaceFile();
+  void openWorkspaceFile(const std::string& name);
+  bool workspaceDirty() const { return workspaceText_ && workspaceBuffer_ != workspaceOriginal_; }
+  void resetWorkspaceEditor();
+  void startCombinedPreview();
+  std::optional<std::filesystem::path> customPreviewPath() const;
   void renderVersionHistoryWindow();
   void renderBuildWindow();
   void renderDiagnosticSource();

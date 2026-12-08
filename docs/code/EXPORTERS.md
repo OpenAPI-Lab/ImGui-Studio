@@ -27,3 +27,6 @@ Generators produce code, diagnostics, and line ranges. Bundles add a host, asset
 
 Run `CppExportGenerationTest`, the `GeneratedCpp_*` tests, and Android/Apple generation tests. For each language, select its runtime test from [validation](../VALIDATION.md).
 
+## Project fonts
+
+The desktop C++ bundle resolves the selected `projectFont` only when the caller supplies the matching local asset. `includeCppProjectFont()` checks the declaration, notice and embedding flags before adding code. It embeds original bytes in `studio_project_font.cpp`, initializes Dear ImGui before rendering, and copies `LICENSE.project-font.txt` beside the executable and into the CMake installation. The other targets use their default font and report the omission. `ProjectFontLibraryTest` exercises both authorization outcomes, malformed or restricted input and the preservation of the notice.

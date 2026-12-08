@@ -15,9 +15,22 @@ The [architecture](ARCHITECTURE.md) explains why these layers are arranged this 
 | [`.github/workflows/apple-exports.yml`](../.github/workflows/apple-exports.yml) | Builds test exports for macOS and iOS Simulator with Xcode. |
 | [`cmake/ImGuiStudio.cmake`](../cmake/ImGuiStudio.cmake) | Defines targets, pinned dependencies, templates, tests, and executable settings. |
 | [`packaging/StudioPackaging.cmake`](../packaging/StudioPackaging.cmake) | Installs binaries, docs, licenses, and icons and configures CPack. |
-| [`packaging/make_icons.py`](../packaging/make_icons.py) | Generates packaging icons. |
+| [`packaging/studio_setup_ui.nsh`](../packaging/studio_setup_ui.nsh) | Windows Setup license, component choices, and completion actions. |
+| [`packaging/setup/CMakeLists.txt`](../packaging/setup/CMakeLists.txt) | Builds the 32-bit Windows presentation DLL for the NSIS process. |
+| [`packaging/setup/setup_window.cpp`](../packaging/setup/setup_window.cpp) | Connects the custom window and page layouts to NSIS controls. |
+| [`packaging/setup/setup_paint.hpp`](../packaging/setup/setup_paint.hpp) and [`setup_paint.cpp`](../packaging/setup/setup_paint.cpp) | Draw the installer through Win32 GDI and GDI+ without a Vulkan loader. |
+| [`packaging/setup/style.hpp`](../packaging/setup/style.hpp) | Dimensions, colors and page order shared by the setup presenters. |
+| [`packaging/setup/ready_badge.hpp`](../packaging/setup/ready_badge.hpp) | Shared rasterization of the installer completion badge. |
+| [`packaging/setup/portable/CMakeLists.txt`](../packaging/setup/portable/CMakeLists.txt) | Builds the native Linux and macOS software-rendered setup package. |
+| [`packaging/setup/portable/setup_main.cpp`](../packaging/setup/portable/setup_main.cpp) | Draws the six setup pages with Dear ImGui and SDL2 and runs file operations on a worker. |
+| [`packaging/setup/portable/setup_files.hpp`](../packaging/setup/portable/setup_files.hpp) and [`setup_files.cpp`](../packaging/setup/portable/setup_files.cpp) | Stage, copy and publish a per-user installation. |
+| [`packaging/make_setup_art.ps1`](../packaging/make_setup_art.ps1) | Builds the Setup side panel from the official logo and a violet background. |
+| [cmake/StudioSyntax.cmake](../cmake/StudioSyntax.cmake) | Verifies source archives and compiles the runtime and grammars. |
+| [packaging/studio_syntax_queries.hpp.in](../packaging/studio_syntax_queries.hpp.in) | Embeds local highlight queries. |
+| [`packaging/make_icons.py`](../packaging/make_icons.py) | Stages the approved package icons. |
 | [`packaging/imgui-studio.desktop`](../packaging/imgui-studio.desktop) | Editor entry for Linux desktop application menus. |
 | [`packaging/verify_package.py`](../packaging/verify_package.py) | Checks SHA-256, licenses, ZIP startup, and isolated DEB lifecycle. |
+| [`packaging/windows_runtime_licenses.py`](../packaging/windows_runtime_licenses.py) | Stages DLL notices and prepares the corresponding source archive. |
 | [`packaging/verify_windows_installer.ps1`](../packaging/verify_windows_installer.ps1) | Checks the EXE, shortcuts, registry, and removal through an install lifecycle. |
 | [`packaging/studio_knobs_sources.hpp.in`](../packaging/studio_knobs_sources.hpp.in) | Embeds pinned knob sources and license. |
 | [`packaging/studio_status_source.hpp.in`](../packaging/studio_status_source.hpp.in) | Embeds status controls for generated projects. |
@@ -28,11 +41,32 @@ The [architecture](ARCHITECTURE.md) explains why these layers are arranged this 
 | File or directory | Responsibility |
 | --- | --- |
 | [`src/editor/studio_editor_appearance.hpp`](../src/editor/studio_editor_appearance.hpp) | Editor palettes, rounding, and persisted preferences. |
+| [`src/editor/studio_design.hpp`](../src/editor/studio_design.hpp) | Shared metrics, type roles, icon strokes and logo fitting. |
+| [`src/editor/studio_glyphs.inc`](../src/editor/studio_glyphs.inc) | Semantic roles and pinned Tabler outline code points. |
 | [`src/editor/studio_editor_layout.hpp`](../src/editor/studio_editor_layout.hpp) | Panel sizes and visibility stored in Studio state. |
-| [`src/editor/studio_project_file_picker.hpp`](../src/editor/studio_project_file_picker.hpp) | Folder navigation, JSON project listing, and save destination. |
+| [studio_project_file_picker.hpp](../src/editor/studio_project_file_picker.hpp) | Finds the initial home folder for a chooser. |
+| [studio_native_file.hpp](../src/app/studio_native_file.hpp) | Shared open, save and directory requests and the separate cancellation and unavailable outcomes. |
+| [studio_native_file.cpp](../src/app/studio_native_file.cpp) | Windows common item dialogs with UTF-16 paths and filesystem selection. |
+| [studio_native_file_linux.cpp](../src/app/studio_native_file_linux.cpp) | Linux XDG Desktop Portal FileChooser and fallback to an available desktop chooser. |
+| [studio_native_file.mm](../src/app/studio_native_file.mm) | AppKit open, save and directory panels on macOS. |
+| [studio_workspace_files.hpp](../src/editor/studio_workspace_files.hpp) | Locates files within a project workspace and applies the selected scope. |
 | [`src/app/main.cpp`](../src/app/main.cpp) | Startup, frame loop, and window and font smoke modes. |
+| [`src/app/studio_vulkan.hpp`](../src/app/studio_vulkan.hpp) | Public renderer lifecycle and texture interface. |
+| [`src/app/studio_vulkan.cpp`](../src/app/studio_vulkan.cpp) | Vulkan loader, device, presentation, synchronization and resource ownership. |
+| [`src/app/studio_window_chrome.hpp`](../src/app/studio_window_chrome.hpp) | Native frame integration and window commands. |
+| [`src/app/studio_cocoa_chrome.mm`](../src/app/studio_cocoa_chrome.mm) | AppKit title bar. |
+| [`src/app/studio_cocoa_documents.mm`](../src/app/studio_cocoa_documents.mm) | Receives project files from Finder. |
+| [`src/app/studio_x11_chrome.hpp`](../src/app/studio_x11_chrome.hpp) | X11 window gestures. |
+| [`src/app/studio_wayland_chrome.hpp`](../src/app/studio_wayland_chrome.hpp) | Wayland decoration negotiation and window hit regions. |
 | [`src/editor/studio_ui.hpp`](../src/editor/studio_ui.hpp) | StudioApp state, editing, windows, and editor services. |
 | [`src/editor/studio_ui.cpp`](../src/editor/studio_ui.cpp) | Navigation, dialogs, files, library, export, and Build panel. |
+| [`src/editor/studio_secondary.cpp`](../src/editor/studio_secondary.cpp) | Secondary windows, Settings draft, notifications, and local credits and licenses. |
+| [`src/editor/studio_secondary.hpp`](../src/editor/studio_secondary.hpp) | Shared secondary surfaces, headings, and actions. |
+| [src/editor/studio_code.hpp](../src/editor/studio_code.hpp) | Source snapshots, UTF-8 spans, and highlight layers. |
+| [src/editor/studio_code.cpp](../src/editor/studio_code.cpp) | Background incremental parsing and viewport queries. |
+| [src/editor/studio_semantic.hpp](../src/editor/studio_semantic.hpp) | Optional local semantic provider interface. |
+| [src/editor/studio_semantic.cpp](../src/editor/studio_semantic.cpp) | LSP transport, revision and workspace checks, and position encodings. |
+| [src/editor/studio_file_kind.hpp](../src/editor/studio_file_kind.hpp) | Shared extension, icon, and language registry. |
 | [`src/editor/studio_update_panel.cpp`](../src/editor/studio_update_panel.cpp) | Updates panel and user actions. |
 | [`src/editor/studio_canvas.hpp`](../src/editor/studio_canvas.hpp) | Canvas observations and gesture contracts. |
 | [`src/editor/studio_canvas.cpp`](../src/editor/studio_canvas.cpp) | Coordinates, dragging, selection, hierarchy, and edit commits. |
@@ -45,11 +79,14 @@ The [architecture](ARCHITECTURE.md) explains why these layers are arranged this 
 | [`src/widgets/studio_chart3d.hpp`](../src/widgets/studio_chart3d.hpp) | Renders 3D charts in preview. |
 | [`src/services/studio_extensions.hpp`](../src/services/studio_extensions.hpp) | Catalog types and entries consumed by the editor. |
 | [`src/services/studio_extensions.cpp`](../src/services/studio_extensions.cpp) | Verifies pinned content and persists installation state. |
+| [`src/services/studio_marketplace.hpp`](../src/services/studio_marketplace.hpp) | Source preferences and independent connection state. |
+| [`src/services/studio_marketplace.cpp`](../src/services/studio_marketplace.cpp) | Asynchronous checks, SHA-256 verification and the reviewed font lifecycle. |
 | [`src/services/studio_assistant_panel.hpp`](../src/services/studio_assistant_panel.hpp) | Assistant panel and conversation state and contract. |
 | [`src/services/studio_assistant_panel.cpp`](../src/services/studio_assistant_panel.cpp) | Requests, settings, credential dialogs, and proposal review. |
 | [`src/services/studio_assistant_http.hpp`](../src/services/studio_assistant_http.hpp) | Transport interface used by the assistant. |
 | [`src/services/studio_assistant_http.cpp`](../src/services/studio_assistant_http.cpp) | libcurl HTTP connection and response handling. |
 | [`src/services/studio_updates.hpp`](../src/services/studio_updates.hpp) | Update preferences and status types. |
+| [`src/services/studio_frame_requests.hpp`](../src/services/studio_frame_requests.hpp) | Shared redraw requests for completed background work and visible animations. |
 | [`src/services/studio_updates.cpp`](../src/services/studio_updates.cpp) | Release selection and verified download. |
 | [`src/services/studio_assistant_vault.hpp`](../src/services/studio_assistant_vault.hpp) | Credential vault interface. |
 | [`src/services/studio_assistant_vault.cpp`](../src/services/studio_assistant_vault.cpp) | WinCred, Secret Service, and Keychain adapters. |
@@ -62,7 +99,18 @@ The [architecture](ARCHITECTURE.md) explains why these layers are arranged this 
 | [`include/imguistudio/project/studio_widget_registry.inc`](../include/imguistudio/project/studio_widget_registry.inc) | Maps types to names and internal catalog metadata. |
 | [`include/imguistudio/project/studio_serialization.hpp`](../include/imguistudio/project/studio_serialization.hpp) | Converts JSON and model, validates bounds, and preserves extra fields. |
 | [`include/imguistudio/project/studio_document_edit.hpp`](../include/imguistudio/project/studio_document_edit.hpp) | Validates insert, move, reorder, and position operations. |
+| [`include/imguistudio/project/studio_project_fonts.hpp`](../include/imguistudio/project/studio_project_fonts.hpp) | TrueType validation and atomic local font records with original legal notices. |
 | [`include/imguistudio/project/studio_project_io.hpp`](../include/imguistudio/project/studio_project_io.hpp) | Bounded reads, temporary-file saves, and change checks. |
+| [`include/imguistudio/project/isfs_reader.hpp`](../include/imguistudio/project/isfs_reader.hpp) | ISFS selective reading and validation API. |
+| [`src/project/isfs_reader.cpp`](../src/project/isfs_reader.cpp) | Container input, range checks, and SHA-256 verification. |
+| [`include/imguistudio/project/isfs_writer.hpp`](../include/imguistudio/project/isfs_writer.hpp) | Save requests and confirmed revisions. |
+| [`src/project/isfs_writer.cpp`](../src/project/isfs_writer.cpp) | Replacement saves, precommit validation, and writer coordination. |
+| [`src/project/isfs_write_detail.hpp`](../src/project/isfs_write_detail.hpp) | Revision checks and verified copies for transactions. |
+| [`include/imguistudio/project/isfs_migration.hpp`](../include/imguistudio/project/isfs_migration.hpp) | Legacy JSON project preview and conversion. |
+| [`src/project/isfs_migration.cpp`](../src/project/isfs_migration.cpp) | Migration, workspace inventory, and reconstructed design checks. |
+| [`include/imguistudio/project/isfs_studio.hpp`](../include/imguistudio/project/isfs_studio.hpp) | ISFS opening and save adapter for the Studio editor model. |
+| [`src/project/isfs_detail.hpp`](../src/project/isfs_detail.hpp) | Internal contracts between the reader and validator. |
+| [`src/project/isfs_model.cpp`](../src/project/isfs_model.cpp) | Bounded JSON, catalog, and design validation. |
 | [`include/imguistudio/project/studio_utf8_path.hpp`](../include/imguistudio/project/studio_utf8_path.hpp) | UTF-8 path conversion for the UI, JSON, and processes. |
 | [`include/imguistudio/project/studio_snapshots.hpp`](../include/imguistudio/project/studio_snapshots.hpp) | Versions, comparison, and retention policy. |
 | [`include/imguistudio/project/studio_session_store.hpp`](../include/imguistudio/project/studio_session_store.hpp) | Checkpoints, durable history, locks, and state directory. |
@@ -136,6 +184,7 @@ The [architecture](ARCHITECTURE.md) explains why these layers are arranged this 
 | [`tests/verify_canvas.cpp`](../tests/verify_canvas.cpp) | Canvas gestures, selection, and editing. |
 | [`tests/verify_preview.cpp`](../tests/verify_preview.cpp) | Interaction, geometry, and image rendering. |
 | [`tests/verify_session_ui.cpp`](../tests/verify_session_ui.cpp) | Recovery dialog behavior. |
+| [tests/verify_code.cpp](../tests/verify_code.cpp) | Grammar, incremental changes, precedence, and Unicode positions. |
 | [`tests/verify_codegen.cpp`](../tests/verify_codegen.cpp) | Language generation, fixtures, and test outputs. |
 | [`tests/studio_chrome_interactions.hpp`](../tests/studio_chrome_interactions.hpp) | Helps verify custom title bars in generated projects. |
 | [`tests/verify_status_widgets.cpp`](../tests/verify_status_widgets.cpp) | Projects with toggles, spinners, and circular progress. |

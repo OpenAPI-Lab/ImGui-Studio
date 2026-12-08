@@ -2,15 +2,26 @@
 
 [Español](CHANGELOG.es.md)
 
-## Unreleased
+## 2.0.0 Alpha
+
+- Redesigned Welcome, Designer, IDE, and Marketplace with a shared visual system, Inter, Tabler Icons, seven palettes, and six interface languages.
+- Studio renders with Vulkan and schedules frames in response to input and visual changes. Desktop C++ exports can target OpenGL or Vulkan.
+- New projects use the ISFS 1.0 container. You can still open JSON designs and save an ISFS copy with **Save As**. [Project format and migration](docs/PROJECT_FORMAT.md)
+- The Designer supports free placement, alignment, Favorites, and movable, resizable panels. Interactive Preview retains the project design. Desktop C++ preview can include handwritten Dear ImGui code.
+- The IDE edits workspace files and shows generated code with offline Tree-sitter highlighting. Semantic highlighting can use an optional external language server configured for a trusted workspace.
+- The Marketplace distinguishes directly installable catalog content, downloadable sources for manual integration, and your local library. It supports reviewed project fonts with license notices.
+- The Windows setup wizard can upgrade an existing installation and includes offline license notices. The 1.x updater cannot detect the suffixed Alpha tag. Download this release manually when upgrading from 1.0.3. [Installation and update guide](docs/INSTALLATION.md)
+
+The editor requires a Vulkan 1.1 device and presentation support. macOS runtime and DMG validation remain pending. Widget coverage varies by export target. [Capabilities and validation](docs/CAPABILITIES.md)
+
+## 1.0.3 — 2026-12-02
 
 - Resize handles between editor panels appear on hover or drag. Adjacent panels share a continuous background.
-
 - C++ exports require C++20 on desktop, Android, macOS, and iOS. The native backend in C exports and the native title bar bridge in Rust exports also build with C++20.
-
 - The editor builds with C++20, and its window shows the **ImGui Studio** name and a placeholder icon.
 - Start screen with a settings bar, an illustration, and a dismissible news card.
 - **Studio appearance** keeps the color palettes and removes the panel rounding control.
+- English is the default documentation language. Both README editions have a new structure and a screenshot of the editor.
 
 ## 1.0.2 — 2026-12-02
 

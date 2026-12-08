@@ -3,6 +3,7 @@
 #include "services/studio_assistant_panel.hpp"
 #include "services/studio_assistant_vault.hpp"
 #include "imgui.h"
+#include "studio_pointer_test.hpp"
 #include <cassert>
 #include <chrono>
 #include <future>
@@ -10,6 +11,97 @@
 #include <thread>
 
 using namespace ImGuiStudio;
+
+static void verifyPanelRoundtrip(const std::string& endpoint) {
+  ImGui::CreateContext();
+  auto& io = ImGui::GetIO();
+  io.IniFilename = nullptr;
+  io.DisplaySize = {1280,800};
+  io.DeltaTime = 1.f / 60.f;
+  unsigned char* pixels = nullptr;
+  int width = 0, height = 0;
+  io.Fonts->GetTexDataAsRGBA32(&pixels,&width,&height);
+  {
+    StudioAssistantPanel panel;
+    auto project = createDefaultProject("Assistant review");
+    const auto original = projectToJson(project);
+    bool open = true;
+    DocumentEditResult edit;
+    const ImVec4 dock{24.f,40.f,560.f,700.f};
+    const auto frame = [&] {
+      ImGui::NewFrame();
+      auto next = panel.render(project,{},TargetLanguage::Cpp,open,false,nullptr,dock);
+      if (next.project || !next.error.empty()) edit = std::move(next);
+      ImGui::Render();
+    };
+    frame(); frame();
+    auto* window = ImGui::FindWindowByName("###AssistantPanel");
+    assert(window && window->Active);
+    assert(panel.floating() && (window->Flags & ImGuiWindowFlags_NoMove) == 0);
+    const auto child = [&](const char* name) -> ImGuiWindow* {
+      for (auto* candidate : GImGui->Windows)
+        if (candidate->Active && candidate->RootWindow == window &&
+            std::string_view(candidate->Name).find(name) != std::string_view::npos)
+          return candidate;
+      return nullptr;
+    };
+    const auto popup = [] {
+      assert(GImGui->OpenPopupStack.Size == 1 && GImGui->OpenPopupStack[0].Window);
+      return GImGui->OpenPopupStack[0].Window;
+    };
+    const auto setDock = [&](const char* action) {
+      auto* header = child("##AssistantHeader");
+      assert(header);
+      StudioPointerTest::click(header->GetID("##AssistantCommands"),frame);
+      StudioPointerTest::click(popup()->GetID(action),frame);
+    };
+    setDock("###AssistantDock");
+    assert(!panel.floating() && window->Pos.x == dock.x && window->Size.x == dock.z);
+    setDock("###AssistantFloat");
+    assert(panel.floating() && !(window->Flags & ImGuiWindowFlags_NoMove));
+    const auto click = [&](const char* name) { StudioPointerTest::click(window->GetID(name),frame); };
+    const auto type = [&](const char* name, const std::string& value) {
+      click(name);
+      io.AddInputCharactersUTF8(value.c_str());
+      frame(); frame();
+    };
+    auto* summary = child("##AssistantConnectionSummary");
+    assert(summary);
+    StudioPointerTest::click(summary->GetID("##AssistantConnectionSettings"),frame);
+    StudioPointerTest::click(popup()->GetID("###BaseUrl"),frame);
+    io.AddInputCharactersUTF8(endpoint.c_str()); frame(); frame();
+    assert(std::string_view(GImGui->InputTextState.TextA.Data) == endpoint);
+    StudioPointerTest::click(popup()->GetID("###Model"),frame);
+    io.AddInputCharactersUTF8("fixture"); frame(); frame();
+    assert(std::string_view(GImGui->InputTextState.TextA.Data) == "fixture");
+    io.AddKeyEvent(ImGuiKey_Enter,true); frame();
+    io.AddKeyEvent(ImGuiKey_Enter,false); frame();
+    StudioPointerTest::click(popup()->GetID("###CloseMessage"),frame);
+    assert(GImGui->OpenPopupStack.Size == 0);
+    frame();
+    type("###AssistantCompose","Create a window using the test schema");
+    click("###Send");
+    assert(panel.busy());
+    const auto deadline = std::chrono::steady_clock::now()+std::chrono::seconds(5);
+    while (panel.busy() && std::chrono::steady_clock::now() < deadline) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      panel.poll();
+    }
+    assert(!panel.busy());
+    frame(); frame();
+    assert(!edit && projectToJson(project) == original);
+    assert(child("##ProposalSummary") && !child("##PropuestaIA"));
+    auto* card = child("##AssistantProposalCard");
+    assert(card);
+    StudioPointerTest::click(card->GetID("###AssistantProposalData"),frame);
+    assert(child("##PropuestaIA"));
+    StudioPointerTest::click(card->GetID("###AssistantProposalData"),frame);
+    StudioPointerTest::click(card->GetID("###AddToDesign"),frame);
+    assert(edit && edit.project->nodes.size() == project.nodes.size()+1 && projectToJson(project) == original);
+  }
+  ImGui::DestroyContext();
+  std::cout << "Assistant panel connection, send, review and explicit apply verified.\n";
+}
 
 int main(int argc, char** argv) {
   if (argc == 2 && std::string_view(argv[1]) == "--vault-test") {
@@ -113,6 +205,7 @@ int main(int argc, char** argv) {
     assert(projectToJson(project) == before);
     std::cout << provider.label << " models, chat and proposal verified.\n";
   }
+  verifyPanelRoundtrip(server + "/panel-ollama");
   const auto endpoint = [&](const char* path) {
     return makeAssistantRequest({AssistantProvider::OpenAI,server + "/" + path,"fixture","mock-key"},true);
   };

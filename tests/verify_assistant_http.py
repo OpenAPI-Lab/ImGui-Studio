@@ -56,8 +56,15 @@ class Fixture(BaseHTTPRequestHandler):
 
     def do_POST(self):
         provider, route = self.path.lstrip("/").split("/", 1)
-        self.check_auth(provider)
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if provider == "panel-ollama":
+            assert route == "api/chat" and self.headers.get("Authorization") is None
+            assert body["model"] == "fixture" and body["stream"] is False
+            system, query = body["messages"]
+            assert system["role"] == "system" and '"project":"Assistant review"' in system["content"]
+            assert query == {"role": "user", "content": "Create a window using the test schema"}
+            return self.respond({"message": {"content": PROPOSAL}})
+        self.check_auth(provider)
         if provider == "gemini":
             assert route == "v1beta/models/fixture:generateContent"
             assert body["systemInstruction"]["parts"][0]["text"] == "Instruccion"

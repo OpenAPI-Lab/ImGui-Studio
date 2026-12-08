@@ -17,7 +17,7 @@ cmake --build build/packs --target studio_android_pack
 
 El resultado queda en `build/packs/optional-packs/`. Descomprime el ZIP.
 Abre [Imágenes y entrada](../examples/vulkan-imagenes.json) en el editor.
-En **Código generado → C++ → Exportar Android**, indica la carpeta
+En **IDE → C++ → Exportar Android**, indica la carpeta
 `Android-Cpp` que contiene `template.version` y una ruta nueva de salida.
 
 ## Compilar el APK

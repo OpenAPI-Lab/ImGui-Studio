@@ -237,6 +237,7 @@ add_test(NAME ExportCSmoke COMMAND studio_export_c --smoke-test)
     bundle.files["README.md"] += imageExportReadme;
   }
   if (generated.hasTitleButtons) bundle.files["README.md"] += titleBarExportReadme;
+  noteProjectFontOmission(project,bundle,"This target uses its default font.");
   return bundle;
 }
 

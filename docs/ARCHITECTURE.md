@@ -5,7 +5,7 @@
 
 | Layer | Responsibility and rationale |
 | --- | --- |
-| Graphics host | [src/app/main.cpp](../src/app/main.cpp) starts GLFW, OpenGL, Dear ImGui, and the fonts. It owns the event loop and hands each frame to `StudioApp`. |
+| Graphics host | [src/app/main.cpp](../src/app/main.cpp) starts GLFW, Vulkan, Dear ImGui, and the fonts. It owns the event loop and hands each frame to `StudioApp`. |
 | Editor | [studio_ui.cpp](../src/editor/studio_ui.cpp) coordinates dialogs, panels, and the session. [studio_canvas.cpp](../src/editor/studio_canvas.cpp) handles selection, geometry, and dragging. |
 | Document | [studio_types.hpp](../include/imguistudio/project/studio_types.hpp) defines nodes, properties, style, and canvas settings. [studio_document_edit.hpp](../include/imguistudio/project/studio_document_edit.hpp) validates structural operations so callers share rules. |
 | Preview | [studio_preview.cpp](../src/editor/studio_preview.cpp) draws controls and holds transient state. Preview interactions are separated from saved properties. |

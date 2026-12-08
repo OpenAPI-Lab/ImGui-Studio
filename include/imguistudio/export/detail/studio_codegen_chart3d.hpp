@@ -120,7 +120,7 @@ STUDIO_CHART_FN void StudioDrawChart3dScatter(ImDrawList* draw, StudioChart3dVie
 }
 
 STUDIO_CHART_FN void StudioDrawChart3dSurface(ImDrawList* draw, StudioChart3dView view, float value, ImVec4 color) {
-    enum { cells = 7 };
+    constexpr int cells = 7;
     typedef struct Sample { StudioChart3dPoint point; float height; } Sample;
     Sample grid[cells + 1][cells + 1];
     StudioChart3dFace faces[cells * cells];
