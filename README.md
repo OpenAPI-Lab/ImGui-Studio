@@ -161,6 +161,14 @@ The project founder conceived ImGui Studio and leads its requirements, design di
 
 We thank Omar Cornut, the Dear ImGui community, and the maintainers of the libraries and resources used by ImGui Studio. [Dear ImGui](https://github.com/ocornut/imgui) · [Third-party notices](third_party/README.md)
 
+## Support the Project
+
+I’m the founder and first contributor to ImGui Studio. I started this project as an independent developer with a dream of turning my ideas into open-source tools that anyone can use. Seeing other developers build something of their own with ImGui Studio is what keeps me going.
+
+If you’d like to help me keep working on ImGui Studio or develop similar projects, you can support me on [Ko-fi](https://ko-fi.com/dummytitan). Donations are entirely voluntary. You can use the software, access every feature, and participate in the community without donating.
+
+Thank you for trying ImGui Studio, sharing your ideas, and helping me keep that dream alive.
+
 ## License
 
 ImGui Studio is distributed under the MIT License. Dependencies retain their own licenses and notices. [MIT License](LICENSE) · [Third-party notices](third_party/README.md)

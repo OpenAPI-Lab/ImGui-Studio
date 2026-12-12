@@ -797,5 +797,22 @@ int main(int argc, char** argv) {
   sideMenu.props.menuBarEdge = MenuBarEdge::Free;
   h.nodes = {sideMenu}; h.preview.reset(); h.frame();
   assert(!h.preview.report().limitations.empty());
+  auto proposed = createDefaultNode(WidgetType::Window);
+  proposed.width = 400.f;
+  proposed.height = 200.f;
+  proposed.children.push_back(createDefaultNode(WidgetType::Checkbox));
+  const auto proposedJson = ProjectJson::nodeJson(proposed);
+  ImGui::NewFrame();
+  ImGui::SetNextWindowSize({500.f,360.f});
+  ImGui::Begin("Assistant proposal fixture");
+  const auto priorFontSize = ImGui::GetFontSize();
+  const auto priorPadding = ImGui::GetStyle().WindowPadding;
+  drawAssistantProposalPreview(proposed,createDefaultProject("Proposal").style,{220.f,100.f});
+  assert(ImGui::GetItemRectSize().x == 200.f && ImGui::GetItemRectSize().y == 100.f);
+  assert(ImGui::GetFontSize() == priorFontSize && ImGui::GetStyle().WindowPadding.x == priorPadding.x);
+  assert(ProjectJson::nodeJson(proposed) == proposedJson);
+  ImGui::End();
+  ImGui::Render();
+
   std::cout << "[OK] " << supported << " native widget paths, interactive values, radio groups, selectors, UTF-8 and document isolation.\n";
 }

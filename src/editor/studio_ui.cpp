@@ -2488,7 +2488,9 @@ void StudioApp::renderFrame() {
   if (showBuildPanel_) renderBuildWindow();
   if (showAssistant_ && !showWidgetStore_) {
     auto edit = assistant_.render(project_,selectedNodeId(),codeLanguage_,showAssistant_,
-      persistenceEnabled_,&appearance_,assistantDock_);
+      persistenceEnabled_,&appearance_,assistantDock_,[this](const ImGuiNode& window, ImVec2 bounds) {
+        drawAssistantProposalPreview(window,project_.style,bounds);
+      });
     if (edit.project) {
       selectNode(edit.project->nodes[project_.nodes.size()].id);
       commitChange(*edit.project);

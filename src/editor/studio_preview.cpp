@@ -1865,4 +1865,45 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor, bool 
   return seriesChanged || presetChanged;
 }
 
+void drawAssistantProposalPreview(const ImGuiNode& window, const ImGuiStyleConfig& style, ImVec2 bounds) {
+  const ImVec2 fullSize{window.width > 0.f ? window.width : 360.f,
+                        window.height > 0.f ? window.height : 220.f};
+  const float scale = std::min({1.f, bounds.x / fullSize.x, bounds.y / fullSize.y});
+  const ImVec2 size{std::max(1.f, std::floor(fullSize.x * scale)),
+                    std::max(1.f, std::floor(fullSize.y * scale))};
+  auto position = ImGui::GetCursorPos();
+  position.x += std::floor((bounds.x - size.x) * .5f);
+  ImGui::SetCursorPos(position);
+
+  const ImGuiStyle editorStyle = ImGui::GetStyle();
+  applyPreviewStyle(style);
+  ImGui::GetStyle().ScaleAllSizes(scale);
+  {
+    const ScopedPreviewWindowStyle windowStyle(window, scale, false);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
+    ImGui::GetStyle().ChildRounding = ImGui::GetStyle().WindowRounding;
+    auto* font = StudioDesign::shellFont(StudioDesign::projectContentFont);
+    const float fontSize = font ? font->LegacySize : editorStyle.FontSizeBase;
+    ImGui::PushFont(font,std::max(1.f,fontSize * scale));
+    if (ImGui::BeginChild("##AssistantWindowThumbnail", size,
+                          ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,
+                          ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoScrollbar |
+                            ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings)) {
+      if (!window.props.noTitleBar && window.props.showTitleText)
+        ImGui::SeparatorText(window.label.c_str());
+      NativePreview preview;
+      preview.beginFrame(true, scale);
+      ImGui::PushStyleVar(ImGuiStyleVar_DisabledAlpha,1.f);
+      ImGui::BeginDisabled();
+      preview.renderWindowBody(window);
+      ImGui::EndDisabled();
+      ImGui::PopStyleVar();
+    }
+    ImGui::EndChild();
+    ImGui::PopFont();
+    ImGui::PopStyleColor();
+  }
+  ImGui::GetStyle() = editorStyle;
+}
+
 } // namespace ImGuiStudio

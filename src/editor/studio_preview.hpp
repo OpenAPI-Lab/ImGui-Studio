@@ -140,5 +140,6 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor, bool 
 void renderTitlePosition(WidgetProps& props);
 void applyWindowChromePreset(WidgetProps& props, const WindowChrome::Preset& preset);
 void applyPreviewStyle(const ImGuiStyleConfig& style);
+void drawAssistantProposalPreview(const ImGuiNode& window, const ImGuiStyleConfig& style, ImVec2 bounds);
 
 } // namespace ImGuiStudio

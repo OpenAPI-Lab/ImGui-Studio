@@ -7,7 +7,7 @@ Abre **Vista → Asistente IA** y despliega **Conexión** para elegir el proveed
 
 Cuando hay espacio en el Diseñador, el Asistente puede ocupar una columna junto al lienzo. **Flotar panel** permite moverlo y cambiar su tamaño dentro de Studio. **Acoplar panel** devuelve el panel a la columna. En espacios estrechos y en los demás modos se muestra flotante.
 
-La tarjeta de revisión muestra los nombres y dimensiones de las ventanas propuestas y sus widgets. **Datos técnicos de la propuesta** permite consultar el JSON. **Descartar propuesta** deja el diseño intacto.
+La tarjeta de revisión muestra una miniatura de solo lectura de cada ventana visible de la propuesta, con una lista de widgets y dimensiones. Pulsa **Vista previa** para ampliar las miniaturas antes de aplicar la propuesta. **Datos técnicos de la propuesta** permite consultar el JSON. **Descartar propuesta** deja el diseño intacto.
 
 ## Conexión y credenciales
 
