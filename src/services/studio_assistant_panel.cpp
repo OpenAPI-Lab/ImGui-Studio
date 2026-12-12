@@ -264,6 +264,7 @@ void StudioAssistantPanel::poll() {
     proposal_ = readAssistantProposal(text);
     turns_.push_back({true,std::move(text)});
     if (turns_.size() > 16) turns_.erase(turns_.begin(), turns_.begin() + 2);
+    expandedPreview_ = false;
     Json nodes = Json::array();
     for (const auto& node : proposal_.windows) nodes.push_back(ProjectJson::nodeJson(node));
     proposalJson_ = nodes.empty() ? std::string{} : nodes.dump(2);
@@ -274,7 +275,8 @@ void StudioAssistantPanel::poll() {
 
 DocumentEditResult StudioAssistantPanel::render(const StudioProject& project, const std::string& selected,
                                                  TargetLanguage language, bool& open, bool persistenceEnabled,
-                                                 const EditorAppearance* appearance, std::optional<ImVec4> dock) {
+                                                 const EditorAppearance* appearance, std::optional<ImVec4> dock,
+                                                 const ProposalPreview& drawPreview) {
   if (!loaded_ && persistenceEnabled) loadSettings();
   DocumentEditResult edit;
   const EditorAppearance fallback;
@@ -490,6 +492,19 @@ DocumentEditResult StudioAssistantPanel::render(const StudioProject& project, co
         if (ImGui::BeginChild("##AssistantProposalCard",{0,0},ImGuiChildFlags_Borders |
             ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding)) {
           secondarySectionTitle(surfaceText(StudioText::ReviewProposal),StudioGlyph::Panel);
+          if (drawPreview) {
+            const float width = ImGui::GetContentRegionAvail().x;
+            const float height = expandedPreview_ ? std::clamp(width * .7f, 172.f, 360.f) : 146.f;
+            for (const auto& window : proposal_.windows) {
+              if (!window.visible) continue;
+              ImGui::PushID(window.id.c_str());
+              if (ImGui::BeginChild("##ProposalThumbnailSlot",{width,height},ImGuiChildFlags_None,
+                                    ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
+                drawPreview(window,{width,height});
+              ImGui::EndChild();
+              ImGui::PopID();
+            }
+          }
           ImGui::Text("%s · %zu",surfaceText(StudioText::AssistantProposalCount),proposal_.windows.size());
           ImGui::PushStyleColor(ImGuiCol_ChildBg,colors.subsection);
           if (ImGui::BeginChild("##ProposalSummary",{0.f,84.f},ImGuiChildFlags_Borders |
@@ -516,6 +531,14 @@ DocumentEditResult StudioAssistantPanel::render(const StudioProject& project, co
               focusAfterApply_ = !docked;
               FrameRequests::redraw();
             } else if (!edit.error.empty()) setNotice(edit.error);
+          }
+          if (drawPreview && !proposalJson_.empty()) {
+            nextAssistantAction(StudioText::Preview);
+            if (assistantAction(StudioText::Preview,StudioGlyph::Panel)) {
+              expandedPreview_ = !expandedPreview_;
+              scrollConversation_ = true;
+              FrameRequests::redraw();
+            }
           }
           nextAssistantAction(StudioText::DiscardProposal);
           if (assistantAction(StudioText::DiscardProposal,StudioGlyph::Trash)) {

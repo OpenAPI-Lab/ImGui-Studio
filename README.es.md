@@ -178,6 +178,14 @@ El fundador concibió ImGui Studio y dirige sus requisitos, el diseño y la acep
 
 Agradecemos a Omar Cornut, a la comunidad de Dear ImGui y a quienes mantienen las bibliotecas y los recursos que utiliza ImGui Studio. [Dear ImGui](https://github.com/ocornut/imgui) · [Avisos de terceros](third_party/README.md)
 
+## Apoya el proyecto
+
+Soy el fundador y primer contribuidor de ImGui Studio. Como desarrollador independiente, inicié este proyecto con el sueño de convertir mis ideas en herramientas de código abierto al alcance de todos. Ver cómo otros desarrolladores crean sus propios proyectos con ImGui Studio me anima a seguir adelante.
+
+Si quieres ayudarme a seguir trabajando en ImGui Studio o a desarrollar proyectos similares, puedes apoyarme en [Ko-fi](https://ko-fi.com/dummytitan). Las donaciones son completamente voluntarias. Puedes usar el software, acceder a todas sus funciones y participar en la comunidad sin hacer una donación.
+
+Gracias por probar ImGui Studio, compartir tus ideas y ayudarme a mantener vivo ese sueño.
+
 ## Licencia
 
 ImGui Studio se distribuye bajo la licencia MIT. Las dependencias conservan sus licencias y avisos. [Licencia MIT](LICENSE) · [Avisos de terceros](third_party/README.md)

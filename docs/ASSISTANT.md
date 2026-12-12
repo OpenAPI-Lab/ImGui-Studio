@@ -7,7 +7,7 @@ Open **View → AI assistant**, then expand **Connection** to choose a provider,
 
 When Designer has enough space, the assistant can occupy a column beside the canvas. **Float panel** lets you move and resize it inside Studio. **Dock panel** returns it to the column. The assistant floats in narrower workspaces and in other modes.
 
-The review card shows the proposed window names and dimensions along with their widgets. Open **Technical proposal data** to inspect the JSON. **Discard proposal** leaves the design untouched.
+The review card shows a read-only thumbnail of each visible proposed window and lists the proposed widgets and dimensions. Select **Preview** to expand the thumbnails before applying the proposal. Open **Technical proposal data** to inspect the JSON. **Discard proposal** leaves the design untouched.
 
 ## Connection and credentials
 
