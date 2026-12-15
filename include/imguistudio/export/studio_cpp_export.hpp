@@ -306,7 +306,8 @@ historial ni el JSON original. UTF-8 en cadenas; fuentes/IME se configuran apart
 // On interruption an incomplete directory may remain; choose a new destination.
 inline ProjectSaveResult writeNewExportDirectory(const std::map<std::string,std::string>& files,
                                                  const std::filesystem::path& destination,
-                                                 size_t fileLimit = ProjectJson::kMaxProjectBytes) {
+                                                 size_t fileLimit = ProjectJson::kMaxProjectBytes,
+                                                 bool privateOutput = false) {
   try {
     for (const auto& file : files) {
       const auto name = pathFromUtf8(file.first);
@@ -315,6 +316,12 @@ inline ProjectSaveResult writeNewExportDirectory(const std::map<std::string,std:
     }
     if (destination.empty() || !std::filesystem::create_directory(destination))
       return {false, "Elija una carpeta nueva dentro de un directorio existente"};
+#ifndef _WIN32
+    if (privateOutput)
+      std::filesystem::permissions(destination,std::filesystem::perms::owner_all);
+#else
+    (void)privateOutput;
+#endif
     std::vector<std::filesystem::path> written;
     for (const auto& file : files) {
       const auto target = destination / file.first;

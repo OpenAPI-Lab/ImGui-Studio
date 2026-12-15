@@ -45,7 +45,7 @@ class SecondaryWindow {
     const auto work = viewport->WorkSize;
     ImGui::SetNextWindowSize({std::min(size.x, work.x), std::min(size.y, work.y)}, sizing);
     const auto colors = workspacePanelColors(appearance);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, editorColor(editorPalettes[appearance.palette].panel));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, editorColor(appearance.activePalette().panel));
     ImGui::PushStyleColor(ImGuiCol_TitleBg, colors.headerBottom);
     ImGui::PushStyleColor(ImGuiCol_TitleBgActive, colors.headerTop);
     ImGui::PushStyleColor(ImGuiCol_Border, colors.rim);

@@ -986,6 +986,14 @@ class Emitter {
         call("ImGui::InputScalar(" + label + ", ImGuiDataType_S32, &" + state + ", &studio_step, &studio_fast, " + format(n,true) + flagsDefault + ")"); break;
       }
       case WidgetType::SliderFloat: case WidgetType::SliderInt:
+        if (n.type == WidgetType::SliderFloat && n.source.contains("isepContribution") &&
+            n.source.at("isepContribution").is_object() &&
+            n.source.at("isepContribution").contains("renderer") &&
+            n.source.at("isepContribution").at("renderer") == "isep.reverse_slider") {
+          call("ImGui::SliderFloat(" + label + ", &" + state + ", " + hi + ", " + lo + ", " +
+               format(n,false) + ", ImGuiSliderFlags_AlwaysClamp)");
+          break;
+        }
         call(std::string(n.type == WidgetType::SliderInt ? "ImGui::SliderInt(" : "ImGui::SliderFloat(") + label + ", &" + state + ", " + (n.type == WidgetType::SliderInt ? il + ", " + ih : lo + ", " + hi) + ", " + format(n,n.type == WidgetType::SliderInt) + flagsDefault + ")"); break;
       case WidgetType::SliderAngle: call("ImGui::SliderAngle(" + label + ", &" + state + ", " + lo + ", " + hi + ", " + format(n,false,"%.0f deg") + flagsDefault + ")"); break;
       case WidgetType::DragFloat: case WidgetType::DragInt:

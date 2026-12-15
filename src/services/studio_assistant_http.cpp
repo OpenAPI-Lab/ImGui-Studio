@@ -16,16 +16,26 @@ struct CurlRuntime {
   ~CurlRuntime() { if (status == CURLE_OK) curl_global_cleanup(); }
 };
 
-struct ResponseBuffer { size_t limit; std::string text; bool tooLarge = false; };
+struct ResponseBuffer {
+  uint64_t limit;
+  std::string text;
+  const std::function<void(std::string_view)>* sink;
+  uint64_t received = 0;
+  bool tooLarge = false;
+  std::exception_ptr failure;
+};
 size_t appendResponse(char* data, size_t size, size_t count, void* target) {
   auto& buffer = *static_cast<ResponseBuffer*>(target);
-  if (size && count > (buffer.limit - buffer.text.size()) / size) {
+  if (size && count > (buffer.limit - buffer.received) / size) {
     buffer.tooLarge = true;
     return 0;
   }
   const auto bytes = size * count;
-  try { buffer.text.append(data, bytes); }
-  catch (const std::exception&) { return 0; }
+  try {
+    if (buffer.sink) (*buffer.sink)({data, bytes});
+    else buffer.text.append(data, bytes);
+    buffer.received += bytes;
+  } catch (...) { buffer.failure = std::current_exception(); return 0; }
   return bytes;
 }
 struct TransferState {
@@ -50,9 +60,10 @@ int reportProgress(void* state, curl_off_t, curl_off_t downloaded, curl_off_t, c
   return 0;
 }
 AssistantHttpResult performStudioHttp(const AssistantRequest& request, const std::atomic<bool>& cancel,
-                                      const char* protocols, size_t limit = 2 * 1024 * 1024,
+                                      const char* protocols, uint64_t limit = 2 * 1024 * 1024,
                                       bool followRedirects = false, long timeout = 120000L,
-                                      HttpDownloadProgress* progress = nullptr) {
+                                      HttpDownloadProgress* progress = nullptr,
+                                      const std::function<void(std::string_view)>* sink = nullptr) {
   static const CurlRuntime runtime;
   if (cancel.load()) return {{}, "Consulta cancelada."};
   if (runtime.status != CURLE_OK) return {{}, "No se pudo inicializar libcurl."};
@@ -68,7 +79,7 @@ AssistantHttpResult performStudioHttp(const AssistantRequest& request, const std
   auto set = [&](CURLoption option, auto value) {
     return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
   };
-  ResponseBuffer response{limit, {}, false};
+  ResponseBuffer response{limit, {}, sink, 0, false, {}};
   TransferState transfer{cancel,progress};
   if (!set(CURLOPT_URL, request.url.c_str()) || !set(CURLOPT_HTTPHEADER, headers.get()) ||
       !set(CURLOPT_PROTOCOLS_STR, protocols) || !set(CURLOPT_FOLLOWLOCATION, followRedirects ? 1L : 0L) ||
@@ -76,6 +87,7 @@ AssistantHttpResult performStudioHttp(const AssistantRequest& request, const std
       !set(CURLOPT_SSL_VERIFYPEER, 1L) || !set(CURLOPT_SSL_VERIFYHOST, 2L) ||
       !set(CURLOPT_NOPROXY, "localhost,127.0.0.1,::1") || !set(CURLOPT_NOSIGNAL, 1L) ||
       !set(CURLOPT_CONNECTTIMEOUT_MS, 5000L) || !set(CURLOPT_TIMEOUT_MS, timeout) ||
+      (sink && (!set(CURLOPT_LOW_SPEED_LIMIT, 1L) || !set(CURLOPT_LOW_SPEED_TIME, 30L))) ||
       !set(CURLOPT_NOPROGRESS, 0L) || !set(CURLOPT_XFERINFOFUNCTION, &reportProgress) ||
       !set(CURLOPT_XFERINFODATA, &transfer) ||
       !set(CURLOPT_WRITEFUNCTION, &appendResponse) || !set(CURLOPT_WRITEDATA, &response))
@@ -92,6 +104,7 @@ AssistantHttpResult performStudioHttp(const AssistantRequest& request, const std
   long status = 0;
   curl_easy_getinfo(curl.get(), CURLINFO_RESPONSE_CODE, &status);
   if (cancel.load()) return {{}, "Consulta cancelada."};
+  if (response.failure && sink) std::rethrow_exception(response.failure);
   if (response.tooLarge) return {{}, "La respuesta del proveedor supera el limite de tamano.", status};
   if (result != CURLE_OK) return {{}, std::string("Error HTTP: ") + curl_easy_strerror(result), status};
   if (status < 200 || status >= 300)
@@ -119,6 +132,12 @@ AssistantHttpResult downloadCatalogFile(const std::string& url, const std::atomi
   return performStudioHttp(AssistantRequest{url, {}, {"User-Agent: ImGui-Studio-Marketplace"}},
     cancel, "HTTPS", 2 * 1024 * 1024, false, 15000L);
 }
+AssistantHttpResult downloadIsepArtifact(const std::string& url, uint64_t length,
+    const std::atomic<bool>& cancel, const std::function<void(std::string_view)>& sink) {
+  const bool loopback = url.starts_with("http://127.0.0.1:") || url.starts_with("http://[::1]:");
+  return performStudioHttp(AssistantRequest{url, {}, {"User-Agent: ImGui-Studio-ISEP"}},
+    cancel, loopback ? "HTTP,HTTPS" : "HTTPS", length, false, 0L, nullptr, &sink);
+}
 AssistantHttpResult fetchCatalogListing(const char* url, const std::atomic<bool>& cancel) {
   return performStudioHttp(AssistantRequest{url, {}, {"User-Agent: ImGui-Studio-Marketplace"}},
     cancel, "HTTPS", 128 * 1024, false, 8000L);
@@ -126,6 +145,10 @@ AssistantHttpResult fetchCatalogListing(const char* url, const std::atomic<bool>
 #else
 bool catalogHttpAvailable() { return false; }
 AssistantHttpResult downloadCatalogFile(const std::string&, const std::atomic<bool>&) {
+  return {{}, "Catalog downloads require libcurl."};
+}
+AssistantHttpResult downloadIsepArtifact(const std::string&, uint64_t, const std::atomic<bool>&,
+    const std::function<void(std::string_view)>&) {
   return {{}, "Catalog downloads require libcurl."};
 }
 AssistantHttpResult fetchCatalogListing(const char*, const std::atomic<bool>&) {

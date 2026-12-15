@@ -798,3 +798,17 @@ STUDIO_TEXT_EXTRA(AssistantConnectionFailed, "Échec de la connexion", "연결 �
 STUDIO_TEXT_EXTRA(ReplaceProjectTitle, "Remplacer le fichier du projet ?", "프로젝트 파일을 덮어쓸까요?", "プロジェクトファイルを置き換えますか？", "要覆盖项目文件吗？")
 STUDIO_TEXT_EXTRA(ReplaceProjectBody, "Le nouveau projet remplacera le fichier à cet emplacement. Les autres fichiers du dossier seront conservés.", "새 프로젝트가 이 경로의 파일을 덮어씁니다. 폴더의 다른 파일은 유지됩니다.", "新規プロジェクトでこのパスのファイルを置き換えます。フォルダー内のほかのファイルは保持されます。", "新项目将覆盖此路径的文件。文件夹中的其他文件会保留。")
 STUDIO_TEXT_EXTRA(ReplaceProjectConfirm, "Remplacer le fichier", "파일 덮어쓰기", "ファイルを置き換える", "覆盖文件")
+
+STUDIO_TEXT_EXTRA(IsepPreviewIcons, "Aperçu des icônes du paquet", "패키지 아이콘 미리보기", "パッケージのアイコンをプレビュー", "预览包内图标")
+STUDIO_TEXT_EXTRA(IsepImportEmbeddableFont, "Licence vérifiée : copier pour incorporer", "라이선스 검토 완료: 포함용으로 복사", "ライセンス確認済み：埋め込み用にコピー", "已审核许可证：复制以嵌入")
+
+STUDIO_TEXT_EXTRA(IsepSelectBuildInput, "Lier au profil de compilation", "빌드 프로필에 연결", "ビルドプロファイルに関連付ける", "绑定到构建配置")
+STUDIO_TEXT_EXTRA(IsepRunPackageTool, "Exécuter l’outil du paquet", "패키지 도구 실행", "パッケージのツールを実行", "运行包中的工具")
+STUDIO_TEXT_EXTRA(IsepBuildProfileSelected, "Contribution ISEP liée au profil actif.", "ISEP 기여 항목을 활성 프로필에 연결했습니다.", "ISEP の項目を現在のプロファイルに関連付けました。", "已将 ISEP 内容绑定到当前配置。")
+STUDIO_TEXT_EXTRA(IsepProfileInputs, "Entrées ISEP épinglées", "고정된 ISEP 입력", "固定された ISEP 入力", "已固定的 ISEP 输入")
+STUDIO_TEXT_EXTRA(IsepClearBuildInputs, "Délier les entrées ISEP", "ISEP 입력 연결 해제", "ISEP 入力の関連付けを解除", "取消绑定 ISEP 输入")
+
+STUDIO_TEXT_EXTRA(IsepRunSdkAction, "Exécuter l’action de l’extension", "확장 동작 실행", "拡張機能のアクションを実行", "执行扩展操作")
+STUDIO_TEXT_EXTRA(IsepGeneratorProfile, "Générateur de langage ISEP", "ISEP 언어 생성기", "ISEP 言語ジェネレーター", "ISEP 语言生成器")
+STUDIO_TEXT_EXTRA(IsepClearGenerator, "Délier le générateur ISEP", "ISEP 생성기 연결 해제", "ISEP ジェネレーターを解除", "取消绑定 ISEP 生成器")
+STUDIO_TEXT_EXTRA(IsepExportGenerator, "Exporter avec le générateur ISEP", "ISEP 생성기로 내보내기", "ISEP ジェネレーターでエクスポート", "使用 ISEP 生成器导出")

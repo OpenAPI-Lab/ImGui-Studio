@@ -1,0 +1,250 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="4356" viewBox="0 0 1920 4356"><defs>
+<linearGradient id="bg" x2="0" y2="1"><stop stop-color="#080D1C"/><stop offset="1" stop-color="#0D1426"/></linearGradient>
+<linearGradient id="energy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#29D9FF"/><stop offset=".4" stop-color="#3478FF"/><stop offset=".72" stop-color="#655CFF"/><stop offset="1" stop-color="#D65CFF"/></linearGradient>
+<linearGradient id="card" x2="1" y2="1"><stop stop-color="#17233b"/><stop offset="1" stop-color="#0d1426"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#655CFF" stop-opacity=".27"/><stop offset="1" stop-color="#655CFF" stop-opacity="0"/></radialGradient>
+<radialGradient id="bluehalo"><stop stop-color="#006BFB" stop-opacity=".25"/><stop offset="1" stop-color="#006BFB" stop-opacity="0"/></radialGradient>
+<linearGradient id="button"><stop stop-color="#006BFB"/><stop offset="1" stop-color="#655CFF"/></linearGradient>
+<pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#344563" stroke-opacity=".18"/></pattern>
+<g id="official-logo">
+<defs>
+ <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fa65ed"/><stop offset=".32" stop-color="#8b36ff"/><stop offset=".65" stop-color="#00d9f5"/><stop offset="1" stop-color="#5637ff"/></linearGradient>
+ <linearGradient id="rim" x2=".8" y2="1"><stop stop-color="#e5f3ff"/><stop offset=".55" stop-color="#72b9ff"/><stop offset="1" stop-color="#7963ff"/></linearGradient>
+ <linearGradient id="panel" x2="1" y2="1"><stop stop-color="#203d75"/><stop offset="1" stop-color="#0b1530"/></linearGradient>
+ <linearGradient id="header" x2="1" y2="1"><stop stop-color="#4569c6"/><stop offset="1" stop-color="#233d83"/></linearGradient>
+ <linearGradient id="cyan" x2="1" y2="1"><stop stop-color="#73fff5"/><stop offset="1" stop-color="#00a9ef"/></linearGradient>
+ <linearGradient id="badge" x2="1" y2="1"><stop stop-color="#c9a2ff"/><stop offset=".5" stop-color="#7745ff"/><stop offset="1" stop-color="#ef55d8"/></linearGradient>
+ <linearGradient id="white" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#bcd5f6"/></linearGradient>
+</defs>
+<path d="M119 76 419 24 Q487 12 481 80 L422 350 Q414 418 350 412 L75 380 Q17 373 29 310 L73 126 Q82 88 119 76Z" fill="none" stroke="url(#orbit)" stroke-width="29" stroke-linejoin="round"/>
+<rect x="91" y="99" width="340" height="264" rx="40" fill="url(#panel)" stroke="url(#rim)" stroke-width="10"/>
+<path d="M96 139 Q96 104 131 104 H391 Q426 104 426 139 V164 H96Z" fill="url(#header)"/>
+<g fill="url(#white)"><circle cx="126" cy="134" r="9"/><circle cx="153" cy="134" r="9"/><circle cx="180" cy="134" r="9"/></g>
+<g><rect x="117" y="188" width="86" height="40" rx="12" fill="url(#cyan)"/><rect x="117" y="242" width="86" height="35" rx="10" fill="#344e88"/><rect x="117" y="290" width="86" height="35" rx="10" fill="#344e88"/></g>
+<rect x="220" y="188" width="184" height="137" rx="18" fill="#10366b" stroke="#426fba" stroke-width="2"/>
+<path d="M238 286 C264 286 273 230 300 242 S329 277 350 248 S374 217 387 218" fill="none" stroke="url(#cyan)" stroke-width="9" stroke-linecap="round"/>
+<path d="M377 267 H430 Q444 267 454 280 L489 324 Q499 338 489 352 L454 397 Q444 410 430 410 H377 Q363 410 353 397 L318 352 Q308 338 318 324 L353 280 Q363 267 377 267Z" fill="#121c40" stroke="url(#badge)" stroke-width="12" stroke-linejoin="round"/>
+<path d="M386 310 358 338 386 366 M422 310 450 338 422 366" fill="none" stroke="url(#white)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+</g><clipPath id="hero-clip"><rect x="0" y="88" width="1920" height="992" fill="white" stroke="none" rx="0"/></clipPath></defs>
+<rect x="0" y="0" width="1920" height="4356" fill="url(#bg)" stroke="none" rx="0"/><g id="hero-background" clip-path="url(#hero-clip)"><g id="hero-background-art" transform="scale(1.0 1.0) ">
+<rect x="0" y="88" width="1920" height="992" rx="0" fill="#080D1C" stroke="none"/>
+<ellipse cx="1400" cy="520" rx="700" ry="520" fill="url(#halo)"/><ellipse cx="1050" cy="700" rx="850" ry="390" fill="url(#bluehalo)"/>
+<path d="M-100 850 C 430 560 700 1140 1120 790 S 1700 530 2040 680" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 865 C 430 583 700 1145 1120 803 S 1700 551 2040 695" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 880 C 430 606 700 1150 1120 816 S 1700 572 2040 710" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 895 C 430 629 700 1155 1120 829 S 1700 593 2040 725" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 910 C 430 652 700 1160 1120 842 S 1700 614 2040 740" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 925 C 430 675 700 1165 1120 855 S 1700 635 2040 755" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 940 C 430 698 700 1170 1120 868 S 1700 656 2040 770" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 955 C 430 721 700 1175 1120 881 S 1700 677 2040 785" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 970 C 430 744 700 1180 1120 894 S 1700 698 2040 800" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 985 C 430 767 700 1185 1120 907 S 1700 719 2040 815" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 1000 C 430 790 700 1190 1120 920 S 1700 740 2040 830" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 1015 C 430 813 700 1195 1120 933 S 1700 761 2040 845" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 1030 C 430 836 700 1200 1120 946 S 1700 782 2040 860" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 1045 C 430 859 700 1205 1120 959 S 1700 803 2040 875" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 1060 C 430 882 700 1210 1120 972 S 1700 824 2040 890" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 1075 C 430 905 700 1215 1120 985 S 1700 845 2040 905" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-100 1090 C 430 928 700 1220 1120 998 S 1700 866 2040 920" fill="none" stroke="#344563" stroke-width="1" opacity="0.25" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g><g id="navigation"><rect x="0" y="0" width="1920" height="88" fill="#101626" stroke="none" rx="0"/><path d="M0 88H1920" fill="none" stroke="#344563" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><g id="navigation-desktop" transform="translate(0.0 0) ">
+<rect x="0" y="0" width="1920" height="88" rx="0" fill="#101626" stroke="none"/>
+<path d="M0 87H1920" fill="none" stroke="#344563" stroke-width="1" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<use xlink:href="#official-logo" transform="translate(142 15) scale(0.13)"/>
+<text x="220" y="54" font-family="Inter, sans-serif" font-size="25" font-weight="650" fill="#F8FAFF" text-anchor="start">ImGui Studio</text>
+<text x="455" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="500" fill="#F8FAFF" text-anchor="start">Home</text>
+<text x="535" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="500" fill="#B4C0D6" text-anchor="start">Features</text>
+<text x="640" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="500" fill="#B4C0D6" text-anchor="start">Screenshots</text>
+<text x="775" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="500" fill="#B4C0D6" text-anchor="start">Downloads</text>
+<text x="900" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="500" fill="#B4C0D6" text-anchor="start">Documentation</text>
+<text x="1050" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="500" fill="#B4C0D6" text-anchor="start">Community</text>
+<text x="1180" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="500" fill="#B4C0D6" text-anchor="start">Roadmap</text>
+<text x="1290" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="500" fill="#B4C0D6" text-anchor="start">About</text>
+<path d="M455 70H500" fill="none" stroke="#29D9FF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1400" y="53" font-family="Inter, sans-serif" font-size="17" font-weight="400" fill="#B4C0D6" text-anchor="start">EN / ES</text>
+<text x="1510" y="54" font-family="Inter, sans-serif" font-size="20" font-weight="400" fill="#F8FAFF" text-anchor="start">☾ / ☀</text>
+<rect x="1605" y="22" width="170" height="44" rx="6" fill="#151F35" stroke="#344563"/>
+<text x="1690" y="50" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#F8FAFF" text-anchor="middle">GitHub ↗</text>
+</g>
+</g><g id="hero-copy"><g id="hero-copy-content" transform="translate(0.0 24.0) scale(1.0) ">
+<text x="144" y="325" font-family="Inter, sans-serif" font-size="17" font-weight="600" fill="#29D9FF" text-anchor="start">OPEN SOURCE  /  NATIVE DEVELOPMENT</text>
+<text x="140" y="445" font-family="Inter, sans-serif" font-size="88" font-weight="700" fill="#F8FAFF" text-anchor="start">ImGui Studio</text>
+<text x="144" y="515" font-family="Inter, sans-serif" font-size="40" font-weight="600" fill="#a7baff" text-anchor="start">Design. Develop. Build.</text>
+<text x="144" y="582" font-family="Inter, sans-serif" font-size="23" font-weight="400" fill="#B4C0D6" text-anchor="start">A native, open-source visual development environment</text>
+<text x="144" y="616" font-family="Inter, sans-serif" font-size="23" font-weight="400" fill="#B4C0D6" text-anchor="start">for creating graphical user interfaces with Dear ImGui.</text>
+<rect x="144" y="674" width="330" height="62" rx="7" fill="url(#button)" stroke="#344563"/>
+<text x="166" y="713" font-family="Inter, sans-serif" font-size="20" font-weight="600" fill="#F8FAFF" text-anchor="start">Download ImGui Studio</text>
+<text x="449" y="713" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#F8FAFF" text-anchor="middle">↗</text>
+<rect x="490" y="674" width="250" height="62" rx="7" fill="#101626" stroke="#344563"/>
+<text x="512" y="713" font-family="Inter, sans-serif" font-size="20" font-weight="600" fill="#F8FAFF" text-anchor="start">View on GitHub</text>
+<text x="715" y="713" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#F8FAFF" text-anchor="middle">↗</text>
+<path d="M144 804H730" fill="none" stroke="#344563" stroke-width="1" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="144" y="843" font-family="Inter, sans-serif" font-size="15" font-weight="500" fill="#8394b5" text-anchor="start">DESKTOP  /  MULTIPLATFORM  /  DEAR IMGUI</text>
+</g>
+</g><g id="hero-energy-back" transform="translate(-14.0 54.0) scale(1.0) ">
+<g transform="rotate(-19 1360 530)">
+<ellipse cx="1360" cy="530" rx="420" ry="150" fill="none" stroke="url(#energy)" stroke-width="8" opacity="0.7"/>
+<ellipse cx="1360" cy="530" rx="425" ry="154" fill="none" stroke="url(#energy)" stroke-width="2" opacity="0.13"/>
+<ellipse cx="1360" cy="530" rx="430" ry="158" fill="none" stroke="url(#energy)" stroke-width="2" opacity="0.13"/>
+<ellipse cx="1360" cy="530" rx="435" ry="162" fill="none" stroke="url(#energy)" stroke-width="2" opacity="0.13"/>
+<ellipse cx="1360" cy="530" rx="440" ry="166" fill="none" stroke="url(#energy)" stroke-width="2" opacity="0.13"/>
+<ellipse cx="1360" cy="530" rx="445" ry="170" fill="none" stroke="url(#energy)" stroke-width="2" opacity="0.13"/>
+<ellipse cx="1360" cy="530" rx="450" ry="174" fill="none" stroke="url(#energy)" stroke-width="2" opacity="0.13"/>
+</g>
+</g>
+<g id="hero-official-logo" transform="translate(-14.0 54.0) scale(1.0) ">
+<use xlink:href="#official-logo" transform="translate(1060 245) scale(1.18)"/>
+</g>
+<g id="hero-energy-front" transform="translate(-14.0 54.0) scale(1.0) ">
+<path d="M 946 654 C 1010 790 1530 703 1748 455" fill="none" stroke="url(#energy)" stroke-width="5" opacity="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 946 661 C 1010 797 1530 710 1748 462" fill="none" stroke="url(#energy)" stroke-width="1" opacity="0.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1748" cy="455" r="5" fill="#29D9FF" stroke="none"/>
+</g>
+<text x="960.0" y="1058" font-family="Inter, sans-serif" font-size="15" font-weight="500" fill="#8394b5" text-anchor="middle">SCROLL TO EXPLORE  ↓</text>
+<g id="features"><text x="144" y="1150" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#29D9FF" text-anchor="start">01 / CAPABILITIES</text>
+<text x="144" y="1203.0" font-family="Inter, sans-serif" font-size="42" font-weight="650" fill="#F8FAFF" text-anchor="start">A workspace built for creation.</text>
+<text x="144" y="1264.7" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#B4C0D6" text-anchor="start">From visual composition to native application development.</text>
+<g id="feature-1"><rect x="144.0" y="1315.05" width="393.0" height="190" fill="url(#card)" stroke="#344563" rx="9"/><path d="M145 1306h100" fill="none" stroke="#29D9FF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.0 10.049999999999955) "/>
+<g transform="translate(0.0 10.049999999999955) translate(169 1330)">
+<path d="M0 0H48V36H0Z M0 9H48 M13 9V36 M20 16H39V28H20Z" fill="none" stroke="#29D9FF" stroke-width="2.5" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="168.0" y="1405.05" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#F8FAFF" text-anchor="start">Visual GUI Designer</text>
+<text x="168.0" y="1435.05" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">Compose interfaces visually.</text>
+</g><g id="feature-2"><rect x="557.0" y="1315.05" width="393.0" height="190" fill="url(#card)" stroke="#344563" rx="9"/><path d="M561 1306h100" fill="none" stroke="#3478FF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3.0 10.049999999999955) "/>
+<g transform="translate(-3.0 10.049999999999955) translate(585 1330)">
+<path d="M14 4L0 18 14 32 M34 4L48 18 34 32 M28 0L20 36" fill="none" stroke="#3478FF" stroke-width="2.5" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="581.0" y="1405.05" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#F8FAFF" text-anchor="start">Integrated Development Environment</text>
+<text x="581.0" y="1435.05" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">Develop and build in one workspace.</text>
+</g><g id="feature-3"><rect x="970.0" y="1315.05" width="393.0" height="190" fill="url(#card)" stroke="#344563" rx="9"/><path d="M977 1306h100" fill="none" stroke="#655CFF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(-6.0 10.049999999999955) "/>
+<g transform="translate(-6.0 10.049999999999955) translate(1001 1330)">
+<path d="M0 0H48V36H0Z M19 10L33 18 19 26Z" fill="none" stroke="#655CFF" stroke-width="2.5" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="994.0" y="1405.05" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#F8FAFF" text-anchor="start">Interactive Preview</text>
+<text x="994.0" y="1435.05" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">Inspect your interface as you design.</text>
+</g><g id="feature-4"><rect x="1383.0" y="1315.05" width="393.0" height="190" fill="url(#card)" stroke="#344563" rx="9"/><path d="M1393 1306h100" fill="none" stroke="#D65CFF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(-9.0 10.049999999999955) "/>
+<g transform="translate(-9.0 10.049999999999955) translate(1417 1330)">
+<path d="M0 0H28L40 12V38H0Z M28 0V12H40 M8 20H30 M8 28H24" fill="none" stroke="#D65CFF" stroke-width="2.5" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1407.0" y="1405.05" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#F8FAFF" text-anchor="start">Multilingual Code Generation</text>
+<text x="1407.0" y="1435.05" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">Generate code for multiple languages.</text>
+</g><g id="feature-5"><rect x="144.0" y="1525.05" width="393.0" height="190" fill="url(#card)" stroke="#344563" rx="9"/><path d="M145 1531h100" fill="none" stroke="#29D9FF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.0 -4.9500000000000455) "/>
+<g transform="translate(0.0 -4.9500000000000455) translate(169 1555)">
+<path d="M0 12L24 0 48 12 24 24Z M0 12V28L24 40 48 28V12 M24 24V40" fill="none" stroke="#29D9FF" stroke-width="2.5" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="168.0" y="1615.05" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#F8FAFF" text-anchor="start">Extension Marketplace</text>
+<text x="168.0" y="1645.05" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">Discover extensions for your workflow.</text>
+</g><g id="feature-6"><rect x="557.0" y="1525.05" width="393.0" height="190" fill="url(#card)" stroke="#344563" rx="9"/><path d="M561 1531h100" fill="none" stroke="#3478FF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(-3.0 -4.9500000000000455) "/>
+<g transform="translate(-3.0 -4.9500000000000455) translate(585 1555)">
+<path d="M24 0L30 14 48 20 30 26 24 40 18 26 0 20 18 14Z" fill="none" stroke="#3478FF" stroke-width="2.5" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="581.0" y="1615.05" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#F8FAFF" text-anchor="start">AI Assistant</text>
+<text x="581.0" y="1645.05" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">Bring AI assistance into development.</text>
+</g><g id="feature-7"><rect x="970.0" y="1525.05" width="393.0" height="190" fill="url(#card)" stroke="#344563" rx="9"/><path d="M977 1531h100" fill="none" stroke="#655CFF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(-6.0 -4.9500000000000455) "/>
+<g transform="translate(-6.0 -4.9500000000000455) translate(1001 1555)">
+<path d="M0 0H48V29H0Z M24 29V38 M12 38H36 M8 8H40" fill="none" stroke="#655CFF" stroke-width="2.5" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="994.0" y="1615.05" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#F8FAFF" text-anchor="start">Cross-Platform Development</text>
+<text x="994.0" y="1645.05" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">Build across desktop platforms.</text>
+</g><g id="feature-8"><rect x="1383.0" y="1525.05" width="393.0" height="190" fill="url(#card)" stroke="#344563" rx="9"/><path d="M1393 1531h100" fill="none" stroke="#D65CFF" stroke-width="2" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(-9.0 -4.9500000000000455) "/>
+<g transform="translate(-9.0 -4.9500000000000455) translate(1417 1555)">
+<path d="M0 32A24 24 0 0 1 48 32 M24 30L37 12 M8 32H40" fill="none" stroke="#D65CFF" stroke-width="2.5" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1407.0" y="1615.05" font-family="Inter, sans-serif" font-size="19" font-weight="600" fill="#F8FAFF" text-anchor="start">Native Performance</text>
+<text x="1407.0" y="1645.05" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">A native environment for Dear ImGui.</text>
+</g></g><g id="screenshots"><text x="144" y="1805.05" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#29D9FF" text-anchor="start">02 / WORKSPACE</text>
+<text x="144" y="1858.05" font-family="Inter, sans-serif" font-size="42" font-weight="650" fill="#F8FAFF" text-anchor="start">Explore ImGui Studio.</text>
+<text x="144" y="1919.75" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#B4C0D6" text-anchor="start">Four perspectives on the development environment.</text>
+<g id="screenshot-welcome" transform="translate(-0.35820895522388696 -24.850248756219116) scale(1.0024875621890548) ">
+<rect x="144" y="1990" width="804" height="332" rx="8" fill="#101626" stroke="#344563"/>
+<rect x="156" y="2002" width="780" height="266" rx="4" fill="#0a1121" stroke="#253650"/>
+<image x="156" y="2002" width="780" height="266" href="../screenshots/welcome.webp" data-screenshot="welcome" preserveAspectRatio="xMidYMid meet"/>
+<text x="168" y="2301" font-family="Inter, sans-serif" font-size="22.0" font-weight="600" fill="#F8FAFF" text-anchor="start">Welcome</text>
+<text x="922" y="2301" font-family="Inter, sans-serif" font-size="16.0" font-weight="400" fill="#8394b5" text-anchor="end">01</text>
+</g>
+<g id="screenshot-designer" transform="translate(-4.417910447761187 -24.850248756219116) scale(1.0024875621890548) ">
+<rect x="972" y="1990" width="804" height="332" rx="8" fill="#101626" stroke="#344563"/>
+<rect x="984" y="2002" width="780" height="266" rx="4" fill="#0a1121" stroke="#253650"/>
+<image x="984" y="2002" width="780" height="266" href="../screenshots/designer.webp" data-screenshot="designer" preserveAspectRatio="xMidYMid meet"/>
+<text x="996" y="2301" font-family="Inter, sans-serif" font-size="22.0" font-weight="600" fill="#F8FAFF" text-anchor="start">Designer</text>
+<text x="1750" y="2301" font-family="Inter, sans-serif" font-size="16.0" font-weight="400" fill="#8394b5" text-anchor="end">02</text>
+</g>
+<g id="screenshot-ide" transform="translate(-0.35820895522388696 -32.91990049751257) scale(1.0024875621890548) ">
+<rect x="144" y="2350" width="804" height="332" rx="8" fill="#101626" stroke="#344563"/>
+<rect x="156" y="2362" width="780" height="266" rx="4" fill="#0a1121" stroke="#253650"/>
+<image x="156" y="2362" width="780" height="266" href="../screenshots/ide.webp" data-screenshot="ide" preserveAspectRatio="xMidYMid meet"/>
+<text x="168" y="2661" font-family="Inter, sans-serif" font-size="22.0" font-weight="600" fill="#F8FAFF" text-anchor="start">IDE</text>
+<text x="922" y="2661" font-family="Inter, sans-serif" font-size="16.0" font-weight="400" fill="#8394b5" text-anchor="end">03</text>
+</g>
+<g id="screenshot-marketplace" transform="translate(-4.417910447761187 -32.91990049751257) scale(1.0024875621890548) ">
+<rect x="972" y="2350" width="804" height="332" rx="8" fill="#101626" stroke="#344563"/>
+<rect x="984" y="2362" width="780" height="266" rx="4" fill="#0a1121" stroke="#253650"/>
+<image x="984" y="2362" width="780" height="266" href="../screenshots/marketplace.webp" data-screenshot="marketplace" preserveAspectRatio="xMidYMid meet"/>
+<text x="996" y="2661" font-family="Inter, sans-serif" font-size="22.0" font-weight="600" fill="#F8FAFF" text-anchor="start">Marketplace</text>
+<text x="1750" y="2661" font-family="Inter, sans-serif" font-size="16.0" font-weight="400" fill="#8394b5" text-anchor="end">04</text>
+</g>
+</g><g id="downloads"><text x="144" y="2745.751741293532" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#29D9FF" text-anchor="start">03 / DOWNLOADS</text>
+<text x="144" y="2798.751741293532" font-family="Inter, sans-serif" font-size="42" font-weight="650" fill="#F8FAFF" text-anchor="start">Build on your platform.</text>
+<text x="144" y="2860.451741293532" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#B4C0D6" text-anchor="start">Get ImGui Studio from the official GitHub repository.</text>
+<g id="download-windows"><rect x="144.0" y="2910.801741293532" width="530.6666666666666" height="180" fill="url(#card)" stroke="#344563" rx="8"/><text x="164.0" y="2952.801741293532" font-family="Inter, sans-serif" font-size="26" font-weight="650" fill="#F8FAFF" text-anchor="start">Windows</text>
+<text x="164.0" y="2986.801741293532" font-family="Inter, sans-serif" font-size="17" font-weight="400" fill="#B4C0D6" text-anchor="start">Desktop application</text>
+<rect x="164.0" y="3022.801741293532" width="490.66666666666663" height="48" fill="#006BFB" stroke="#344563" rx="5"/><text x="409.3333333333333" y="3052.801741293532" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#F8FAFF" text-anchor="middle">Download ↗</text>
+</g><g id="download-linux"><rect x="694.6666666666666" y="2910.801741293532" width="530.6666666666666" height="180" fill="url(#card)" stroke="#344563" rx="8"/><text x="714.6666666666666" y="2952.801741293532" font-family="Inter, sans-serif" font-size="26" font-weight="650" fill="#F8FAFF" text-anchor="start">Linux</text>
+<text x="714.6666666666666" y="2986.801741293532" font-family="Inter, sans-serif" font-size="17" font-weight="400" fill="#B4C0D6" text-anchor="start">Desktop application</text>
+<rect x="714.6666666666666" y="3022.801741293532" width="490.66666666666663" height="48" fill="#006BFB" stroke="#344563" rx="5"/><text x="960.0" y="3052.801741293532" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#F8FAFF" text-anchor="middle">Download ↗</text>
+</g><g id="download-macos"><rect x="1245.3333333333333" y="2910.801741293532" width="530.6666666666666" height="180" fill="url(#card)" stroke="#344563" rx="8"/><text x="1265.3333333333333" y="2952.801741293532" font-family="Inter, sans-serif" font-size="26" font-weight="650" fill="#F8FAFF" text-anchor="start">macOS</text>
+<text x="1265.3333333333333" y="2986.801741293532" font-family="Inter, sans-serif" font-size="17" font-weight="400" fill="#B4C0D6" text-anchor="start">Not yet validated</text>
+<rect x="1265.3333333333333" y="3022.801741293532" width="490.66666666666663" height="48" fill="#151F35" stroke="#344563" rx="5"/><text x="1510.6666666666665" y="3052.801741293532" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#F8FAFF" text-anchor="middle">Availability pending</text>
+</g></g><g id="roadmap"><text x="144" y="3180.801741293532" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#29D9FF" text-anchor="start">04 / DEVELOPMENT ROADMAP</text>
+<text x="144" y="3233.801741293532" font-family="Inter, sans-serif" font-size="42" font-weight="650" fill="#F8FAFF" text-anchor="start">Engineering the next milestone.</text>
+<text x="144" y="3295.5017412935317" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#B4C0D6" text-anchor="start">A continuous path of development.</text>
+<g id="roadmap-graphic"><rect x="144" y="3390" width="1632" height="270" rx="8" fill="#0a1121" stroke="#344563" transform="translate(0.0 -44.14825870646837) scale(1.0) "/>
+<rect x="145" y="3391" width="1630" height="268" rx="0" fill="url(#grid)" stroke="none" transform="translate(0.0 -44.14825870646837) scale(1.0) "/>
+<path d="M240 3500H480L510 3470H740L770 3500H1000L1030 3470H1280L1310 3500H1680" fill="none" stroke="#253650" stroke-width="20" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.0 -44.14825870646837) scale(1.0) "/>
+<path d="M240 3500H480L510 3470H740L770 3500H1000L1030 3470H1280L1310 3500H1680" fill="none" stroke="url(#energy)" stroke-width="5" opacity="1" stroke-linecap="round" stroke-linejoin="round" transform="translate(0.0 -44.14825870646837) scale(1.0) "/>
+<g id="roadmap-milestones" transform="translate(0.0 -44.14825870646837) scale(1.0) ">
+<circle cx="240" cy="3500" r="10" fill="#29D9FF" stroke="#655CFF"/>
+<text x="240" y="3570" font-family="Inter, sans-serif" font-size="21" font-weight="650" fill="#F8FAFF" text-anchor="middle">1.0.0</text>
+<text x="240" y="3600" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8394b5" text-anchor="middle">COMPLETED</text>
+<circle cx="510" cy="3470" r="10" fill="#29D9FF" stroke="#655CFF"/>
+<text x="510" y="3570" font-family="Inter, sans-serif" font-size="21" font-weight="650" fill="#F8FAFF" text-anchor="middle">1.0.1</text>
+<text x="510" y="3600" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8394b5" text-anchor="middle">COMPLETED</text>
+<circle cx="770" cy="3500" r="10" fill="#29D9FF" stroke="#655CFF"/>
+<text x="770" y="3570" font-family="Inter, sans-serif" font-size="21" font-weight="650" fill="#F8FAFF" text-anchor="middle">1.0.2</text>
+<text x="770" y="3600" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8394b5" text-anchor="middle">COMPLETED</text>
+<circle cx="1030" cy="3470" r="10" fill="#29D9FF" stroke="#655CFF"/>
+<text x="1030" y="3570" font-family="Inter, sans-serif" font-size="21" font-weight="650" fill="#F8FAFF" text-anchor="middle">1.0.3</text>
+<text x="1030" y="3600" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8394b5" text-anchor="middle">COMPLETED</text>
+<circle cx="1310" cy="3500" r="33" fill="#202d57" stroke="#655CFF"/>
+<circle cx="1310" cy="3500" r="23" fill="#101626" stroke="#29D9FF"/>
+<circle cx="1310" cy="3500" r="10" fill="#29D9FF" stroke="#655CFF"/>
+<text x="1310" y="3570" font-family="Inter, sans-serif" font-size="24" font-weight="650" fill="#F8FAFF" text-anchor="middle">2.0.0 Alpha</text>
+<text x="1310" y="3600" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8394b5" text-anchor="middle">ALPHA</text>
+<circle cx="1680" cy="3500" r="10" fill="#101626" stroke="#655CFF"/>
+<text x="1680" y="3570" font-family="Inter, sans-serif" font-size="21" font-weight="650" fill="#F8FAFF" text-anchor="middle">?</text>
+<text x="1680" y="3600" font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="#8394b5" text-anchor="middle">FUTURE</text>
+</g>
+</g><text x="144" y="3657.8517412935316" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#B4C0D6" text-anchor="start">This roadmap will be updated as development priorities and future milestones are established.</text>
+<text x="144" y="3701.5017412935317" font-family="Inter, sans-serif" font-size="19" font-weight="400" fill="#B4C0D6" text-anchor="start">New features and improvements will be introduced progressively.</text>
+</g><g id="community"><text x="144" y="3817.151741293532" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#29D9FF" text-anchor="start">05 / OPEN SOURCE</text>
+<text x="144" y="3870.151741293532" font-family="Inter, sans-serif" font-size="42" font-weight="650" fill="#F8FAFF" text-anchor="start">Build with the community.</text>
+<text x="144" y="3931.8517412935316" font-family="Inter, sans-serif" font-size="21" font-weight="400" fill="#B4C0D6" text-anchor="start">Explore the project, share feedback and contribute.</text>
+<g id="community-link-1"><rect x="144.0" y="3982.2017412935315" width="310.4" height="64" fill="url(#card)" stroke="#344563" rx="6"/><text x="158.0" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#F8FAFF" text-anchor="start">GitHub Repository</text>
+<text x="440.4" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#29D9FF" text-anchor="end">↗</text>
+</g><g id="community-link-2"><rect x="474.4" y="3982.2017412935315" width="310.4" height="64" fill="url(#card)" stroke="#344563" rx="6"/><text x="488.4" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#F8FAFF" text-anchor="start">Documentation</text>
+<text x="770.8" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#29D9FF" text-anchor="end">↗</text>
+</g><g id="community-link-3"><rect x="804.8" y="3982.2017412935315" width="310.4" height="64" fill="url(#card)" stroke="#344563" rx="6"/><text x="818.8" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#F8FAFF" text-anchor="start">Report an Issue</text>
+<text x="1101.1999999999998" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#29D9FF" text-anchor="end">↗</text>
+</g><g id="community-link-4"><rect x="1135.1999999999998" y="3982.2017412935315" width="310.4" height="64" fill="url(#card)" stroke="#344563" rx="6"/><text x="1149.1999999999998" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#F8FAFF" text-anchor="start">Contribute</text>
+<text x="1431.6" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#29D9FF" text-anchor="end">↗</text>
+</g><g id="community-link-5"><rect x="1465.6" y="3982.2017412935315" width="310.4" height="64" fill="url(#card)" stroke="#344563" rx="6"/><text x="1479.6" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#F8FAFF" text-anchor="start">Community</text>
+<text x="1762.0" y="4020.2017412935315" font-family="Inter, sans-serif" font-size="18" font-weight="400" fill="#29D9FF" text-anchor="end">↗</text>
+</g></g><g id="footer"><rect x="0" y="4136.201741293531" width="1920" height="220" fill="#101626" stroke="none" rx="0"/><path d="M0 4136.201741293531H1920" fill="none" stroke="#344563" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><use xlink:href="#official-logo" transform="translate(144 4160.201741293531) scale(.13)"/>
+<text x="220" y="4184.201741293531" font-family="Inter, sans-serif" font-size="23" font-weight="650" fill="#F8FAFF" text-anchor="start">ImGui Studio</text>
+<text x="220" y="4221.201741293531" font-family="Inter, sans-serif" font-size="15" font-weight="400" fill="#B4C0D6" text-anchor="start">An open-source visual development environment.</text>
+<text x="960.0" y="4191.201741293531" font-family="Inter, sans-serif" font-size="17" font-weight="400" fill="#B4C0D6" text-anchor="start">Home Features Downloads Documentation</text>
+<text x="960.0" y="4227.201741293531" font-family="Inter, sans-serif" font-size="17" font-weight="400" fill="#B4C0D6" text-anchor="start">Community Roadmap About GitHub</text>
+<path d="M144 4291.201741293531H1776" fill="none" stroke="#344563" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><text x="144" y="4318.201741293531" font-family="Inter, sans-serif" font-size="16" font-weight="400" fill="#8394b5" text-anchor="start">ImGui Studio  /  Built with Dear ImGui</text>
+<text x="1776" y="4318.201741293531" font-family="Inter, sans-serif" font-size="16" font-weight="400" fill="#8394b5" text-anchor="end">Open source</text>
+</g></svg>

@@ -102,7 +102,7 @@ void paintSecondaryAurora(ImDrawList& draw, ImVec2 start, ImVec2 end, const Edit
   const float width=end.x-start.x;
   const float height=end.y-start.y;
   if (width<260.f || height<=0.f) return;
-  const auto& palette=editorPalettes[appearance.palette];
+  const auto& palette=appearance.activePalette();
   const auto accent=shellColors(appearance).selected;
   const bool studio=std::string_view(palette.id)=="studio";
   const auto blue=studio ? editorColor(0x268de8) : accent;
@@ -353,11 +353,11 @@ void StudioApp::renderNativeSettings(StudioWindowChrome* chrome, NativeImageCach
         const auto text=label(titles[i],ImGui::GetContentRegionAvail().x-38);
         if (selected) {
           ImGui::PushStyleColor(ImGuiCol_Button,shellColors(appearance_).selected);
-          if (editorPalettes[appearance_.palette].light)
+          if (appearance_.activePalette().light)
             ImGui::PushStyleColor(ImGuiCol_Text,editorColor(0xffffff));
         }
         if (secondaryAction(text.c_str(),icons[i],{-1,40})) draft.section=i;
-        if (selected) ImGui::PopStyleColor(editorPalettes[appearance_.palette].light ? 2 : 1);
+        if (selected) ImGui::PopStyleColor(appearance_.activePalette().light ? 2 : 1);
         ImGui::SetItemTooltip("%s",tr(titles[i]));
       }
       ImGui::Separator();
@@ -385,7 +385,7 @@ void StudioApp::renderNativeSettings(StudioWindowChrome* chrome, NativeImageCach
           ImGui::EndCombo();
         }
         if (secondaryCard("##GeneralAppearance",tr(StudioText::EditorAppearance),
-                          editorPalettes[appearance_.palette].name,StudioGlyph::Design,appearance_,54))
+                          appearance_.activePalette().name,StudioGlyph::Design,appearance_,54))
           draft.section=1;
         }
         ImGui::EndChild();
@@ -393,13 +393,26 @@ void StudioApp::renderNativeSettings(StudioWindowChrome* chrome, NativeImageCach
         ImGui::TextWrapped("%s",tr(StudioText::EditorAppearanceHint));
         ImGui::TextUnformatted(tr(StudioText::EditorTheme));
         ImGui::SetNextItemWidth(-1);
-        if (beginStudioSelector("##SettingsTheme",editorPalettes[appearance_.palette].name)) {
+        if (beginStudioSelector("##SettingsTheme",appearance_.activePalette().name)) {
           for (size_t i=0;i<editorPalettes.size();++i) {
-            if (ImGui::Selectable(editorPalettes[i].name,i==appearance_.palette)) {
+            if (ImGui::Selectable(editorPalettes[i].name,!appearance_.useCustom && i==appearance_.palette)) {
               appearance_.palette=i;
+              appearance_.useCustom=false;
               appearanceDirty_=true;
               FrameRequests::redraw();
             }
+          }
+          if (!appearance_.custom.name.empty() &&
+              ImGui::Selectable((appearance_.custom.name + "###IsepPalette").c_str(),appearance_.useCustom)) {
+            appearance_.useCustom=true;
+            appearanceDirty_=true;
+            FrameRequests::redraw();
+          }
+          if (!appearance_.previousCustom.name.empty() &&
+              ImGui::Selectable((appearance_.previousCustom.name + "###IsepPreviousPalette").c_str())) {
+            appearance_.restoreCustom();
+            appearanceDirty_=true;
+            FrameRequests::redraw();
           }
           ImGui::EndCombo();
         }
@@ -472,11 +485,11 @@ void StudioApp::renderNativeSettings(StudioWindowChrome* chrome, NativeImageCach
     }
     if (wide) ImGui::SameLine(footerRight-actionsWidth);
     ImGui::PushStyleColor(ImGuiCol_Button,shellColors(appearance_).selected);
-    if (editorPalettes[appearance_.palette].light)
+    if (appearance_.activePalette().light)
       ImGui::PushStyleColor(ImGuiCol_Text,editorColor(0xffffff));
     if (secondaryAction(label(StudioText::StudioSettingsApply,actionWidth-38).c_str(),StudioGlyph::Check,{actionWidth,40}))
       applyNativeSettings();
-    ImGui::PopStyleColor(editorPalettes[appearance_.palette].light ? 2 : 1);
+    ImGui::PopStyleColor(appearance_.activePalette().light ? 2 : 1);
     ImGui::SameLine();
     if (secondaryAction(label(StudioText::Cancel,actionWidth-38).c_str(),StudioGlyph::Close,{actionWidth,40}))
       cancelNativeSettings();
@@ -568,7 +581,7 @@ void StudioApp::renderNotifications() {
   };
   if (updateFailureNotice_ && !updateFailureDismissed_) {
     const bool warning=updateFailureNotice_==StudioText::UpdateCheckFailed;
-    const auto accent=warning ? editorColor(editorPalettes[appearance_.palette].light ? 0x825009 : 0xf2b562)
+    const auto accent=warning ? editorColor(appearance_.activePalette().light ? 0x825009 : 0xf2b562)
                               : colors.error;
     notice("##UpdateFailure",StudioText::StudioUpdatesTitle,tr(*updateFailureNotice_),StudioGlyph::DiagnosticAlert,
       accent,updateFailureRead_,updateFailureDismissed_,StudioText::StudioUpdatesTitle,[&] { openUpdates(); });

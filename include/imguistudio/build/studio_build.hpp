@@ -47,8 +47,12 @@ struct BuildSettings {
   std::string jdkHome, javaBinding;
   std::string cargo;
   bool rustOffline = false;
+  // Resolved for one operation. Saved profiles retain only exact contribution references.
+  std::string packagedInputs, linker;
+  bool offlineCpp = false;
   bool operator==(const BuildSettings& b) const {
-    if (target != b.target) return false;
+    if (target != b.target || packagedInputs != b.packagedInputs ||
+        linker != b.linker || offlineCpp != b.offlineCpp) return false;
     if (target == BuildTarget::Java) return jdkHome == b.jdkHome && javaBinding == b.javaBinding;
     if (target == BuildTarget::Python) return python == b.python && pythonBinding == b.pythonBinding;
     if (configuration != b.configuration) return false;
@@ -238,7 +242,7 @@ class NativeBuild {
 
   bool build(const StudioProject& project, const std::filesystem::path& workspace, const BuildSettings& settings,
              std::optional<std::string_view> customUi = std::nullopt,
-             const ProjectFontAsset* font = nullptr) {
+             const ProjectFontAsset* font = nullptr, std::optional<CppBundle> supplied = std::nullopt) {
     if (busy()) return false;
     phase_ = BuildPhase::Idle;
     error_.clear(); log_.clear(); exit_.reset(); executable_.clear(); fingerprint_.clear(); source_.clear();
@@ -315,8 +319,14 @@ class NativeBuild {
           return fail(std::string("Directorio de dependencia inexistente: ")+dependency.first);
       if (vulkan && !settings.vulkanRoot.empty() && !std::filesystem::is_directory(pathFromUtf8(settings.vulkanRoot)))
         return fail("No se encuentra el directorio del SDK de Vulkan.");
-      if (!prepareExport(project,root,c ? generateCBundle(project) : generateCppBundle(project,settings.cppRenderer,customUi,font))) return false;
+      if (settings.offlineCpp && (c || settings.glfwSource.empty() || settings.imguiSource.empty()))
+        return fail("ISEP desktop Build requires existing local GLFW and Dear ImGui sources");
+      auto bundle = supplied ? std::move(*supplied) :
+        c ? generateCBundle(project) : generateCppBundle(project,settings.cppRenderer,customUi,font);
+      if (!prepareExport(project,root,std::move(bundle))) return false;
       ProcessCommand command{cmake_,source_,{"-S",pathToUtf8(source_),"-B",pathToUtf8(build_),"-DCMAKE_BUILD_TYPE=" + settings.configuration}};
+      if (settings.offlineCpp) command.arguments.push_back("-DFETCHCONTENT_FULLY_DISCONNECTED=ON");
+      if (!settings.linker.empty()) command.arguments.push_back("-DCMAKE_LINKER=" + settings.linker);
       if (vulkan && !settings.vulkanRoot.empty())
         command.arguments.push_back("-DVulkan_ROOT=" + pathToUtf8(std::filesystem::absolute(pathFromUtf8(settings.vulkanRoot))));
       if (!settings.generator.empty()) { command.arguments.push_back("-G"); command.arguments.push_back(settings.generator); }
@@ -537,7 +547,8 @@ class NativeBuild {
     fingerprint_ = projectToJson(project).dump();
     nodeRanges_ = std::move(generated.nodeLines);
     for (auto& file : bundle.files)
-      if (file.first != "README.md" && file.first != "codegen_report.txt")
+      if (file.first != "README.md" && file.first != "codegen_report.txt" &&
+          !file.first.ends_with(".a") && !file.first.ends_with(".lib"))
         sourceTexts_.emplace(file.first,std::move(file.second));
     for (const auto& warning : generated.diagnostics) {
       if (diagnostics_.size() >= DiagnosticStream::maxDiagnostics) break;

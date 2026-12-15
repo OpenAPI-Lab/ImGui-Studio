@@ -2,6 +2,8 @@
 
 #include "imguistudio/services/studio_assistant_api.hpp"
 #include <atomic>
+#include <cstdint>
+#include <functional>
 
 namespace ImGuiStudio {
 
@@ -18,6 +20,8 @@ bool assistantHttpAvailable();
 AssistantHttpResult sendAssistantHttp(const AssistantRequest& request, const std::atomic<bool>& cancel);
 bool catalogHttpAvailable();
 AssistantHttpResult downloadCatalogFile(const std::string& url, const std::atomic<bool>& cancel);
+AssistantHttpResult downloadIsepArtifact(const std::string& url, uint64_t length,
+    const std::atomic<bool>& cancel, const std::function<void(std::string_view)>& sink);
 AssistantHttpResult fetchCatalogListing(const char* url, const std::atomic<bool>& cancel);
 bool updateHttpAvailable();
 AssistantHttpResult fetchUpdateResource(const std::string& url, const std::atomic<bool>& cancel,

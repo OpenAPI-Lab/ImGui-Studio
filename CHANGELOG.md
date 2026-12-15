@@ -2,6 +2,11 @@
 
 [Español](CHANGELOG.es.md)
 
+## Unreleased
+
+- Add the optional ISEP 1.0 source build, with Extension Compiler and transactional package installation in Marketplace. Compatible native widgets can update in the same session.
+- Document the initial action SDK ABI 1.2 and external generator protocol v1. Platform and performance acceptance is still open. [ISEP guide](docs/ISEP.md)
+
 ## 2.0.0 Alpha
 
 - Redesigned Welcome, Designer, IDE, and Marketplace with a shared visual system, Inter, Tabler Icons, seven palettes, and six interface languages.

@@ -2,6 +2,9 @@
 #include "studio_secondary.hpp"
 #include "../services/studio_frame_requests.hpp"
 #include "studio_ui.hpp"
+#ifdef STUDIO_ISEP_LOCAL
+#include "studio_isep_widget.hpp"
+#endif
 #include "studio_file_kind.hpp"
 #include "studio_workspace_files.hpp"
 #include "imguistudio/export/studio_python_export.hpp"
@@ -940,6 +943,10 @@ void StudioApp::commitChange(const StudioProject& next, bool recordUndo) {
   ideBundle_.reset();
   canvasNeedsSync_ = true;
   previewProject_.reset(); previewRenderer_.reset();
+#ifdef STUDIO_ISEP_LOCAL
+  ++documentRevision_;
+  pruneIsepInstances();
+#endif
   lastEditMs_ = nowUnixMs();
   pendingAutoSave_ = true;
   recoveryDirty_ = true;
@@ -954,6 +961,10 @@ void StudioApp::undo() {
   past_.pop_back();
   canvasNeedsSync_ = true;
   previewProject_.reset(); previewRenderer_.reset();
+#ifdef STUDIO_ISEP_LOCAL
+  ++documentRevision_;
+  pruneIsepInstances();
+#endif
   pendingAutoSave_ = true;
   recoveryDirty_ = true;
   lastEditMs_ = nowUnixMs();
@@ -968,6 +979,10 @@ void StudioApp::redo() {
   future_.erase(future_.begin());
   canvasNeedsSync_ = true;
   previewProject_.reset(); previewRenderer_.reset();
+#ifdef STUDIO_ISEP_LOCAL
+  ++documentRevision_;
+  pruneIsepInstances();
+#endif
   pendingAutoSave_ = true;
   recoveryDirty_ = true;
   lastEditMs_ = nowUnixMs();
@@ -1164,6 +1179,9 @@ void StudioApp::renderRecoveryDialog() {
           designRenderer_.reset(); canvasController_.cancel();
           assistant_.resetConversation();
           resetCanvasView();
+#ifdef STUDIO_ISEP_LOCAL
+          resetIsepProject();
+#endif
           project_ = std::move(recovered.project);
           welcomeOpen_ = false;
           codePreview_.reset();
@@ -1231,7 +1249,15 @@ bool StudioApp::requestClose() {
     widgetEditor_->widgetDraft_->confirmDiscard = true;
     return false;
   }
-  if (quitRequested_ || !hasUnsavedChanges()) { finishSession(); return true; }
+  if (quitRequested_ || !hasUnsavedChanges()) {
+#ifdef STUDIO_ISEP_LOCAL
+    if (isepBuildCancel_) isepBuildCancel_->store(true);
+    if (isepToolCancel_) isepToolCancel_->store(true);
+    if (generatorCancel_) generatorCancel_->store(true);
+#endif
+    finishSession();
+    return true;
+  }
   requestAction(PendingAction::Exit);
   return false;
 }
@@ -1264,8 +1290,26 @@ void StudioApp::continuePendingAction() {
     newProject_.emplace();
     const auto initial = projectPath_.empty() ? projectFileHome() : projectPath_.parent_path();
     newProject_->location = pathToUtf8(initial);
+#ifdef STUDIO_ISEP_LOCAL
+    if (const auto preset = std::exchange(pendingIsepTemplate_, {}); preset.is_object()) {
+      if (pendingIsepTemplateDocument_) {
+        newProject_->isepTemplate = preset;
+        newProject_->templateDocument = std::exchange(pendingIsepTemplateDocument_, {});
+      } else {
+        newProject_->width = preset.at("width");
+        newProject_->height = preset.at("height");
+        newProject_->addWindow = preset.at("addWindow");
+        newProject_->device = 3;
+      }
+    }
+#endif
     openNewProject_ = true;
   } else if (action == PendingAction::Exit) {
+#ifdef STUDIO_ISEP_LOCAL
+    if (isepBuildCancel_) isepBuildCancel_->store(true);
+    if (isepToolCancel_) isepToolCancel_->store(true);
+    if (generatorCancel_) generatorCancel_->store(true);
+#endif
     finishSession(true);
     quitRequested_ = true;
   }
@@ -1304,6 +1348,9 @@ bool StudioApp::openProject(const std::filesystem::path& path, bool loadHistory)
   designRenderer_.reset(); canvasController_.cancel();
   assistant_.resetConversation();
   resetCanvasView();
+#ifdef STUDIO_ISEP_LOCAL
+  resetIsepProject();
+#endif
   project_ = std::move(*result.project);
   welcomeOpen_ = false;
   codePreview_.reset();
@@ -1362,7 +1409,7 @@ void StudioApp::renderWelcome() {
     const float width = std::max(1.f,size.x-left-right);
     auto* draw = ImGui::GetWindowDrawList();
     const auto at = [&](float x, float y) { return ImVec2(origin.x+x,origin.y+y); };
-    const auto& palette = editorPalettes[appearance_.palette];
+    const auto& palette = appearance_.activePalette();
     const bool studio = std::string_view(palette.id) == "studio";
     if (wide)
       paintWelcomeAurora(*draw,origin,{size.x,size.y-footer},workspaceColor(),colors,studio,palette.light);
@@ -1520,7 +1567,7 @@ void StudioApp::renderWelcomeProjects(float width) {
       auto* draw = ImGui::GetWindowDrawList();
       const auto start = ImGui::GetCursorScreenPos();
       const int first = draw->VtxBuffer.Size;
-      const auto& palette = editorPalettes[appearance_.palette];
+      const auto& palette = appearance_.activePalette();
       const bool studio = std::string_view(palette.id) == "studio";
       const auto blue = studio ? editorColor(0x52a5ee) : shellMix(colors.selected,colors.text,.32f);
       const auto violet = studio ? editorColor(0xa874dc) : blue;
@@ -1703,7 +1750,7 @@ void StudioApp::renderWelcomeFeature(float width, bool compact) {
       ImGui::SameLine(x);
     else
       ImGui::SetCursorPosX(x);
-    const bool light = editorPalettes[appearance_.palette].light;
+    const bool light = appearance_.activePalette().light;
     const auto badgeFill = latest ? shellMix(surfaces.recents,editorColor(0x187247),light ? .30f : .63f) : surfaces.tile;
     ImGui::PushStyleColor(ImGuiCol_Button,badgeFill);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered,shellMix(badgeFill,colors.text,.15f));
@@ -1891,6 +1938,10 @@ void StudioApp::renderProjectFilePicker() {
     fileDialog_ = FileDialog::None;
     pendingAction_ = PendingAction::None;
     pendingDocument_.clear();
+#ifdef STUDIO_ISEP_LOCAL
+    pendingIsepTemplate_ = nullptr;
+    pendingIsepTemplateDocument_.reset();
+#endif
     fileError_.clear();
     overwriteRevision_.reset();
   };
@@ -1970,6 +2021,11 @@ void StudioApp::renderProjectFilePicker() {
 
 bool StudioApp::createProjectFromSetup(bool adopt, bool replace) {
   auto& setup = *newProject_;
+#ifdef STUDIO_ISEP_LOCAL
+  const bool fromTemplate = bool(setup.templateDocument);
+#else
+  constexpr bool fromTemplate = false;
+#endif
   const auto destination = selectedProjectDestination(setup.location,setup.name);
   if (destination.empty() || setup.width < 64 || setup.width > 8192 || setup.height < 64 || setup.height > 8192) {
     setup.error = tr(StudioText::ProjectSetupInvalid);
@@ -1985,6 +2041,21 @@ bool StudioApp::createProjectFromSetup(bool adopt, bool replace) {
     setup.error = tr(StudioText::ProjectNameConflict);
     return false;
   }
+  if (fromTemplate && (adopt || replace || std::filesystem::exists(target))) {
+    setup.error = tr(StudioText::ProjectNameConflict);
+    return false;
+  }
+#ifdef STUDIO_ISEP_LOCAL
+  std::optional<Isep::ContributionLease> templateLease;
+  if (fromTemplate) {
+    try {
+      templateLease.emplace(acquireIsepTemplate(setup.isepTemplate));
+    } catch (const std::exception &failure) {
+      setup.error = failure.what();
+      return false;
+    }
+  }
+#endif
   if (!replace && std::filesystem::is_regular_file(target)) {
     try {
       setup.replaceRevision.emplace(destination);
@@ -1997,38 +2068,46 @@ bool StudioApp::createProjectFromSetup(bool adopt, bool replace) {
   if (error) { setup.error = fileWriteError(error); return false; }
 
   auto next = createDefaultProject(setup.name);
-  next.canvas.width = setup.width;
-  next.canvas.height = setup.height;
-  next.canvas.landscape = setup.width >= setup.height;
-  next.canvas.orientation = next.canvas.landscape ? "landscape" : "portrait";
-  next.canvas.freePlacement = true;
-  next.source = Json{{"studioWorkspace", {
-    {"adoptExisting", false}, {"files", Json::array()},
-    {"device", std::array{"desktop", "phone", "vehicle", "custom"}[setup.device]}
-  }}};
-  if (adopt) {
-    auto& files = next.source["studioWorkspace"]["files"];
-    for (const auto& [name, location] : workspaceFiles(destination,Json{{"adoptExisting",true}})) {
-      (void)location;
-      files.push_back(name);
-    }
+#ifdef STUDIO_ISEP_LOCAL
+  if (fromTemplate) {
+    next = *setup.templateDocument;
+    next.name = setup.name;
   }
-  if (setup.addWindow) {
-    auto& window = next.nodes.front();
-    window.label = setup.name;
-    window.x = window.y = 0;
-    window.width = static_cast<float>(setup.width);
-    window.height = static_cast<float>(setup.height);
-    window.props.noTitleBar = !setup.title;
-    window.props.closable = setup.title && setup.close;
-  } else next.nodes.clear();
+#endif
+  if (!fromTemplate) {
+    next.canvas.width = setup.width;
+    next.canvas.height = setup.height;
+    next.canvas.landscape = setup.width >= setup.height;
+    next.canvas.orientation = next.canvas.landscape ? "landscape" : "portrait";
+    next.canvas.freePlacement = true;
+    next.source = Json{{"studioWorkspace", {
+      {"adoptExisting", false}, {"files", Json::array()},
+      {"device", std::array{"desktop", "phone", "vehicle", "custom"}[setup.device]}
+    }}};
+    if (adopt) {
+      auto& files = next.source["studioWorkspace"]["files"];
+      for (const auto& [name, location] : workspaceFiles(destination,Json{{"adoptExisting",true}})) {
+        (void)location;
+        files.push_back(name);
+      }
+    }
+    if (setup.addWindow) {
+      auto& window = next.nodes.front();
+      window.label = setup.name;
+      window.x = window.y = 0;
+      window.width = static_cast<float>(setup.width);
+      window.height = static_cast<float>(setup.height);
+      window.props.noTitleBar = !setup.title;
+      window.props.closable = setup.title && setup.close;
+    } else next.nodes.clear();
+  }
 
   try {
     (void)saveStudioIsfsFile(next,destination,
       {replace ? Isfs::SaveIntent::Replace : Isfs::SaveIntent::Create, nullptr,
        setup.replaceRevision ? &*setup.replaceRevision : nullptr});
   } catch (const Isfs::Error& failure) {
-    if (!replace && failure.code() == Isfs::ErrorCode::Conflict &&
+    if (!fromTemplate && !replace && failure.code() == Isfs::ErrorCode::Conflict &&
         std::filesystem::is_regular_file(std::filesystem::symlink_status(destination,error))) {
       try {
         setup.replaceRevision.emplace(destination);
@@ -2061,6 +2140,11 @@ void StudioApp::renderNewProject() {
     return;
   }
   auto& setup = *newProject_;
+#ifdef STUDIO_ISEP_LOCAL
+  const bool fromTemplate = bool(setup.templateDocument);
+#else
+  constexpr bool fromTemplate = false;
+#endif
   bool done = false;
   secondaryHeading(tr(StudioText::ProjectSetup),StudioGlyph::New,appearance_);
   ImGui::TextWrapped("%s",tr(StudioText::ProjectSetupIntro));
@@ -2087,33 +2171,37 @@ void StudioApp::renderNewProject() {
       ImGui::TableSetupColumn("##Value",ImGuiTableColumnFlags_WidthStretch,.64f);
       row(StudioText::ProjectSetupName);
       if (ImGui::InputText("##ProjectName",&setup.name)) changed();
-      row(StudioText::ProjectDevice);
-      if (beginStudioSelector("##TargetDevice",tr(canvasDevices[setup.device].text))) {
-        for (int i = 0; i < IM_ARRAYSIZE(canvasDevices); ++i) {
-          const auto& device = canvasDevices[i];
-          if (!ImGui::Selectable(label(device.text).c_str(),i == setup.device)) continue;
-          setup.device = i;
-          if (device.width) { setup.width = device.width; setup.height = device.height; }
+      if (!fromTemplate) {
+        row(StudioText::ProjectDevice);
+        if (beginStudioSelector("##TargetDevice",tr(canvasDevices[setup.device].text))) {
+          for (int i = 0; i < IM_ARRAYSIZE(canvasDevices); ++i) {
+            const auto& device = canvasDevices[i];
+            if (!ImGui::Selectable(label(device.text).c_str(),i == setup.device)) continue;
+            setup.device = i;
+            if (device.width) { setup.width = device.width; setup.height = device.height; }
+          }
+          ImGui::EndCombo();
         }
-        ImGui::EndCombo();
+        row(StudioText::Width);
+        if (ImGui::DragInt("##InitialWidth",&setup.width,1.f,64,8192,"%d px",ImGuiSliderFlags_AlwaysClamp)) setup.device = 3;
+        row(StudioText::Height);
+        if (ImGui::DragInt("##InitialHeight",&setup.height,1.f,64,8192,"%d px",ImGuiSliderFlags_AlwaysClamp)) setup.device = 3;
       }
-      row(StudioText::Width);
-      if (ImGui::DragInt("##InitialWidth",&setup.width,1.f,64,8192,"%d px",ImGuiSliderFlags_AlwaysClamp)) setup.device = 3;
-      row(StudioText::Height);
-      if (ImGui::DragInt("##InitialHeight",&setup.height,1.f,64,8192,"%d px",ImGuiSliderFlags_AlwaysClamp)) setup.device = 3;
       ImGui::EndTable();
     }
     ImGui::Separator();
-    secondarySectionTitle(tr(StudioText::ProjectInitialSettings),StudioGlyph::Panel);
-    studioCheckbox(label(StudioText::ProjectInitialWindow).c_str(),&setup.addWindow);
-    ImGui::Indent(22);
-    ImGui::BeginDisabled(!setup.addWindow);
-    studioCheckbox(label(StudioText::ShowTitle).c_str(),&setup.title);
-    ImGui::BeginDisabled(!setup.title);
-    studioCheckbox(label(StudioText::CloseButton).c_str(),&setup.close);
-    ImGui::EndDisabled();
-    ImGui::EndDisabled();
-    ImGui::Unindent(22);
+    if (!fromTemplate) {
+      secondarySectionTitle(tr(StudioText::ProjectInitialSettings),StudioGlyph::Panel);
+      studioCheckbox(label(StudioText::ProjectInitialWindow).c_str(),&setup.addWindow);
+      ImGui::Indent(22);
+      ImGui::BeginDisabled(!setup.addWindow);
+      studioCheckbox(label(StudioText::ShowTitle).c_str(),&setup.title);
+      ImGui::BeginDisabled(!setup.title);
+      studioCheckbox(label(StudioText::CloseButton).c_str(),&setup.close);
+      ImGui::EndDisabled();
+      ImGui::EndDisabled();
+      ImGui::Unindent(22);
+    }
     ImGui::Separator();
     secondarySectionTitle(tr(StudioText::ProjectFolder),StudioGlyph::Folder);
     const auto browse = label(StudioText::Browse);
@@ -2157,7 +2245,7 @@ void StudioApp::renderNewProject() {
       const auto destination = selectedProjectDestination(setup.location,setup.name);
       if (absolutePickerPath(setup.location).empty()) setup.error = tr(StudioText::ProjectFolderInvalid);
       else if (destination.empty()) setup.error = tr(StudioText::ProjectSetupInvalid);
-      else if (adopting) done = createProjectFromSetup(false);
+      else if (fromTemplate || adopting) done = createProjectFromSetup(false);
       else {
         error.clear();
         const auto folder = destination.parent_path();
@@ -2241,6 +2329,10 @@ void StudioApp::renderProjectDialogs() {
     if (dialogAction(cancel.c_str(),StudioGlyph::Close,appearance_) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
       pendingAction_ = PendingAction::None;
     pendingDocument_.clear();
+#ifdef STUDIO_ISEP_LOCAL
+      pendingIsepTemplate_ = nullptr;
+      pendingIsepTemplateDocument_.reset();
+#endif
       fileError_.clear();
       ImGui::CloseCurrentPopup();
     } else {
@@ -2264,6 +2356,10 @@ void StudioApp::renderProjectDialogs() {
   } else if (!unsavedOpen) {
     pendingAction_ = PendingAction::None;
     pendingDocument_.clear();
+#ifdef STUDIO_ISEP_LOCAL
+    pendingIsepTemplate_ = nullptr;
+    pendingIsepTemplateDocument_.reset();
+#endif
     fileError_.clear();
   }
   renderProjectFilePicker();
@@ -2322,13 +2418,32 @@ void StudioApp::renderProjectDialogs() {
     if (!fileError_.empty()) ImGui::TextWrapped("%s", fileError_.c_str());
     if (dialogAction(label(StudioText::Export,width-12.f).c_str(),StudioGlyph::ExportCmake,appearance_,StudioDialogAction::Primary)) {
       const auto path = pathFromUtf8(exportPath_);
-      const auto result = android ? exportAndroidCppBundle(project_,pathFromUtf8(packPath),path) :
+      bool blockedIsep=false;
+#ifdef STUDIO_ISEP_LOCAL
+      visitIsepReferences(project_.nodes,[&](const auto& ref) {
+        blockedIsep |= fileDialog_!=FileDialog::ExportCpp || !isepAvailable(ref,true);
+      });
+#else
+      const auto checkIsep=[&](auto&& self,const std::vector<ImGuiNode>& nodes)->void {
+        for(const auto& node:nodes) {
+          blockedIsep |= node.source.contains("isepContribution");
+          self(self,node.children);
+        }
+      };
+      checkIsep(checkIsep,project_.nodes);
+#endif
+      const auto result = blockedIsep ? ProjectSaveResult{false,tr(StudioText::IsepExportUnavailable)} :
+        android ? exportAndroidCppBundle(project_,pathFromUtf8(packPath),path) :
         macos || ios ? exportAppleCppBundle(project_,pathFromUtf8(packPath),path,
                                             ios ? AppleCppTarget::IOS : AppleCppTarget::MacOS) :
         python ? exportPythonBundle(project_,path) : csharp ? exportCSharpBundle(project_,path) :
         java ? exportJavaBundle(project_,path) : c ? exportCBundle(project_,path) :
         rust ? exportRustBundle(project_,path) : [&] {
           if (workspaceDirty() && !saveWorkspaceFile()) return ProjectSaveResult{false, workspaceError_};
+#ifdef STUDIO_ISEP_LOCAL
+          const auto &selected = buildProfiles_.document().active();
+          if (profileHasIsepInputs(selected)) return exportIsepDesktop(selected,path,font);
+#endif
           if (const auto custom = customPreviewPath()) {
             const auto code = readTextFile(*custom, workspaceTextLimit);
             if (!code) return ProjectSaveResult{false, code.error};
@@ -2347,6 +2462,10 @@ void StudioApp::renderProjectDialogs() {
     if (ImGui::Button(cancelLabel.c_str())) {
       fileDialog_ = FileDialog::None;
       pendingAction_ = PendingAction::None;
+#ifdef STUDIO_ISEP_LOCAL
+      pendingIsepTemplate_ = nullptr;
+      pendingIsepTemplateDocument_.reset();
+#endif
       ImGui::CloseCurrentPopup();
     }
     ImGui::EndPopup();
@@ -2360,6 +2479,9 @@ std::optional<double> StudioApp::nextIdleWorkDelay() const {
     if (const auto nested = widgetEditor_->nextIdleWorkDelay())
       delay = std::min(delay.value_or(*nested), *nested);
   }
+#ifdef STUDIO_ISEP_LOCAL
+  if (reload_ || !revokedSessions_.empty()) delay = std::min(delay.value_or(0.5), 0.5);
+#endif
   if (welcomeOpen_) return delay;
   std::optional<int64_t> deadline;
   if (pendingAutoSave_ && !widgetEditor_) deadline = lastEditMs_ + 15000;
@@ -2374,6 +2496,9 @@ std::optional<double> StudioApp::nextIdleWorkDelay() const {
 
 void StudioApp::renderFrame() {
   const ScopedStudioLocale language(locale_);
+#ifdef STUDIO_ISEP_LOCAL
+  pollLocalIsep();
+#endif
   if (std::exchange(appearanceDirty_, false)) applyEditorAppearance(appearance_);
   nativeBuild_.poll();
   if (launchCombinedPreview_ && !nativeBuild_.busy()) {
@@ -3911,6 +4036,9 @@ void StudioApp::renderWidgetStore() {
       }
       ImGui::Dummy({0,10});
       if (!marketplace_.error().empty()) ImGui::TextWrapped("%s",marketplace_.error().c_str());
+#ifdef STUDIO_ISEP_LOCAL
+      renderLocalIsep();
+#endif
       if (storePage_ == StorePage::Library) renderWidgetLibraryContent();
       else if (storePage_ == StorePage::ImportedFonts) renderProjectFontContent();
       else if (storePage_ == StorePage::Updates) renderMarketUpdates();
@@ -4903,6 +5031,15 @@ void StudioApp::renderWidgetPalette(float x, float y, float width, float height)
       if (showWidgetFavorites_ && widgetFavorites_.empty())
         ImGui::TextWrapped("%s",tr(StudioText::NoWidgetFavorites));
       const bool groupIncluded = !widgetDraft_ && !showWidgetFavorites_;
+#ifdef STUDIO_ISEP_LOCAL
+      if (groupIncluded) for (const auto& widget : isep_.widgets) {
+        if (!widget.preferred || (widget.native && !isepAvailable(widget.reference)) || (!query.empty() && studioSearchText(widget.label).find(query)==std::string::npos))
+          continue;
+        auto node=std::make_shared<ImGuiNode>(makeIsepWidget(widget));
+        if (drawRow(*node,widget.label+"###"+node->id,widget.label.c_str(),nullptr,node))
+          insertWidgetIntoSelection(instantiateLibraryWidget(*node));
+      }
+#endif
       if (!groupIncluded || folder(StudioText::LibraryBase,true,false)) {
         const StudioIndent groups(groupIncluded ? StudioDesign::treeIndent : 0);
         std::optional<StudioText> lastCat;
@@ -6083,7 +6220,11 @@ void StudioApp::renderBuildWindow() {
   ImGui::SetNextWindowSize(ImVec2(820,620),ImGuiCond_FirstUseEver);
   if (ImGui::Begin(surfaceLabel(StudioText::BuildPanel).c_str(),&showBuildPanel_)) {
     ImGui::TextWrapped("%s", surfaceText(StudioText::BuildHint));
-    ImGui::BeginDisabled(nativeBuild_.busy());
+    bool preparingIsep = false;
+#ifdef STUDIO_ISEP_LOCAL
+    preparingIsep = isepBuildJob_.valid() || generatorJob_.valid();
+#endif
+    ImGui::BeginDisabled(nativeBuild_.busy() || preparingIsep);
     auto& profiles = buildProfiles_.document();
     if (beginStudioSelector(surfaceLabel(StudioText::Profile).c_str(),profiles.active().name.c_str())) {
       for (const auto& entry : profiles.profiles) {
@@ -6144,123 +6285,190 @@ void StudioApp::renderBuildWindow() {
     auto& profile = profiles.active();
     auto& buildSettings_ = profile.settings;
     auto& buildWorkspace_ = profile.workspace;
+#ifdef STUDIO_ISEP_LOCAL
+    const bool generatorProfile = profileHasGenerator(profile);
+#else
+    constexpr bool generatorProfile = false;
+#endif
+#ifdef STUDIO_ISEP_LOCAL
+    if (profileHasGenerator(profile)) {
+      const auto &p = profile.source.at("isepGenerator");
+      const auto name = p.is_object() ? p.value("id",Json()).dump() : p.dump();
+      ImGui::TextWrapped("%s · %s",tr(StudioText::IsepGeneratorProfile),name.c_str());
+      if (ImGui::Button(tr(StudioText::IsepClearGenerator))) profile.source.erase("isepGenerator");
+    }
+    const bool packaged = profileHasIsepInputs(profile);
+    if (packaged) {
+      ImGui::TextUnformatted(tr(StudioText::IsepProfileInputs));
+      const auto &pins = profile.source.at("isepInputs");
+      if (pins.is_object())
+        for (const auto &[category,pin] : pins.items()) {
+          const auto item = pin.is_object() ? pin.value("id",Json()).dump() + " " + pin.value("version",Json()).dump() : pin.dump();
+          ImGui::TextWrapped("%s · %s",category.c_str(),item.c_str());
+        }
+      if (ImGui::Button(tr(StudioText::IsepClearBuildInputs))) profile.source.erase("isepInputs");
+    }
+#endif
     const auto pathField = [&](StudioText key,std::string& value,FilePickMode mode,const char* hint = "") {
       nativePathField(surfaceLabel(key).c_str(),tr(key),tr(StudioText::Browse),tr(StudioText::PickerUnavailable),
         value,mode,buildProfileStatus_,{},hint);
     };
     ImGui::InputText(surfaceLabel(StudioText::ProfileName).c_str(),&profile.name);
-    if (beginStudioSelector(surfaceLabel(StudioText::BuildTarget).c_str(),buildTargetLabel(buildSettings_.target))) {
-      for (const auto target : {BuildTarget::Cpp,BuildTarget::C,BuildTarget::CSharp,BuildTarget::Python,BuildTarget::Java,BuildTarget::Rust})
-        if (ImGui::Selectable(buildTargetLabel(target),target == buildSettings_.target)) {
-          if (target != buildSettings_.target) toolchainStatus_.clear();
-          buildSettings_.target = target;
-          if (target == BuildTarget::Rust && buildSettings_.configuration != "Release")
-            buildSettings_.configuration = "Debug";
-        }
-      ImGui::EndCombo();
-    }
-    const bool c = buildSettings_.target == BuildTarget::C;
-    const bool csharp = buildSettings_.target == BuildTarget::CSharp;
-    const bool python = buildSettings_.target == BuildTarget::Python;
-    const bool java = buildSettings_.target == BuildTarget::Java;
-    const bool rust = buildSettings_.target == BuildTarget::Rust;
-    if (buildSettings_.target == BuildTarget::Cpp)
-      selectCppRenderer(surfaceLabel(StudioText::CppRenderer),buildSettings_.cppRenderer);
     pathField(StudioText::WorkingDirectory,buildWorkspace_,FilePickMode::Directory);
-    if (rust) {
-      pathField(StudioText::CargoExecutable,buildSettings_.cargo,FilePickMode::Open,tr(StudioText::AutoDetectHint));
-      studioCheckbox(surfaceLabel(StudioText::CargoCache).c_str(),&buildSettings_.rustOffline);
-      ImGui::TextWrapped("%s", surfaceText(StudioText::RustDepsHint));
-    } else if (java) {
-      pathField(StudioText::JdkDirectory,buildSettings_.jdkHome,FilePickMode::Directory,tr(StudioText::JdkPathHint));
-      pathField(StudioText::JarDirectory,buildSettings_.javaBinding,FilePickMode::Directory);
-      ImGui::TextWrapped("%s", surfaceText(StudioText::JavaDepsHint));
-    } else if (python) {
-      pathField(StudioText::CPythonExecutable,buildSettings_.python,FilePickMode::Open);
-      pathField(StudioText::BindingPath,buildSettings_.pythonBinding,FilePickMode::Directory,tr(StudioText::PythonBindingHint));
-      ImGui::TextWrapped("%s", surfaceText(StudioText::PythonDepsHint));
-    } else if (csharp) {
-      pathField(StudioText::DotnetExecutable,buildSettings_.dotnet,FilePickMode::Open);
-      ImGui::TextWrapped("%s", surfaceText(StudioText::DotnetDepsHint));
-    } else {
-      nativePathField("##CmakeExecutable","CMake",tr(StudioText::Browse),tr(StudioText::PickerUnavailable),
-        buildSettings_.cmake,FilePickMode::Open,buildProfileStatus_);
-      ImGui::InputTextWithHint(surfaceLabel(StudioText::CMakeGenerator).c_str(),tr(StudioText::GeneratorHint),&buildSettings_.generator);
-      pathField(StudioText::CppCompiler,buildSettings_.compiler,FilePickMode::Open,tr(StudioText::CompilerHint));
-      if (c) pathField(StudioText::CCompiler,buildSettings_.cCompiler,FilePickMode::Open,tr(StudioText::CompilerHint));
-      if (!c && buildSettings_.cppRenderer == CppRenderer::Vulkan) {
-        pathField(StudioText::VulkanSdkDirectory,buildSettings_.vulkanRoot,FilePickMode::Directory,tr(StudioText::AutoDetectHint));
-        ImGui::TextWrapped("%s",surfaceText(StudioText::VulkanDependencies));
-      }
-    }
-    if (!python && !java && beginStudioSelector(surfaceLabel(StudioText::BuildConfig).c_str(),buildSettings_.configuration.c_str())) {
-      for (const auto* config : {"Debug","Release","RelWithDebInfo","MinSizeRel"})
-        if ((!rust || std::string_view(config) == "Debug" || std::string_view(config) == "Release") &&
-            ImGui::Selectable(config,buildSettings_.configuration == config)) buildSettings_.configuration = config;
-      ImGui::EndCombo();
-    }
-    if (ImGui::Button(surfaceLabel(StudioText::DetectTools).c_str())) {
-      const auto found = detectToolchain();
-      const auto pathOrStatus = [&](const std::filesystem::path& path, StudioText status = StudioText::MissingTool) {
-        return path.empty() ? std::string(tr(status)) : pathToUtf8(path);
-      };
-      if (rust) {
-        const auto cargo = RustBuild::findCargo(buildSettings_.cargo);
-        toolchainStatus_ = "Cargo: " + pathOrStatus(cargo);
-      } else if (java) {
-        const auto tools = JavaBuild::findTools(buildSettings_.jdkHome);
-        toolchainStatus_ = "javac: " + pathOrStatus(tools.javac) + "\njava: " + pathOrStatus(tools.java);
-      } else if (python) {
-        if (!found.python.empty()) buildSettings_.python = pathToUtf8(found.python);
-        toolchainStatus_ = "Python (PATH): " + pathOrStatus(found.python);
-      } else if (csharp) {
-        if (!found.dotnet.empty()) buildSettings_.dotnet = pathToUtf8(found.dotnet);
-        toolchainStatus_ = "dotnet: " + pathOrStatus(found.dotnet);
-      } else {
-        if (!found.cmake.empty()) buildSettings_.cmake = pathToUtf8(found.cmake);
-        toolchainStatus_ = "CMake: " + pathOrStatus(found.cmake) +
-          "\nC++ (PATH): " + pathOrStatus(found.compiler, StudioText::DetectByCmake) +
-          "\nC (PATH): " + pathOrStatus(found.cCompiler, StudioText::DetectByCmake);
-      }
-    }
-    if (!toolchainStatus_.empty()) ImGui::TextWrapped("%s",toolchainStatus_.c_str());
-    if (!python && !csharp && !java && !rust && studioSectionHeader(surfaceLabel(StudioText::LocalDependencies).c_str())) {
-      pathField(StudioText::GlfwSources,buildSettings_.glfwSource,FilePickMode::Directory);
-      if (c) {
-        ImGui::TextWrapped("%s", surfaceText(StudioText::CimguiDepsHint));
-        pathField(StudioText::CimguiSources,buildSettings_.cimguiSource,FilePickMode::Directory);
-        pathField(StudioText::CimguiDearImGui,buildSettings_.cImguiSource,FilePickMode::Directory);
-      } else {
-        ImGui::TextWrapped("%s", surfaceText(StudioText::CppDepsHint));
-        pathField(StudioText::ImguiSources,buildSettings_.imguiSource,FilePickMode::Directory);
-      }
-    }
     const auto* font = activeProjectFont();
-    if (!project_.projectFontId.empty()) {
-      ImGui::TextWrapped("%s · %s",tr(StudioText::ProjectFontsCurrent),
-        font ? font->name.c_str() : tr(StudioText::ProjectFontMissing));
-      const auto policy = buildSettings_.target != BuildTarget::Cpp ? StudioText::ProjectFontExportUnsupported :
-        font && font->canDistribute() ? StudioText::ProjectFontExportIncluded : StudioText::ProjectFontExportOmitted;
-      ImGui::TextWrapped("%s",tr(policy));
+    if (!generatorProfile) {
+      if (beginStudioSelector(surfaceLabel(StudioText::BuildTarget).c_str(),buildTargetLabel(buildSettings_.target))) {
+        for (const auto target : {BuildTarget::Cpp,BuildTarget::C,BuildTarget::CSharp,BuildTarget::Python,BuildTarget::Java,BuildTarget::Rust})
+          if (ImGui::Selectable(buildTargetLabel(target),target == buildSettings_.target)) {
+            if (target != buildSettings_.target) toolchainStatus_.clear();
+            buildSettings_.target = target;
+            if (target == BuildTarget::Rust && buildSettings_.configuration != "Release")
+              buildSettings_.configuration = "Debug";
+          }
+        ImGui::EndCombo();
+      }
+      const bool c = buildSettings_.target == BuildTarget::C;
+      const bool csharp = buildSettings_.target == BuildTarget::CSharp;
+      const bool python = buildSettings_.target == BuildTarget::Python;
+      const bool java = buildSettings_.target == BuildTarget::Java;
+      const bool rust = buildSettings_.target == BuildTarget::Rust;
+      if (buildSettings_.target == BuildTarget::Cpp)
+        selectCppRenderer(surfaceLabel(StudioText::CppRenderer),buildSettings_.cppRenderer);
+      if (rust) {
+        pathField(StudioText::CargoExecutable,buildSettings_.cargo,FilePickMode::Open,tr(StudioText::AutoDetectHint));
+        studioCheckbox(surfaceLabel(StudioText::CargoCache).c_str(),&buildSettings_.rustOffline);
+        ImGui::TextWrapped("%s", surfaceText(StudioText::RustDepsHint));
+      } else if (java) {
+        pathField(StudioText::JdkDirectory,buildSettings_.jdkHome,FilePickMode::Directory,tr(StudioText::JdkPathHint));
+        pathField(StudioText::JarDirectory,buildSettings_.javaBinding,FilePickMode::Directory);
+        ImGui::TextWrapped("%s", surfaceText(StudioText::JavaDepsHint));
+      } else if (python) {
+        pathField(StudioText::CPythonExecutable,buildSettings_.python,FilePickMode::Open);
+        pathField(StudioText::BindingPath,buildSettings_.pythonBinding,FilePickMode::Directory,tr(StudioText::PythonBindingHint));
+        ImGui::TextWrapped("%s", surfaceText(StudioText::PythonDepsHint));
+      } else if (csharp) {
+        pathField(StudioText::DotnetExecutable,buildSettings_.dotnet,FilePickMode::Open);
+        ImGui::TextWrapped("%s", surfaceText(StudioText::DotnetDepsHint));
+      } else {
+        nativePathField("##CmakeExecutable","CMake",tr(StudioText::Browse),tr(StudioText::PickerUnavailable),
+          buildSettings_.cmake,FilePickMode::Open,buildProfileStatus_);
+        ImGui::InputTextWithHint(surfaceLabel(StudioText::CMakeGenerator).c_str(),tr(StudioText::GeneratorHint),&buildSettings_.generator);
+        pathField(StudioText::CppCompiler,buildSettings_.compiler,FilePickMode::Open,tr(StudioText::CompilerHint));
+        if (c) pathField(StudioText::CCompiler,buildSettings_.cCompiler,FilePickMode::Open,tr(StudioText::CompilerHint));
+        if (!c && buildSettings_.cppRenderer == CppRenderer::Vulkan) {
+          pathField(StudioText::VulkanSdkDirectory,buildSettings_.vulkanRoot,FilePickMode::Directory,tr(StudioText::AutoDetectHint));
+          ImGui::TextWrapped("%s",surfaceText(StudioText::VulkanDependencies));
+        }
+      }
+      if (!python && !java && beginStudioSelector(surfaceLabel(StudioText::BuildConfig).c_str(),buildSettings_.configuration.c_str())) {
+        for (const auto* config : {"Debug","Release","RelWithDebInfo","MinSizeRel"})
+          if ((!rust || std::string_view(config) == "Debug" || std::string_view(config) == "Release") &&
+              ImGui::Selectable(config,buildSettings_.configuration == config)) buildSettings_.configuration = config;
+        ImGui::EndCombo();
+      }
+      if (ImGui::Button(surfaceLabel(StudioText::DetectTools).c_str())) {
+        const auto found = detectToolchain();
+        const auto pathOrStatus = [&](const std::filesystem::path& path, StudioText status = StudioText::MissingTool) {
+          return path.empty() ? std::string(tr(status)) : pathToUtf8(path);
+        };
+        if (rust) {
+          const auto cargo = RustBuild::findCargo(buildSettings_.cargo);
+          toolchainStatus_ = "Cargo: " + pathOrStatus(cargo);
+        } else if (java) {
+          const auto tools = JavaBuild::findTools(buildSettings_.jdkHome);
+          toolchainStatus_ = "javac: " + pathOrStatus(tools.javac) + "\njava: " + pathOrStatus(tools.java);
+        } else if (python) {
+          if (!found.python.empty()) buildSettings_.python = pathToUtf8(found.python);
+          toolchainStatus_ = "Python (PATH): " + pathOrStatus(found.python);
+        } else if (csharp) {
+          if (!found.dotnet.empty()) buildSettings_.dotnet = pathToUtf8(found.dotnet);
+          toolchainStatus_ = "dotnet: " + pathOrStatus(found.dotnet);
+        } else {
+          if (!found.cmake.empty()) buildSettings_.cmake = pathToUtf8(found.cmake);
+          toolchainStatus_ = "CMake: " + pathOrStatus(found.cmake) +
+            "\nC++ (PATH): " + pathOrStatus(found.compiler, StudioText::DetectByCmake) +
+            "\nC (PATH): " + pathOrStatus(found.cCompiler, StudioText::DetectByCmake);
+        }
+      }
+      if (!toolchainStatus_.empty()) ImGui::TextWrapped("%s",toolchainStatus_.c_str());
+      if (!python && !csharp && !java && !rust && studioSectionHeader(surfaceLabel(StudioText::LocalDependencies).c_str())) {
+        pathField(StudioText::GlfwSources,buildSettings_.glfwSource,FilePickMode::Directory);
+        if (c) {
+          ImGui::TextWrapped("%s", surfaceText(StudioText::CimguiDepsHint));
+          pathField(StudioText::CimguiSources,buildSettings_.cimguiSource,FilePickMode::Directory);
+          pathField(StudioText::CimguiDearImGui,buildSettings_.cImguiSource,FilePickMode::Directory);
+        } else {
+          ImGui::TextWrapped("%s", surfaceText(StudioText::CppDepsHint));
+          pathField(StudioText::ImguiSources,buildSettings_.imguiSource,FilePickMode::Directory);
+        }
+      }
+      if (!project_.projectFontId.empty()) {
+        ImGui::TextWrapped("%s · %s",tr(StudioText::ProjectFontsCurrent),
+          font ? font->name.c_str() : tr(StudioText::ProjectFontMissing));
+        const auto policy = buildSettings_.target != BuildTarget::Cpp ? StudioText::ProjectFontExportUnsupported :
+          font && font->canDistribute() ? StudioText::ProjectFontExportIncluded : StudioText::ProjectFontExportOmitted;
+        ImGui::TextWrapped("%s",tr(policy));
+      }
     }
-    if (ImGui::Button(surfaceLabel(StudioText::CompileNow).c_str()))
-      nativeBuild_.build(project_,pathFromUtf8(buildWorkspace_),buildSettings_,std::nullopt,font);
+    if (ImGui::Button(surfaceLabel(StudioText::CompileNow).c_str())) {
+#ifdef STUDIO_ISEP_LOCAL
+      if (profileHasGenerator(profile)) requestGenerator(profile,GeneratorOperation::Build);
+      else if (profileHasIsepInputs(profile)) requestIsepBuild(profile,false);
+      else
+#endif
+        nativeBuild_.build(project_,pathFromUtf8(buildWorkspace_),buildSettings_,std::nullopt,font);
+    }
     ImGui::SameLine();
-    const bool canRun = nativeBuild_.canRun(project_,buildSettings_,pathFromUtf8(buildWorkspace_));
+    const bool canRun =
+#ifdef STUDIO_ISEP_LOCAL
+      profileHasGenerator(profile) ? canRunGenerator(profile) :
+      profileHasIsepInputs(profile) ? nativeBuild_.canRun(project_) :
+#endif
+      nativeBuild_.canRun(project_,buildSettings_,pathFromUtf8(buildWorkspace_));
     ImGui::BeginDisabled(!canRun);
-    if (ImGui::Button(surfaceLabel(StudioText::RunNow).c_str())) nativeBuild_.run(project_,buildSettings_,pathFromUtf8(buildWorkspace_));
+    if (ImGui::Button(surfaceLabel(StudioText::RunNow).c_str())) {
+#ifdef STUDIO_ISEP_LOCAL
+      if (profileHasGenerator(profile)) requestGenerator(profile,GeneratorOperation::Run);
+      else if (profileHasIsepInputs(profile)) requestIsepBuild(profile,true);
+      else
+#endif
+        nativeBuild_.run(project_,buildSettings_,pathFromUtf8(buildWorkspace_));
+    }
     ImGui::SameLine();
-    if (ImGui::Button(surfaceLabel(StudioText::TestStartup).c_str())) nativeBuild_.run(project_,buildSettings_,pathFromUtf8(buildWorkspace_),true);
+#ifdef STUDIO_ISEP_LOCAL
+    if (!profileHasGenerator(profile))
+#endif
+    if (ImGui::Button(surfaceLabel(StudioText::TestStartup).c_str())) {
+#ifdef STUDIO_ISEP_LOCAL
+      if (profileHasIsepInputs(profile)) requestIsepBuild(profile,true,true);
+      else
+#endif
+        nativeBuild_.run(project_,buildSettings_,pathFromUtf8(buildWorkspace_),true);
+    }
     ImGui::EndDisabled();
+#ifdef STUDIO_ISEP_LOCAL
+    if (profileHasGenerator(profile) && ImGui::Button(tr(StudioText::IsepExportGenerator)))
+      requestGenerator(profile,GeneratorOperation::Export);
+#endif
     ImGui::EndDisabled();
     ImGui::SameLine();
-    ImGui::BeginDisabled(!nativeBuild_.busy());
-    if (ImGui::Button(surfaceLabel(StudioText::StopBuild).c_str())) nativeBuild_.cancel();
+    ImGui::BeginDisabled(!nativeBuild_.busy() && !preparingIsep);
+    if (ImGui::Button(surfaceLabel(StudioText::StopBuild).c_str())) {
+#ifdef STUDIO_ISEP_LOCAL
+      if (isepBuildCancel_) isepBuildCancel_->store(true);
+      if (generatorCancel_) generatorCancel_->store(true);
+#endif
+      nativeBuild_.cancel();
+    }
     ImGui::EndDisabled();
     ImGui::Text("%s: %s", tr(StudioText::Status), tr(buildStatusText(nativeBuild_.phase())));
     if (nativeBuild_.exitCode()) ImGui::Text("%s: %d", tr(StudioText::ExitCode), *nativeBuild_.exitCode());
     if (!nativeBuild_.executable().empty() && !canRun && !nativeBuild_.busy())
       ImGui::TextWrapped("%s", surfaceText(StudioText::RebuildHint));
+#ifdef STUDIO_ISEP_LOCAL
+    if (!isepBuildError_.empty()) ImGui::TextWrapped("%s",isepBuildError_.c_str());
+    if (!generatorStatus_.empty()) ImGui::TextWrapped("%s",generatorStatus_.c_str());
+#endif
     if (!nativeBuild_.error().empty()) ImGui::TextWrapped("%s",nativeBuild_.error().c_str());
     if (!nativeBuild_.sourceDirectory().empty())
       ImGui::TextWrapped("%s: %s", tr(StudioText::OutputPath), pathToUtf8(nativeBuild_.sourceDirectory()).c_str());

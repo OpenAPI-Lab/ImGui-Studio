@@ -593,6 +593,25 @@ inline Json projectToJson(const StudioProject& p) {
   else out["projectFont"] = p.projectFontId;
   out["nodes"] = Json::array();
   for (const auto& n : p.nodes) out["nodes"].push_back(ProjectJson::nodeJson(n));
+  Json resolutions=Json::array();
+  const auto collect=[&](auto&& self,const std::vector<ImGuiNode>& nodes)->void {
+    for(const auto& node:nodes) {
+      if(node.source.contains("isepContribution")) {
+        const auto& ref=node.source.at("isepContribution");
+        if(ref.is_object() && std::find(resolutions.begin(),resolutions.end(),ref)==resolutions.end())
+          resolutions.push_back(ref);
+      }
+      self(self,node.children);
+    }
+  };
+  collect(collect,p.nodes);
+  if(!resolutions.empty()) {
+    if(out.contains("isepResolutions") && out.at("isepResolutions").is_array()) {
+      for(auto& ref:resolutions)
+        if(std::find(out["isepResolutions"].begin(),out["isepResolutions"].end(),ref)==out["isepResolutions"].end())
+          out["isepResolutions"].push_back(std::move(ref));
+    } else if(!out.contains("isepResolutions")) out["isepResolutions"]=std::move(resolutions);
+  }
   return out;
 }
 
