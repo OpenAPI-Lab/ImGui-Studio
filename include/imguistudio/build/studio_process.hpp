@@ -251,6 +251,16 @@ class NativeProcess {
 #endif
     return static_cast<size_t>(sent);
   }
+  // Close the writer after a single request while retaining stdout and the job.
+  void closeInput() {
+#if defined(_WIN32)
+    if (input_ != INVALID_HANDLE_VALUE) CloseHandle(input_);
+    input_ = INVALID_HANDLE_VALUE;
+#else
+    if (input_ >= 0) close(input_);
+    input_ = -1;
+#endif
+  }
   void cancel() {
     if (!running_) return;
 #if defined(_WIN32)
@@ -306,6 +316,7 @@ class NativeProcess {
   HANDLE process_ = nullptr, job_ = nullptr, read_ = nullptr;
   HANDLE input_ = INVALID_HANDLE_VALUE;
   void release() {
+    closeInput();
     if (job_) CloseHandle(job_);
     if (process_) CloseHandle(process_);
     if (read_) CloseHandle(read_);
@@ -316,8 +327,8 @@ class NativeProcess {
   int read_ = -1, input_ = -1;
   void release() {
     if (read_ >= 0) close(read_);
-    if (input_ >= 0) close(input_);
-    read_ = input_ = -1;
+    closeInput();
+    read_ = -1;
     pid_ = -1;
   }
 #endif

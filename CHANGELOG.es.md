@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md)
 
+## Sin publicar
+
+- Se incorpora la compilación opcional de ISEP 1.0 desde fuentes, con Extension Compiler e instalación transaccional de paquetes desde Marketplace. Los widgets nativos compatibles pueden actualizarse durante la misma sesión.
+- Se documentan la ABI inicial 1.2 de acciones SDK y el protocolo v1 de generadores externos. La aceptación por plataforma y rendimiento sigue abierta. [Guía de ISEP](docs/ISEP.es.md)
+
 ## 2.0.0 Alpha
 
 - Bienvenida, Diseñador, IDE y Marketplace rediseñados con un sistema visual compartido, Inter, Tabler Icons, siete paletas y seis idiomas de interfaz.

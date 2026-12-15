@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "imguistudio/project/studio_types.hpp"
 #include "imguistudio/widgets/studio_window_appearance.hpp"
 #include "widgets/studio_images.hpp"
@@ -89,6 +91,10 @@ class NativePreview {
   explicit NativePreview(NativeImageCache* images = nullptr) : images_(images) {}
   void reset();
   void setKnobsInstalled(bool installed) { knobsInstalled_ = installed; }
+  using NativeSlider = std::function<void(float,float,float&)>;
+  using NativeDraw = std::function<bool(const ImGuiNode&,bool,float&,const NativeSlider&)>;
+  void setNativeDraw(NativeDraw draw, std::function<void()> reset) { nativeDraw_=std::move(draw); nativeReset_=std::move(reset); }
+  void setIsepAvailability(std::function<bool(const nlohmann::json&)> available) { isepAvailable_=std::move(available); }
   void beginFrame(bool designMode = false, float scale = 1.0f, std::optional<ChartOrbit> orbit = std::nullopt);
   void render(const std::vector<ImGuiNode>& nodes, const std::string& rootId = {});
   static bool usesCustomTitle(const ImGuiNode& root);
@@ -112,6 +118,9 @@ class NativePreview {
   PreviewReport report_;
   bool designMode_ = false;
   bool knobsInstalled_ = false;
+  NativeDraw nativeDraw_;
+  std::function<void()> nativeReset_;
+  std::function<bool(const nlohmann::json&)> isepAvailable_;
   float scale_ = 1.0f;
   std::optional<ChartOrbit> orbit_;
   std::vector<std::string> parents_;

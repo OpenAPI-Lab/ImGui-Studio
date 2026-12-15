@@ -475,6 +475,7 @@ void NativePreview::drawWindowShadow(const ImGuiNode& root, ImVec2 canvasMin, Im
 }
 
 void NativePreview::reset() {
+  if (nativeReset_) nativeReset_();
   values_.clear(); radioGroups_.clear(); flowWidths_.clear(); animationStarts_.clear(); windows_.clear();
   beginFrame();
 }
@@ -1104,7 +1105,18 @@ void NativePreview::renderNode(const ImGuiNode& n, bool selectTab, bool flowChil
       const int step = integerStep(p.speed), fast = step * 10;
       ImGui::InputScalar(label.c_str(), ImGuiDataType_S32, &p.intValue, &step, &fast, format); break;
     }
-    case WidgetType::SliderFloat: ImGui::SliderFloat(label.c_str(), &p.floatValue, minimum, maximum, format); break;
+    case WidgetType::SliderFloat:
+      if (n.source.contains("isepContribution") &&
+          (!isepAvailable_ || !isepAvailable_(n.source.at("isepContribution"))))
+        ImGui::Button(surfaceText(StudioText::WidgetUnsupported),size);
+      else if (n.source.contains("isepContribution") && n.source.at("isepContribution").contains("renderer")) {
+        const auto draw = [&](float low, float high, float& value) {
+          ImGui::SliderFloat(label.c_str(), &value, low, high, format, ImGuiSliderFlags_AlwaysClamp);
+        };
+        if (!nativeDraw_ || !nativeDraw_(n, designMode_, p.floatValue, draw))
+          ImGui::Button(surfaceText(StudioText::WidgetUnsupported),size);
+      } else ImGui::SliderFloat(label.c_str(), &p.floatValue, minimum, maximum, format);
+      break;
     case WidgetType::SliderInt: ImGui::SliderInt(label.c_str(), &p.intValue, minInt, maxInt, format); break;
     case WidgetType::SliderAngle: ImGui::SliderAngle(label.c_str(), &p.floatValue, minimum, maximum,
       safeNumericFormat(p.format, false) ? p.format.c_str() : "%.0f deg"); break;
@@ -1734,7 +1746,15 @@ bool renderWidgetProperties(ImGuiNode& node, PlotSeriesEditor& plotEditor, bool 
     ImGui::InputInt(surfaceLabel(StudioText::RadioValue).c_str(), &p.radioValue);
     ImGui::TextWrapped("%s", surfaceText(StudioText::RadioHint));
   }
-  if (floatControl(node.type)) {
+  if (node.type == WidgetType::SliderFloat && node.source.contains("isepContribution")) {
+    // The declarative recipe exposes only value. Its bounds belong to the descriptor.
+    float candidate = p.floatValue;
+    if (finiteInput(surfaceLabel(StudioText::InitialValue).c_str(), candidate) &&
+        candidate >= p.minFloat && candidate <= p.maxFloat)
+      p.floatValue = candidate;
+    ImGui::TextDisabled("%s %g   %s %g", surfaceText(StudioText::Minimum), p.minFloat,
+                        surfaceText(StudioText::Maximum), p.maxFloat);
+  } else if (floatControl(node.type)) {
     if (vectorControl(node.type)) {
       const size_t count = node.type == WidgetType::SliderFloat2 ? 2 : 3;
       std::array<float, 3> values{};

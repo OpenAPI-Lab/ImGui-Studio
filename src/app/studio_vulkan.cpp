@@ -808,6 +808,9 @@ VulkanRenderer::VulkanRenderer(GLFWwindow* window) : state_(std::make_unique<Sta
 
 VulkanRenderer::~VulkanRenderer() = default;
 
+uint64_t VulkanRenderer::submittedSerial() const { return state_->submitted; }
+uint64_t VulkanRenderer::completedSerial() const { return state_->completed; }
+
 bool VulkanRenderer::beginFrame() { return state_->beginFrame(); }
 
 bool VulkanRenderer::present(ImDrawData* data, ImVec4 background) { return state_->present(data, background); }

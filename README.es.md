@@ -12,6 +12,8 @@ ImGui Studio es una aplicación de escritorio en C++20 para diseñar interfaces 
 
 **2.0.0 Alpha** es una versión preliminar. Las funciones y la apariencia pueden cambiar antes de una versión estable. El editor con Vulkan se ha ejecutado en Windows y en Ubuntu bajo WSL. La ejecución nativa en macOS y la validación del DMG siguen pendientes. [Guía de instalación](docs/INSTALLATION.es.md) · [Historial de cambios](CHANGELOG.es.md) · [Capacidades y validación](docs/CAPABILITIES.es.md)
 
+El árbol de fuentes incluye el flujo opcional de paquetes ISEP 1.0. Su aceptación por plataforma y rendimiento sigue abierta. [Guía y estado de validación de ISEP](docs/ISEP.es.md)
+
 ## Vista previa visual y demostración
 
 Estas cuatro capturas muestran ImGui Studio **2.0.0 Alpha** en esta versión preliminar. La interfaz y las funciones están sujetas a cambios.

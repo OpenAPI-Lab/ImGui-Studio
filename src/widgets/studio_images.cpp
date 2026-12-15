@@ -44,10 +44,14 @@ ImageImport importImage(const std::filesystem::path& path) {
     return {nullptr, "Indica un archivo PNG o JPEG local."};
   const auto bytes = readTextFile(path, ImageData::maxFileSize);
   if (!bytes) return {nullptr, "No se pudo leer la imagen. El límite por archivo es 2 MiB."};
+  return importImageBytes(pathToUtf8(path.filename()), bytes.text);
+}
+
+ImageImport importImageBytes(std::string_view name, std::string_view bytes) {
   int width = 0, height = 0;
-  if (bytes.text.empty() || !decodePixels(bytes.text, width, height))
+  if (bytes.empty() || bytes.size() > ImageData::maxFileSize || !decodePixels(bytes, width, height))
     return {nullptr, "La imagen debe ser PNG o JPEG válida de hasta 4096 × 4096 píxeles."};
-  return {std::make_shared<const Json>(Json{{"name", pathToUtf8(path.filename())}, {"data", ImageData::encode(bytes.text)}}), {}};
+  return {std::make_shared<const Json>(Json{{"name", name}, {"data", ImageData::encode(bytes)}}), {}};
 }
 
 void setStudioWindowIcon(GLFWwindow* window) {

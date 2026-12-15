@@ -3,6 +3,7 @@
 #include "imgui.h"
 
 #include <memory>
+#include <cstdint>
 
 struct GLFWwindow;
 
@@ -17,6 +18,8 @@ class VulkanRenderer {
   VulkanRenderer& operator=(const VulkanRenderer&) = delete;
 
   bool beginFrame();
+  uint64_t submittedSerial() const;
+  uint64_t completedSerial() const;
   bool present(ImDrawData* data, ImVec4 background);
   void resetFonts();
 

@@ -4,6 +4,7 @@
 #include "imgui.h"
 
 #include <filesystem>
+#include <string_view>
 
 struct GLFWwindow;
 
@@ -14,6 +15,7 @@ struct ImageImport {
   std::string error;
 };
 ImageImport importImage(const std::filesystem::path& path);
+ImageImport importImageBytes(std::string_view name, std::string_view bytes);
 void setStudioWindowIcon(GLFWwindow* window);
 
 class VulkanRenderer;

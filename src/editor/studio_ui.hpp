@@ -18,6 +18,9 @@
 #include "studio_editor_appearance.hpp"
 #include "studio_editor_layout.hpp"
 #include "studio_project_file_picker.hpp"
+#ifdef STUDIO_ISEP_LOCAL
+#include "reload.hpp"
+#endif
 #include "services/studio_assistant_panel.hpp"
 #include "services/studio_extensions.hpp"
 #include "services/studio_marketplace.hpp"
@@ -28,12 +31,18 @@
 #include <vector>
 
 namespace ImGuiStudio {
+#ifdef STUDIO_ISEP_LOCAL
+namespace Isep { struct MarketplaceStage; struct GeneratorBuild; }
+#endif
 
 class StudioApp {
  public:
   explicit StudioApp(bool persistenceEnabled = true, std::optional<StudioProject> initialProject = std::nullopt,
                      NativeImageCache* images = nullptr, Code::Highlight::ReadyCallback generatedCodeReady = nullptr);
   void renderFrame();
+#ifdef STUDIO_ISEP_LOCAL
+  void afterIsepPresent(bool presented, uint64_t submitted, uint64_t completed);
+#endif
   void renderNativeSettings(StudioWindowChrome* chrome=nullptr, NativeImageCache* images=nullptr);
   void openNativeSettings(int section = -1);
   bool nativeSettingsOpen() const { return settingsDraft_.has_value(); }
@@ -49,7 +58,7 @@ class StudioApp {
   const std::filesystem::path& projectPath() const { return projectPath_; }
   void checkpointRecovery() { persistSession(); }
   bool shouldClose() const { return quitRequested_; }
-  ImVec4 workspaceColor() const { return editorColor(editorPalettes[appearance_.palette].workspace); }
+  ImVec4 workspaceColor() const { return editorColor(appearance_.activePalette().workspace); }
   const StudioProject& project() const { return project_; }
   const ProjectFontAsset* activeProjectFont();
   const ProjectFontAsset* marketplaceSample() const { return showWidgetStore_ ? marketplace_.sample() : nullptr; }
@@ -141,6 +150,10 @@ class StudioApp {
     std::optional<bool> replaceAdopt;
     std::optional<Isfs::DestinationRevision> replaceRevision;
     std::string error;
+#ifdef STUDIO_ISEP_LOCAL
+    nlohmann::json isepTemplate;
+    std::shared_ptr<const StudioProject> templateDocument;
+#endif
   };
   std::optional<NewProjectSetup> newProject_;
   bool openNewProject_ = false;
@@ -287,6 +300,89 @@ class StudioApp {
   void renderWidgetLibraryContent();
   void renderWidgetStore();
   StudioMarketplace marketplace_;
+#ifdef STUDIO_ISEP_LOCAL
+  struct LocalIsepView {
+    LocalIsepView() = default;
+    LocalIsepView(Isep::Selection current, std::vector<Isep::Widget> available,
+                  std::optional<Isep::InstallationPlan> reviewed = {})
+        : selection(std::move(current)), widgets(std::move(available)), plan(std::move(reviewed)) {}
+    Isep::Selection selection;
+    std::vector<Isep::Widget> widgets;
+    std::optional<Isep::InstallationPlan> plan;
+    std::shared_ptr<Isep::MarketplaceStage> catalog;
+    Isep::CatalogRevocations restrictions;
+    nlohmann::json afterPolicy;
+    std::string diagnostic;
+    nlohmann::json preset, iconMap, buildPin;
+    std::string buildDestination, buildCategory;
+    std::string iconPackage, iconContribution;
+    std::shared_ptr<const StudioProject> templateDocument;
+  };
+  std::shared_ptr<std::atomic<bool>> catalogCancel_;
+  FrameRequests::Job<LocalIsepView> isepJob_;
+  LocalIsepView isep_;
+  FrameRequests::Job<std::shared_ptr<Isep::NativeSession>> nativeJob_;
+  std::vector<std::shared_ptr<Isep::NativeSession>> nativeSessions_;
+  std::vector<std::shared_ptr<Isep::NativeSession>> revokedSessions_;
+  uint64_t lastIsepSubmit_=0;
+  FrameRequests::Job<nlohmann::json> catalogConfigJob_;
+  nlohmann::json catalogConfig_;
+  std::string catalogConfigPath_;
+  uint64_t nativeProject_=0, nativeRequest_=0;
+  bool nativeConsent_=false, reloadConsent_=false;
+  uint64_t documentRevision_=0;
+  Isep::ConsumerState reloadStart_;
+  std::shared_ptr<Isep::Reload> reload_;
+  FrameRequests::Job<std::shared_ptr<Isep::Reload>> preparation_;
+  FrameRequests::Job<bool> publishing_;
+  Isep::ConsumerState consumerState() const;
+  void resetIsepProject();
+  void pruneIsepInstances();
+  std::string isepPath_, isepStatus_, isepRemove_;
+  bool isepConsent_ = false, isepInitialized_ = false;
+  void renderLocalIsep();
+  static StudioProject loadIsepTemplate(const Isep::ContributionLease &source);
+  static Isep::ContributionLease acquireIsepTemplate(const nlohmann::json &reference);
+  struct PendingIsepBuild {
+    StudioProject project;
+    BuildProfile profile;
+    BuildSettings resolvedSettings;
+    std::optional<CppBundle> bundle;
+    std::vector<Isep::ContributionLease> sources;
+    bool run = false, smoke = false;
+  };
+  FrameRequests::Job<PendingIsepBuild> isepBuildJob_;
+  std::vector<Isep::ContributionLease> isepBuildSources_;
+  std::shared_ptr<std::atomic<bool>> isepBuildCancel_, isepToolCancel_;
+  std::chrono::steady_clock::time_point nextIsepBuildCheck_;
+  std::string isepBuildError_;
+  bool profileHasIsepInputs(const BuildProfile &profile) const;
+  void requestIsepBuild(const BuildProfile &profile, bool run, bool smoke = false);
+  enum class GeneratorOperation { Export, Build, Run };
+  struct ExternalGeneratorResult {
+    std::shared_ptr<Isep::GeneratorBuild> build;
+    std::string status, profileId, fingerprint;
+    nlohmann::json pin;
+  };
+  FrameRequests::Job<ExternalGeneratorResult> generatorJob_;
+  std::shared_ptr<std::atomic<bool>> generatorCancel_;
+  std::shared_ptr<Isep::GeneratorBuild> generatorBuild_;
+  std::string generatorStatus_;
+  uint64_t generatorBuiltRevision_ = 0, generatorBuiltDocument_ = 0;
+  bool profileHasGenerator(const BuildProfile &) const;
+  bool canRunGenerator(const BuildProfile &) const;
+  void requestGenerator(const BuildProfile &,GeneratorOperation);
+  void pollGenerator();
+  void pollIsepBuild();
+  ProjectSaveResult exportIsepDesktop(const BuildProfile &profile,const std::filesystem::path &path,
+                                       const ProjectFontAsset *font);
+  void pollLocalIsep();
+  void renderIsepCatalog();
+  nlohmann::json pendingIsepTemplate_;
+  std::shared_ptr<const StudioProject> pendingIsepTemplateDocument_;
+  bool isepAvailable(const nlohmann::json&, bool exporting = false) const;
+  std::set<std::string> isepPins() const;
+#endif
   std::string storeSearch_;
   std::map<std::string,std::string> marketFontChoices_;
   bool storeFocusSearch_ = false, storeCheckedCommunity_ = false;

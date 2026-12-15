@@ -12,6 +12,7 @@ struct EditorPalette {
   const char* name;
   unsigned workspace, panel, surface, border, accent;
   bool light = false;
+  unsigned text = 0, secondary = 0, focus = 0;
 };
 
 inline constexpr std::array<EditorPalette, 7> editorPalettes{{
@@ -26,6 +27,46 @@ inline constexpr std::array<EditorPalette, 7> editorPalettes{{
 
 struct EditorAppearance {
   size_t palette = editorPalettes.size() - 1;
+  struct CustomPalette {
+    std::string name;
+    Json colors;
+    EditorPalette paint{};
+  };
+  CustomPalette custom, previousCustom;
+  bool useCustom = false;
+
+  EditorPalette activePalette() const {
+    if (!useCustom) return editorPalettes[palette];
+    auto paint = custom.paint;
+    paint.name = custom.name.c_str();
+    return paint;
+  }
+  static std::optional<CustomPalette> parseCustom(std::string name, const Json& colors) {
+    if (name.empty() || name.size() > 100 || !colors.is_object() || colors.size() != 9 ||
+        !colors.value("light", Json()).is_boolean()) return {};
+    for (auto role : {"workspace","panel","surface","border","accent","text","secondary","focus"})
+      if (!colors.contains(role) || !colors.at(role).is_number_unsigned() || colors.at(role) > 0xffffffu)
+        return {};
+    return CustomPalette{std::move(name), colors,
+      {"isep", nullptr, colors.at("workspace"), colors.at("panel"), colors.at("surface"),
+        colors.at("border"), colors.at("accent"), colors.at("light"), colors.at("text"),
+        colors.at("secondary"), colors.at("focus")}};
+  }
+  bool setCustom(std::string name, const Json& colors) {
+    auto next = parseCustom(std::move(name), colors);
+    if (!next) return false;
+    if (custom.name != next->name || custom.colors != next->colors)
+      previousCustom = std::move(custom);
+    custom = std::move(*next);
+    useCustom = true;
+    return true;
+  }
+  void restoreCustom() {
+    if (!previousCustom.name.empty()) {
+      std::swap(custom, previousCustom);
+      useCustom = true;
+    }
+  }
 };
 
 inline EditorAppearance loadEditorAppearance(const std::filesystem::path& state) {
@@ -38,11 +79,25 @@ inline EditorAppearance loadEditorAppearance(const std::filesystem::path& state)
     for (size_t i = 0; i < editorPalettes.size(); ++i)
       if (*name == editorPalettes[i].id) appearance.palette = i;
   }
+  if (const auto custom = parsed.find("isepPalette"); custom != parsed.end() && custom->is_object() &&
+      custom->value("name", Json()).is_string() &&
+      appearance.setCustom(custom->at("name"), custom->value("colors", Json())))
+    appearance.useCustom = custom->value("active", Json()) == true;
+  if (const auto previous = parsed.find("previousIsepPalette"); previous != parsed.end() &&
+      previous->is_object() && previous->value("name", Json()).is_string())
+    if (auto palette = EditorAppearance::parseCustom(previous->at("name"), previous->value("colors", Json())))
+      appearance.previousCustom = std::move(*palette);
   return appearance;
 }
 
 inline ProjectSaveResult saveEditorAppearance(const std::filesystem::path& state, const EditorAppearance& appearance) {
-  const Json contents{{"palette", editorPalettes[appearance.palette].id}};
+  Json contents{{"palette", editorPalettes[appearance.palette].id}};
+  if (!appearance.custom.name.empty())
+    contents["isepPalette"] = {{"name", appearance.custom.name}, {"colors", appearance.custom.colors},
+                              {"active", appearance.useCustom}};
+  if (!appearance.previousCustom.name.empty())
+    contents["previousIsepPalette"] = {{"name", appearance.previousCustom.name},
+                                      {"colors", appearance.previousCustom.colors}};
   return writeTextFileAtomically(contents.dump(2) + "\n", state / "appearance.json", 4096);
 }
 
@@ -60,7 +115,7 @@ inline ImVec4 shellMix(ImVec4 a, ImVec4 b, float t) {
 }
 
 inline ShellColors shellColors(const EditorAppearance& appearance) {
-  const auto& p = editorPalettes[appearance.palette];
+  const auto& p = appearance.activePalette();
   if (std::string_view(p.id) == "studio")
     return {editorColor(0x0d141c),editorColor(0x121a25),editorColor(0x151d28),
       editorColor(0x0e151d),editorColor(0x141c27),editorColor(0x006bfb),editorColor(0x293545),
@@ -68,8 +123,8 @@ inline ShellColors shellColors(const EditorAppearance& appearance) {
   const auto panel = editorColor(p.panel), workspace = editorColor(p.workspace), surface = editorColor(p.surface);
   return {shellMix(workspace,panel,.35f),panel,shellMix(panel,surface,.28f),
     shellMix(workspace,panel,.45f),shellMix(panel,surface,.20f),editorColor(p.accent),
-    shellMix(panel,editorColor(p.border),.65f),surface,editorColor(p.light ? 0x182334 : 0xedf2fa),
-    editorColor(p.light ? 0x495568 : 0x9daec1)};
+    shellMix(panel,editorColor(p.border),.65f),surface,editorColor(appearance.useCustom ? p.text : (p.light ? 0x182334 : 0xedf2fa)),
+    editorColor(appearance.useCustom ? p.secondary : (p.light ? 0x495568 : 0x9daec1))};
 }
 
 struct StudioStatusColors {
@@ -78,7 +133,7 @@ struct StudioStatusColors {
 
 inline StudioStatusColors studioStatusColors(const EditorAppearance& appearance) {
   const auto shell = shellColors(appearance);
-  const auto light = editorPalettes[appearance.palette].light;
+  const auto light = appearance.activePalette().light;
   return {editorColor(light ? 0x13764c : 0x23c58b),editorColor(light ? 0xa52637 : 0xef6268),
     shell.selected,shell.secondary};
 }
@@ -89,7 +144,7 @@ struct WorkspacePanelColors {
 };
 
 inline WorkspacePanelColors workspacePanelColors(const EditorAppearance& appearance, bool sideColumn = false) {
-  const auto& palette = editorPalettes[appearance.palette];
+  const auto& palette = appearance.activePalette();
   const auto header = [sideColumn](ImVec4 color, ImVec4 background) {
     return sideColumn ? studioTint(color,background,.48f) : color;
   };
@@ -156,7 +211,7 @@ inline void drawWorkspacePanelChrome(ImDrawList& draw, ImVec2 lo, ImVec2 hi, ImV
 struct ScrollbarColors { ImVec4 track, thumb, hovered, active; };
 
 inline ScrollbarColors studioScrollbarColors(const EditorAppearance& appearance) {
-  const auto& palette = editorPalettes[appearance.palette];
+  const auto& palette = appearance.activePalette();
   if (std::string_view(palette.id) == "studio")
     return {editorColor(0x172130),editorColor(0x4a576d),editorColor(0x5a6c86),editorColor(0x7189aa)};
   const auto surface = editorColor(palette.surface);
@@ -184,7 +239,7 @@ inline void drawStudioScrollbarRelief(ImDrawList& draw, ImVec2 trackLo, ImVec2 t
 }
 
 inline void applyEditorAppearance(const EditorAppearance& appearance) {
-  const auto& palette = editorPalettes[appearance.palette];
+  const auto& palette = appearance.activePalette();
   auto& style = ImGui::GetStyle();
   if (palette.light) ImGui::StyleColorsLight(&style);
   else ImGui::StyleColorsDark(&style);
@@ -208,9 +263,9 @@ inline void applyEditorAppearance(const EditorAppearance& appearance) {
       surface.y + (accent.y - surface.y) * amount, surface.z + (accent.z - surface.z) * amount, 1.0f);
   };
   auto* colors = style.Colors;
-  colors[ImGuiCol_Text] = editorColor(palette.light ? 0x182334 : 0xedf2fa);
-  colors[ImGuiCol_TextDisabled] = editorColor(palette.light ? 0x495568 : 0x9daec1);
-  colors[ImGuiCol_NavCursor] = accent;
+  colors[ImGuiCol_Text] = editorColor(appearance.useCustom ? palette.text : (palette.light ? 0x182334 : 0xedf2fa));
+  colors[ImGuiCol_TextDisabled] = editorColor(appearance.useCustom ? palette.secondary : (palette.light ? 0x495568 : 0x9daec1));
+  colors[ImGuiCol_NavCursor] = appearance.useCustom ? editorColor(palette.focus) : accent;
   colors[ImGuiCol_ResizeGrip] = colors[ImGuiCol_ResizeGripHovered] =
     colors[ImGuiCol_ResizeGripActive] = ImVec4(0,0,0,0);
   const auto selection = mix(std::string_view(palette.id) == "studio" ? 0.80f : 0.32f);

@@ -287,6 +287,9 @@ static void runEditor(GLFWwindow* window, ImGuiStudio::VulkanRenderer& renderer,
           app.failNativeSettings();
         }
       }
+#ifdef STUDIO_ISEP_LOCAL
+      app.afterIsepPresent(presented, renderer.submittedSerial(), renderer.completedSerial());
+#endif
       waitForEvent = false;
       if (!smokeTest && (presented || !visible)) {
         const auto& context = *ImGui::GetCurrentContext();

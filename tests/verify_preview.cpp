@@ -18,6 +18,7 @@ struct Harness {
   NativePreview preview;
   PlotSeriesEditor plotEditor;
   PreviewItem lastInspectorItem;
+  ImVec2 inspectorStart{};
   size_t seriesApplications = 0;
   std::vector<ImGuiNode> nodes;
   VulkanRenderer* renderer = nullptr;
@@ -44,6 +45,7 @@ struct Harness {
     if (root && root->props.noTitleBar) flags |= ImGuiWindowFlags_NoTitleBar;
     const bool open = ImGui::Begin(root ? "###fixture_title" : "Preview fixture", nullptr, flags);
     if (inspector) {
+      inspectorStart = ImGui::GetCursorScreenPos();
       for (auto& node : nodes) if (renderWidgetProperties(node, plotEditor)) ++seriesApplications;
       lastInspectorItem.minimum = ImGui::GetItemRectMin();
       lastInspectorItem.maximum = ImGui::GetItemRectMax();
@@ -206,6 +208,46 @@ int main(int argc, char** argv) {
   assert(ImGui::GetStyle().Colors[ImGuiCol_ButtonHovered].x == 1);
   assert(theme.source == originalTheme);
   ImGui::GetStyle() = editorStyle;
+  auto declarative = createDefaultNode(WidgetType::SliderFloat);
+  declarative.source = ProjectJson::nodeJson(declarative);
+  declarative.source["isepContribution"] = Json{{"manifestSha256",std::string(64,'a')}};
+  const auto ref = declarative.source.at("isepContribution");
+  bool installed = true;
+  h.preview.setIsepAvailability([&](const Json& candidate) { return installed && candidate == ref; });
+  h.nodes = {declarative};
+  h.frame(); h.frame();
+  const auto beforeInteraction = h.document();
+  h.click(h.item(declarative.id), 12);
+  const auto changed = h.preview.value(declarative.id)->floatValue;
+  assert(changed != declarative.props.floatValue && h.document() == beforeInteraction);
+  installed = false;
+  h.frame();
+  h.click(h.item(declarative.id), 38);
+  assert(h.preview.value(declarative.id)->floatValue == changed && h.document() == beforeInteraction);
+  h.preview.setIsepAvailability({});
+  h.preview.reset();
+  // The value field follows the collapsed widget colors header.
+  h.nodes.front().props.minFloat = 0;
+  h.nodes.front().props.maxFloat = 1;
+  h.frame(true);
+  PreviewItem valueField;
+  valueField.minimum = h.inspectorStart;
+  valueField.minimum.y += ImGui::GetFrameHeightWithSpacing();
+  valueField.maximum = {valueField.minimum.x + 100, valueField.minimum.y + ImGui::GetFrameHeight()};
+  auto enterValue = [&](const char* text) {
+    h.click(valueField, 12, true);
+    h.replaceText(text, true);
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter, true); h.frame(true);
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter, false); h.frame(true);
+  };
+  enterValue("0.75");
+  assert(h.nodes.front().props.floatValue == 0.75f);
+  for (const char* invalid : {"2.5", "-0.1"}) {
+    enterValue(invalid);
+    assert(h.nodes.front().props.floatValue == 0.75f);
+  }
+  enterValue("1");
+  assert(h.nodes.front().props.floatValue == 1.f);
   auto check = createDefaultNode(WidgetType::Checkbox); check.props.checked = false;
   h.nodes = {check}; h.frame(); h.frame();
   const auto original = h.document();
