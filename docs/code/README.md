@@ -20,3 +20,6 @@ Use this index to find what a file does, why it has a separate role, and what a 
 | [Tests and fixtures](TESTS.md) | What each test verifies and why it exists. |
 
 Follow the [contribution guide](../../CONTRIBUTING.md) for your first change. The [circular progress walkthrough](../EXTENDING.md#example-code-walkthrough) traces a property from serialization to emitted code.
+
+
+[ISEP and official announcements](ISEP.md)

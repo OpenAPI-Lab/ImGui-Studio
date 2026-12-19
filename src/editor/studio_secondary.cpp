@@ -525,19 +525,39 @@ void StudioApp::renderSecondaryWindows() {
   if (showNotifications_) renderNotifications();
   if (showAboutStudio_) renderAboutStudio();
   if (showUpdates_) renderUpdates();
+#ifdef STUDIO_ISEP_LOCAL
+  if (showIsepAuthoring_) renderIsepAuthoring();
+#endif
 }
 
+#ifdef STUDIO_ISEP_LOCAL
+std::filesystem::path StudioApp::isepCompilerLocation() const {
+  const auto executable=executableLocation();
+  if (executable.empty()) return {};
+#ifdef _WIN32
+  constexpr auto name="extension_compiler.exe";
+#else
+  constexpr auto name="extension_compiler";
+#endif
+  const auto sibling=executable.parent_path()/name;
+  if (std::filesystem::is_regular_file(sibling)) return sibling;
+  // A multi-config build can put the editor under bin while the CLI is in
+  // the build root. Prefer the installed sibling on every platform.
+  const auto build=executable.parent_path().parent_path()/name;
+  if (std::filesystem::is_regular_file(build)) return build;
+  return {};
+}
+#endif
+
 bool StudioApp::hasUnreadNotifications() const {
-  return (updateFailureNotice_ && !updateFailureRead_ && !updateFailureDismissed_) ||
-    (!newsDismissed_ && !newsRead_) || (!latestUpdateNotice_.empty() &&
-    readUpdateNotice_ != latestUpdateNotice_ && dismissedUpdateNotice_ != latestUpdateNotice_);
+  if (updateFailureNotice_ && !updateFailureRead_ && !updateFailureDismissed_) return true;
+  if (const auto& update=updates_.release(); update && !news_.read(StudioNews::updateKey(*update))) return true;
+  return std::ranges::any_of(news_.active(),[&](const auto* item) { return !news_.read("ANNOUNCEMENT="+item->id); });
 }
 
 void StudioApp::observeUpdateNotifications() {
   using Status=StudioUpdates::Status;
   const auto status=updates_.status();
-  if ((updates_.takeNotice() || status==Status::Available) && updates_.release())
-    latestUpdateNotice_=updates_.release()->version;
   if (std::exchange(previousUpdateStatus_,status)==status) return;
   switch (status) {
     case Status::CheckFailed: updateFailureNotice_=StudioText::UpdateCheckFailed; break;
@@ -553,55 +573,79 @@ void StudioApp::observeUpdateNotifications() {
 void StudioApp::renderNotifications() {
   focusSecondary(StudioText::StudioNotifications);
   const auto title=label(StudioText::StudioNotifications);
-  const int visibleCount=static_cast<int>(!newsDismissed_) +
-    static_cast<int>(!latestUpdateNotice_.empty() && latestUpdateNotice_!=dismissedUpdateNotice_) +
-    static_cast<int>(updateFailureNotice_.has_value() && !updateFailureDismissed_);
-  SecondaryWindow window(title.c_str(),showNotifications_,{608,visibleCount>1 ? 455.f : 296.f},
+  const auto announcements=news_.active();
+  const auto& update=updates_.release();
+  const bool failure=updateFailureNotice_ && !updateFailureDismissed_;
+  const size_t count=announcements.size()+static_cast<size_t>(!!update)+static_cast<size_t>(failure);
+  SecondaryWindow window(title.c_str(),showNotifications_,{608,count>1 ? 455.f : 296.f},
     appearance_,ImGuiCond_Appearing);
   if (!window) return;
   secondaryHeading(tr(StudioText::StudioNotifications),StudioGlyph::Bell,appearance_);
   const auto colors=studioStatusColors(appearance_);
-  const auto notice=[&](const char* id,StudioText caption,const char* message, StudioGlyph glyph,ImVec4 accent,
-                        bool& read,bool& dismissed,StudioText action,auto open) {
-    if (dismissed) return;
-    if (beginSecondaryCardGroup(id,145,appearance_)) {
-      secondarySectionTitle(tr(caption),glyph);
-      ImGui::SameLine();
+  std::vector<std::string> unread;
+  if (update && !news_.read(StudioNews::updateKey(*update))) unread.push_back(StudioNews::updateKey(*update));
+  for (const auto* item : announcements) {
+    auto key="ANNOUNCEMENT="+item->id;
+    if (!news_.read(key)) unread.push_back(std::move(key));
+  }
+  ImGui::BeginDisabled(unread.empty() && (!failure || updateFailureRead_));
+  if (ImGui::Button(label(StudioText::StudioMarkAllRead).c_str())) {
+    news_.markRead(unread);
+    updateFailureRead_=true;
+  }
+  ImGui::EndDisabled();
+  if (news_.saveFailed()) ImGui::TextWrapped("%s",tr(StudioText::NewsReadSaveFailed));
+
+  if (ImGui::BeginChild("##NotificationList")) {
+    const auto notice=[&](const char* id,const char* caption,const char* message, ImVec4 accent,
+                          bool read, auto markRead, auto actions) {
+      ImGui::PushID(id);
+      ImGui::Separator();
+      ImGui::TextUnformatted(caption);
       ImGui::TextColored(read ? colors.neutral : accent,"%s",tr(read ? StudioText::NoticeRead : StudioText::NoticeUnread));
-      ImGui::TextWrapped("%s",message);
-      if (secondaryAction(label(action).c_str(),StudioGlyph::ChevronRight,{0,32})) { open(); read=true; }
-      ImGui::SameLine();
+      if (message && *message) ImGui::TextWrapped("%s",message);
       ImGui::BeginDisabled(read);
-      if (studioGlyphButton("##Read",StudioGlyph::Check,tr(StudioText::StudioMarkRead),{40,32})) read=true;
+      if (studioGlyphButton("##Read",StudioGlyph::Check,tr(StudioText::StudioMarkRead),{40,32})) markRead();
       ImGui::EndDisabled();
-      ImGui::SameLine();
-      if (studioGlyphButton("##Dismiss",StudioGlyph::Trash,tr(StudioText::StudioDismissNotice),{40,32})) dismissed=true;
+      actions();
+      ImGui::Spacing();
+      ImGui::PopID();
+    };
+    if (failure) {
+      notice("##UpdateFailure",tr(StudioText::StudioUpdatesTitle),tr(*updateFailureNotice_),
+        colors.error,updateFailureRead_,[&] { updateFailureRead_=true; },[&] {
+          ImGui::SameLine();
+          if (ImGui::Button(label(StudioText::StudioUpdatesTitle).c_str())) { openUpdates(); updateFailureRead_=true; }
+          ImGui::SameLine();
+          if (studioGlyphButton("##Dismiss",StudioGlyph::Trash,tr(StudioText::StudioDismissNotice),{40,32}))
+            updateFailureDismissed_=true;
+        });
     }
-    ImGui::EndChild();
-  };
-  if (updateFailureNotice_ && !updateFailureDismissed_) {
-    const bool warning=updateFailureNotice_==StudioText::UpdateCheckFailed;
-    const auto accent=warning ? editorColor(appearance_.activePalette().light ? 0x825009 : 0xf2b562)
-                              : colors.error;
-    notice("##UpdateFailure",StudioText::StudioUpdatesTitle,tr(*updateFailureNotice_),StudioGlyph::DiagnosticAlert,
-      accent,updateFailureRead_,updateFailureDismissed_,StudioText::StudioUpdatesTitle,[&] { openUpdates(); });
+    if (update) {
+      const auto key=StudioNews::updateKey(*update);
+      const auto mark=[&] { news_.markRead(std::span{&key,1}); };
+      notice("##UpdateAvailable",tr(StudioText::UpdateNewVersion),update->version.c_str(),
+        colors.busy,news_.read(key),mark,[&] {
+          ImGui::SameLine();
+          if (ImGui::Button(label(StudioText::StudioUpdatesTitle).c_str())) { openUpdates(); mark(); }
+          ImGui::SameLine();
+          if (ImGui::TextLink(label(StudioText::UpdateReleaseNotes).c_str())) { openSecondaryLink(update->page.c_str()); mark(); }
+        });
+    }
+    for (const auto* item : announcements) {
+      const auto& text=item->text(locale_.id(locale_.selected()));
+      const auto key="ANNOUNCEMENT="+item->id;
+      const auto mark=[&] { news_.markRead(std::span{&key,1}); };
+      notice(item->id.c_str(),text.title.c_str(),text.content.c_str(),
+        item->priority=="CRITICAL" ? colors.error : colors.busy,news_.read(key),mark,[&] {
+          if (text.link.empty()) return;
+          ImGui::SameLine();
+          if (ImGui::TextLink(label(StudioText::WelcomeNewsDetails).c_str())) { openSecondaryLink(text.link.c_str()); mark(); }
+        });
+    }
+    if (count==0) secondarySectionTitle(tr(StudioText::StudioNoNotifications),StudioGlyph::Check);
   }
-  const bool hasUpdate=!latestUpdateNotice_.empty() && latestUpdateNotice_!=dismissedUpdateNotice_;
-  if (hasUpdate) {
-    bool read=latestUpdateNotice_==readUpdateNotice_, dismissed=false;
-    notice("##UpdateAvailable",StudioText::UpdateNewVersion,latestUpdateNotice_.c_str(),StudioGlyph::Download,
-      colors.busy,read,dismissed,StudioText::StudioUpdatesTitle,[&] { openUpdates(); });
-    if (read) readUpdateNotice_=latestUpdateNotice_;
-    if (dismissed) dismissedUpdateNotice_=latestUpdateNotice_;
-  }
-  if (!newsDismissed_)
-    notice("##StudioNews",StudioText::WelcomeNewsTitle,tr(StudioText::WelcomeNewsBody),StudioGlyph::News,
-      colors.busy,newsRead_,newsDismissed_,StudioText::UpdateReleaseNotes,[&] { openSecondaryLink(studioReleasesPage); });
-  else if (!hasUpdate && (!updateFailureNotice_ || updateFailureDismissed_)) {
-    if (beginSecondaryCardGroup("##NotificationEmpty",98,appearance_))
-      secondarySectionTitle(tr(StudioText::StudioNoNotifications),StudioGlyph::Check);
-    ImGui::EndChild();
-  }
+  ImGui::EndChild();
 }
 
 void StudioApp::renderCommunity() {
@@ -642,7 +686,9 @@ void StudioApp::renderCommunity() {
     if (beginSecondaryCardGroup("##CommunityNews",158,appearance_)) {
       secondarySectionTitle(tr(StudioText::WelcomeNewsTitle),StudioGlyph::News);
       ImGui::Spacing();
-      ImGui::TextWrapped("%s",tr(StudioText::WelcomeNewsBody));
+      const auto announcements=news_.active();
+      ImGui::TextWrapped("%s",announcements.empty() ? tr(StudioText::WelcomeNewsEmpty) :
+        announcements.front()->text(locale_.id(locale_.selected())).title.c_str());
       ImGui::TextLinkOpenURL(label(StudioText::UpdateReleaseNotes).c_str(),studioReleasesPage);
     }
     ImGui::EndChild();

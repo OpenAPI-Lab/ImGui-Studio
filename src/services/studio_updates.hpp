@@ -21,6 +21,7 @@ std::optional<StudioRelease> selectStudioUpdate(const Json& releases, std::strin
                                                bool includePreviews, std::string_view windowsArchitecture);
 
 std::optional<std::string> latestDearImGuiTag(const Json& release);
+std::optional<int> compareStudioVersions(std::string_view lhs, std::string_view rhs);
 
 struct StudioUpdatePreferences {
   bool checkOnStartup = false;
@@ -47,6 +48,7 @@ class StudioUpdates {
   bool takeNotice() { return std::exchange(notice_, false); }
   const StudioUpdatePreferences& preferences() const { return preferences_; }
   const std::optional<StudioRelease>& release() const { return release_; }
+  const std::vector<StudioRelease>& recentReleases() const { return recent_; }
   Status status() const { return status_; }
   size_t downloadedBytes() const { return progress_.received.load(); }
   const std::filesystem::path& installer() const { return installer_; }
@@ -57,10 +59,12 @@ class StudioUpdates {
     Status status;
     std::optional<StudioRelease> release;
     std::filesystem::path installer;
+    std::vector<StudioRelease> recent{};
   };
   StudioUpdatePreferences preferences_;
   std::filesystem::path state_, installer_;
   std::optional<StudioRelease> release_;
+  std::vector<StudioRelease> recent_;
   Status status_ = Status::Idle;
   bool startup_ = false;
   bool notice_ = false;

@@ -25,3 +25,11 @@ El instalador consulta la entrada de registro que usan los instaladores publicad
 ## Cómo contribuir
 
 Ejecuta `StudioUpdatesTest` si modificas la selección de versiones. Para validar el instalador, parte de la versión anterior en un entorno aislado y comprueba una carpeta personalizada, una preferencia de usuario y el arranque posterior. La instalación automática queda pendiente de firma Authenticode, verificación de la identidad del firmante y validación del ciclo en Windows. [Guía de compilación](../BUILD_AND_TEST.es.md)
+
+
+## ISEP y anuncios oficiales
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| [src/services/studio_news.cpp](../../src/services/studio_news.cpp) | Catálogo de anuncios y estado de lectura. |
+| [src/services/studio_news.hpp](../../src/services/studio_news.hpp) | Catálogo de anuncios y estado de lectura. |

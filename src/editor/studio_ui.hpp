@@ -25,6 +25,7 @@
 #include "services/studio_extensions.hpp"
 #include "services/studio_marketplace.hpp"
 #include "services/studio_updates.hpp"
+#include "services/studio_news.hpp"
 
 #include <set>
 #include <string>
@@ -97,8 +98,10 @@ class StudioApp {
   bool showCommunity_ = false, showNotifications_ = false;
   std::optional<StudioText> pendingSecondaryFocus_;
   void focusSecondary(StudioText title);
-  bool newsRead_ = false, newsDismissed_ = false;
-  std::string latestUpdateNotice_, readUpdateNotice_, dismissedUpdateNotice_;
+  StudioNews news_;
+  size_t newsIndex_ = 0;
+  std::chrono::steady_clock::time_point newsAdvanceAt_{};
+  bool newsCarouselVisible_ = false;
   StudioUpdates::Status previousUpdateStatus_ = StudioUpdates::Status::Idle;
   std::optional<StudioText> updateFailureNotice_;
   bool updateFailureRead_ = false, updateFailureDismissed_ = false;
@@ -341,6 +344,28 @@ class StudioApp {
   std::string isepPath_, isepStatus_, isepRemove_;
   bool isepConsent_ = false, isepInitialized_ = false;
   void renderLocalIsep();
+  bool showIsepAuthoring_ = false;
+  struct IsepAuthoring {
+    enum class Task { None, Identity, Validate, Assemble, Verify, Build };
+    NativeProcess process;
+    Task task = Task::None;
+    std::chrono::steady_clock::time_point deadline;
+    std::filesystem::path opened, artifact, verified;
+    std::string root, compiler, recipe = "recipe.json", file = "recipe.json", buffer, original;
+    std::string seed, output = "extension.isep", nativeRecipe, profiles;
+    std::string id, name, author, publisher, publisherId, description, capabilities;
+    std::string version = "1.0.0", license, licenseFile = "LICENSE.txt", logo = "logo.png";
+    std::string compatibility = STUDIO_APP_VERSION;
+    std::string log, status;
+    int category = 0;
+    bool reviewed = false, unsignedPackage = false, authorizeBuild = false, reviewReady = false, cancelled = false;
+  } isepAuthor_;
+  Code::Highlight isepAuthorHighlight_{FrameRequests::redraw};
+  Code::Semantic isepAuthorSemantic_;
+  void renderIsepAuthoring();
+  void renderIsepSourceEditor();
+  void pollIsepAuthoring();
+  std::filesystem::path isepCompilerLocation() const;
   static StudioProject loadIsepTemplate(const Isep::ContributionLease &source);
   static Isep::ContributionLease acquireIsepTemplate(const nlohmann::json &reference);
   struct PendingIsepBuild {

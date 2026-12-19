@@ -2,7 +2,15 @@
 
 [Español](CHANGELOG.es.md)
 
-## Unreleased
+## 2.0.2
+
+- What's New now shows official announcements and recent release news in a carousel.
+- Notifications share the announcement catalog and retain read status across sessions and language changes.
+- Studio caches announcements for offline reading and keeps the last valid catalog if a refresh fails.
+- Marketplace includes an ISEP authoring window for creating and editing extension projects, validating recipes, packaging with Extension Compiler, and sending the result to Marketplace review.
+- The source checkout includes an interactive Python menu and CLI for ISEP authoring and packaging. The signed declarative widget workflow was verified on Windows and Ubuntu WSL. [ISEP authoring guide](docs/ISEP-AUTHORING.md)
+
+## 2.0.1
 
 - Add the optional ISEP 1.0 source build, with Extension Compiler and transactional package installation in Marketplace. Compatible native widgets can update in the same session.
 - Document the initial action SDK ABI 1.2 and external generator protocol v1. Platform and performance acceptance is still open. [ISEP guide](docs/ISEP.md)

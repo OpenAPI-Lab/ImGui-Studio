@@ -25,3 +25,11 @@ The installer reads the public Windows installers' registry entry and the instal
 ## Contributing
 
 Run `StudioUpdatesTest` when changing release selection. To verify the installer, start from the previous installer in an isolated environment and test a custom path, a user preference, and editor startup after the upgrade. Automatic installation is pending Authenticode signing, verification of the expected publisher, and a Windows upgrade test. [Build guide](../BUILD_AND_TEST.md)
+
+
+## ISEP and official announcements
+
+| File | Responsibility |
+| --- | --- |
+| [src/services/studio_news.cpp](../../src/services/studio_news.cpp) | Announcement catalog and read state. |
+| [src/services/studio_news.hpp](../../src/services/studio_news.hpp) | Announcement catalog and read state. |

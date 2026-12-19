@@ -26,6 +26,8 @@ cmake --build build/isep --target imgui_studio extension_compiler
 
 Configura `ISEP_SODIUM_INCLUDE` e `ISEP_SODIUM_LIBRARY` si CMake no encuentra la instalación auditada de libsodium. Para compilar sin interfaz, configura `BUILD_STUDIO_GUI=OFF` y compila `extension_compiler` con las pruebas ISEP disponibles. Para descargar desde catálogos, habilita libcurl en Studio y configura el [auxiliar TUF de ensayo](../tools/isep-catalog/README.md) con una raíz de ensayo aprobada explícitamente.
 
+La [guía de autoría ISEP](ISEP-AUTHORING.es.md) explica cómo crear extensiones en el editor y desde el menú de consola.
+
 Extension Compiler recibe una receta JSON con el manifiesto, los archivos y la revisión de redistribución. Incluye los textos completos de las licencias aplicables y los avisos de terceros. Valida la receta, ensambla el paquete y verifica el resultado antes de compartirlo. `--sign-stdin` lee la semilla de firma desde la entrada estándar. Conserva el material de firma en un almacén privado aprobado fuera del repositorio y sus registros.
 
 ```sh
