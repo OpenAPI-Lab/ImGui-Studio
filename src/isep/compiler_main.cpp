@@ -19,7 +19,7 @@ class LocalSigner {
 
 public:
   Signer signer;
-  LocalSigner() {
+  explicit LocalSigner(std::istream &input = std::cin) {
     std::array<char, 65> encoded{};
     std::array<unsigned char, crypto_sign_SEEDBYTES> seed{};
     struct Erase {
@@ -28,8 +28,11 @@ public:
       ~Erase() { sodium_memzero(data, bytes); }
     } eraseEncoded{encoded.data(), encoded.size()},
         eraseSeed{seed.data(), seed.size()};
-    std::cin.read(encoded.data(), 64);
-    check(std::cin.gcount() == 64 && (std::cin.get() == '\n' || std::cin.eof()),
+    input.read(encoded.data(), 64);
+    const auto digits = input.gcount();
+    auto end = input.get();
+    if (end == '\r') end = input.get();
+    check(digits == 64 && (end == '\n' || input.eof()),
           Code::InvalidManifest,
           "Expected one hexadecimal Ed25519 seed on standard input");
     check(sodium_hex2bin(seed.data(), seed.size(), encoded.data(), 64, nullptr,
@@ -85,7 +88,8 @@ int run(int argc, char **argv) {
       "extension_compiler verify-all PACKAGE [--development]\n"
       "extension_compiler resolve REQUEST\n"
       "extension_compiler identity-key --sign-stdin\n"
-      "extension_compiler identity-record BODY --sign-stdin\n";
+      "extension_compiler identity-record BODY --sign-stdin\n"
+      "validate, assemble and identity-key also accept --sign-file PRIVATE_SEED\n";
   if (command.empty() || command == "--help") {
     std::cout << help;
     return command.empty() ? 2 : 0;
@@ -103,7 +107,19 @@ int run(int argc, char **argv) {
     auto path = [&](int i) { return utf8Path(argv[i]); };
     bool withSigner =
         argc > 2 && std::string_view(argv[argc - 1]) == "--sign-stdin";
-    int positional = argc - (withSigner ? 1 : 0);
+    const bool signFile = argc > 3 && std::string_view(argv[argc - 2]) == "--sign-file" &&
+      (command == "assemble" || command == "validate" || command == "identity-key");
+    int positional = argc - (signFile ? 2 : withSigner ? 1 : 0);
+    const auto privateSeed = signFile ? path(argc-1) : fs::path{};
+    const auto signerForCommand = [&]() {
+      if (!signFile) return std::make_unique<LocalSigner>();
+      std::ifstream input(privateSeed, std::ios::binary);
+      check(bool(input), Code::IoFailure, "Cannot open private signing seed");
+      auto signer = std::make_unique<LocalSigner>(input);
+      check(input.peek() == std::char_traits<char>::eof(), Code::InvalidManifest,
+            "Expected one seed in the private signing file");
+      return signer;
+    };
     Policy policy;
     if ((command == "assemble" || command == "validate" || command == "verify-all") && positional > 2 &&
         std::string_view(argv[positional - 1]) == "--development") {
@@ -120,6 +136,15 @@ int run(int argc, char **argv) {
              (command == "validate" && positional == 3)) {
       auto recipePath = fs::absolute(path(2));
       auto recipe = canonicalInput(recipePath);
+      if (signFile) {
+        const auto checkInput=[&](const std::string &name) {
+          std::error_code error;
+          const bool same=fs::equivalent(recipePath.parent_path()/utf8Path(name),privateSeed,error);
+          check(!same, Code::UnsafePath, "A private signing seed cannot be packaged");
+        };
+        for (const auto &entry : recipe.at("files")) checkInput(entry.at("source").get<std::string>());
+        if (recipe.contains("base")) checkInput(recipe.at("base").get<std::string>());
+      }
       auto nonce = std::array<unsigned char, 16>{};
       randombytes_buf(nonce.data(), nonce.size());
       auto output =
@@ -127,8 +152,8 @@ int run(int argc, char **argv) {
               ? path(3)
               : recipePath.parent_path() / ("validate-" + hex(nonce) + ".isep");
       std::unique_ptr<LocalSigner> signer;
-      if (withSigner)
-        signer = std::make_unique<LocalSigner>();
+      if (withSigner || signFile)
+        signer = signerForCommand();
       result = assemble(recipe, recipePath.parent_path(), output, policy,
                         signer ? &signer->signer : nullptr, token,
                         command == "assemble");
@@ -141,11 +166,11 @@ int run(int argc, char **argv) {
     } else if (command == "resolve" && argc == 3) {
       auto file = fs::absolute(path(2));
       result = resolve(canonicalInput(file), file.parent_path(), token);
-    } else if (command == "identity-key" && positional == 2 && withSigner) {
-      LocalSigner signer;
-      auto fingerprint = hex(digest(signer.signer.key));
+    } else if (command == "identity-key" && positional == 2 && (withSigner || signFile)) {
+      const auto signer=signerForCommand();
+      auto fingerprint = hex(digest(signer->signer.key));
       result = {{"developerId", "dev-" + fingerprint},
-                {"publicKey", hex(signer.signer.key)}};
+                {"publicKey", hex(signer->signer.key)}};
     } else if (command == "identity-record" && positional == 3 && withSigner) {
       auto body = canonicalInput(path(2));
       LocalSigner first;

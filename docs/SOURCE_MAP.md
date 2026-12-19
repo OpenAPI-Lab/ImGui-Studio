@@ -206,3 +206,40 @@ The [architecture](ARCHITECTURE.md) explains why these layers are arranged this 
 | [`tests/verify_java_export.cmake`](../tests/verify_java_export.cmake) | Orchestrates the Java runtime check. |
 | [`tests/verify_rust_export.cmake`](../tests/verify_rust_export.cmake) | Orchestrates the Rust runtime check. |
 | [`tests/verify_vulkan_export.cmake`](../tests/verify_vulkan_export.cmake) | Orchestrates the C++ Vulkan runtime check. |
+
+
+## ISEP and official announcements
+
+| File | Responsibility |
+| --- | --- |
+| [src/editor/studio_isep.cpp](../src/editor/studio_isep.cpp) | Editor integration for ISEP. |
+| [src/editor/studio_isep_authoring.cpp](../src/editor/studio_isep_authoring.cpp) | Editor integration for ISEP. |
+| [src/editor/studio_isep_build.hpp](../src/editor/studio_isep_build.hpp) | Editor integration for ISEP. |
+| [src/editor/studio_isep_generator.hpp](../src/editor/studio_isep_generator.hpp) | Editor integration for ISEP. |
+| [src/editor/studio_isep_widget.hpp](../src/editor/studio_isep_widget.hpp) | Editor integration for ISEP. |
+| [src/isep/compiler.cpp](../src/isep/compiler.cpp) | Package assembly and verification. |
+| [src/isep/compiler.hpp](../src/isep/compiler.hpp) | Internal authoring interface. |
+| [src/isep/compiler_main.cpp](../src/isep/compiler_main.cpp) | Extension Compiler CLI entry point. |
+| [src/isep/detail.hpp](../src/isep/detail.hpp) | Shared internal contracts. |
+| [src/isep/image.cpp](../src/isep/image.cpp) | Image validation. |
+| [src/isep/image.hpp](../src/isep/image.hpp) | Image validation interface. |
+| [src/isep/manifest.cpp](../src/isep/manifest.cpp) | Manifest and descriptor validation and canonicalization. |
+| [src/isep/native.cpp](../src/isep/native.cpp) | Native extension runtime. |
+| [src/isep/native.hpp](../src/isep/native.hpp) | Native extension interface. |
+| [src/isep/native_build.cpp](../src/isep/native_build.cpp) | Authorized native input builds. |
+| [src/isep/native_internal.hpp](../src/isep/native_internal.hpp) | Internal native runtime contracts. |
+| [src/isep/reader.cpp](../src/isep/reader.cpp) | Container reading and verification. |
+| [src/isep/reload.cpp](../src/isep/reload.cpp) | Reload coordination. |
+| [src/isep/reload.hpp](../src/isep/reload.hpp) | Reload interface. |
+| [src/isep/resolver.cpp](../src/isep/resolver.cpp) | Dependency and variant resolution. |
+| [src/isep/store.cpp](../src/isep/store.cpp) | Transactional installation and storage. |
+| [src/isep/store.hpp](../src/isep/store.hpp) | Store and consumer interfaces. |
+| [src/isep/store_io.hpp](../src/isep/store_io.hpp) | Safe filesystem access. |
+| [src/services/studio_news.cpp](../src/services/studio_news.cpp) | Announcement catalog and read state. |
+| [src/services/studio_news.hpp](../src/services/studio_news.hpp) | Announcement catalog and read state. |
+| [include/imguistudio/isep/GENERATOR.es.md](../include/imguistudio/isep/GENERATOR.es.md) | Public ISEP contract. |
+| [include/imguistudio/isep/GENERATOR.md](../include/imguistudio/isep/GENERATOR.md) | Public ISEP contract. |
+| [include/imguistudio/isep/reader.hpp](../include/imguistudio/isep/reader.hpp) | Public ISEP contract. |
+| [include/imguistudio/isep/SDK.es.md](../include/imguistudio/isep/SDK.es.md) | Public ISEP contract. |
+| [include/imguistudio/isep/sdk.h](../include/imguistudio/isep/sdk.h) | Public ISEP contract. |
+| [include/imguistudio/isep/SDK.md](../include/imguistudio/isep/SDK.md) | Public ISEP contract. |

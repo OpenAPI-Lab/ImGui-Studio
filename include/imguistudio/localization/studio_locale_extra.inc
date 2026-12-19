@@ -229,7 +229,6 @@ STUDIO_TEXT_EXTRA(ProjectFilename, "Nom du fichier", "파일 이름", "ファイ
 STUDIO_TEXT_EXTRA(EditorAppearance, "Apparence de Studio", "Studio 모양", "Studio の外観", "Studio 外观")
 STUDIO_TEXT_EXTRA(WelcomeSettings, "Réglages", "설정", "設定", "设置")
 STUDIO_TEXT_EXTRA(WelcomeNewsTitle, "Nouveautés", "새로운 소식", "新着情報", "最新动态")
-STUDIO_TEXT_EXTRA(WelcomeNewsBody, "Le nouvel accueil réunit les modèles, les projets récents, la boutique de widgets et la documentation.", "새 시작 화면에서 프로젝트 템플릿, 최근 프로젝트, 위젯 스토어 및 문서를 볼 수 있습니다.", "新しいウェルカム画面から、プロジェクトテンプレート、最近のプロジェクト、ウィジェットストア、ドキュメントにアクセスできます。", "新版欢迎页集中展示项目模板、最近项目、控件商店和文档。")
 STUDIO_TEXT_EXTRA(WelcomeTemplateDesktop, "App de bureau", "데스크톱 앱", "デスクトップアプリ", "桌面应用")
 STUDIO_TEXT_EXTRA(WelcomeTemplateMobile, "App mobile", "모바일 앱", "モバイルアプリ", "移动应用")
 STUDIO_TEXT_EXTRA(WelcomeTemplatePlugin, "Plugin / Extension", "플러그인 / 확장", "プラグイン / 拡張機能", "插件 / 扩展")

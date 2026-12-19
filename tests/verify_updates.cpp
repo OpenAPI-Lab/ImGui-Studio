@@ -1,10 +1,65 @@
 #include "services/studio_updates.hpp"
+#include "services/studio_news.hpp"
 
 #include <iostream>
+#include <thread>
 
 using namespace ImGuiStudio;
 
+namespace {
+AssistantHttpResult simulatedNews(const char*, const std::atomic<bool>&,size_t,std::string_view etag) {
+  if (etag!="\"fixture\"") return {{}, "ETag lost"};
+  return {"FORMAT_VERSION=1\nREVISION=2\n\n[ANNOUNCEMENT]\nID=bad\n", {}, 200};
+}
+
+bool verifyNews() {
+  constexpr char first[]="00000000000000000000000000000001";
+  std::string listing="FORMAT_VERSION=1\nREVISION=1\n";
+  for (int i=1;i<=6;++i)
+    listing+="\n[ANNOUNCEMENT]\nID="+std::string(31,'0')+std::to_string(i)+
+      "\nPUBLISHED=2024-01-01T00:00:00Z\nCATEGORY=GENERAL\nPRIORITY=NORMAL\n"
+      "TITLE.en=News\nCONTENT.en=Line one\\nLine two\nTITLE.es=Noticias\nCONTENT.es=Contenido\n";
+  auto parsed=parseNewsCatalog(listing);
+  if (!parsed || !parsed->complete || parsed->entries.size()!=6 ||
+      parsed->entries.front().text("es-BO").title!="Noticias" ||
+      parsed->entries.front().text("ko").content!="Line one\nLine two" ||
+      parseNewsTime("2026-02-29T00:00:00Z") || !parseNewsTime("2024-02-29T00:00:00Z")) return false;
+  auto item=parsed->entries.front();
+  item.expires=parseNewsTime("2024-02-01T00:00:00Z");
+  if (!item.active(*parseNewsTime("2024-01-02T00:00:00Z"),"2.0.1") || item.active(*item.expires,"2.0.1")) return false;
+  item.expires.reset();
+  item.category="UPDATE"; item.maximum="2.0.1";
+  if (!item.active(*parseNewsTime("2024-01-02T00:00:00Z"),"2.0.0") ||
+      item.active(*parseNewsTime("2024-01-02T00:00:00Z"),"2.0.1")) return false;
+  const auto bad=parseNewsCatalog(listing+"\n[ANNOUNCEMENT]\nID=bad\n");
+  if (!bad || bad->complete || bad->entries.size()!=6 || acceptsNewsCatalog(&*parsed,*bad)) return false;
+  const auto dir=std::filesystem::temp_directory_path()/nextId("studio-news-test");
+  if (!std::filesystem::create_directory(dir)) return false;
+  struct Cleanup { std::filesystem::path path; ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path,ec); } } scope{dir};
+  const auto cache=dir/"announcements.cache";
+  if (!writeTextFileAtomically("\"fixture\"\n"+listing,cache,studioNewsLimit+512)) return false;
+  auto key=std::string("ANNOUNCEMENT=")+first;
+  const std::array read{key,std::string("UPDATE=2.0.2")};
+  {
+    StudioNews news;
+    news.load(dir);
+    if (news.active().size()!=6 || news.read(key) || !news.markRead(read)) return false;
+  }
+  std::filesystem::last_write_time(cache,std::filesystem::file_time_type::clock::now()-std::chrono::days(1));
+  StudioNews reopened(simulatedNews);
+  reopened.load(dir);
+  if (!reopened.read(key) || !reopened.read(read[1]) || reopened.active().size()!=6) return false;
+  reopened.poll();
+  for (int attempt=0;attempt<200 && !reopened.nextDelay();++attempt) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    reopened.poll();
+  }
+  return reopened.nextDelay() && reopened.read(key) && reopened.active().size()==6;
+}
+}
+
 int main() {
+  if (!verifyNews()) { std::cerr<<"Announcement parser, cache or read-state check failed\n"; return 1; }
   Json upstream{{"tag_name", "v1.91.5"}, {"draft", false}, {"prerelease", false}};
   if (latestDearImGuiTag(upstream) != "v1.91.5") return 1;
   upstream["tag_name"] = "v1.92";

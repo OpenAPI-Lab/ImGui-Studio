@@ -872,6 +872,7 @@ StudioApp::StudioApp(bool persistenceEnabled, std::optional<StudioProject> initi
       std::error_code layoutError;
       useInitialDesignerLayout_ = !std::filesystem::exists(state / "layout.json",layoutError) && !layoutError;
       updates_.load(state);
+      news_.load(state);
       const auto favorites = readTextFile(state / "widget-favorites.json", 64 * 1024);
       if (favorites) {
         const auto entries = nlohmann::json::parse(favorites.text, nullptr, false);
@@ -1773,7 +1774,51 @@ void StudioApp::renderWelcomeFeature(float width, bool compact) {
     ImGui::Spacing();
     pushWelcomeFont(WelcomeFace::Regular,StudioDesign::commandPixels*(compact ? 1.10f : 1.25f));
     ImGui::PushStyleColor(ImGuiCol_Text,shellMix(colors.text,colors.secondary,.12f));
-    ImGui::TextWrapped("%s",tr(StudioText::WelcomeNewsBody));
+    const auto announcements=news_.active();
+    const auto& releases=updates_.recentReleases();
+    const size_t count=announcements.size()+releases.size();
+    const auto now=std::chrono::steady_clock::now();
+    constexpr auto dwell=std::chrono::seconds(12);
+    if (count==0) ImGui::TextWrapped("%s",tr(StudioText::WelcomeNewsEmpty));
+    else {
+      newsIndex_%=count;
+      const bool reading=ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) ||
+        ImGui::IsAnyItemActive() || (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) &&
+                                    ImGui::GetIO().NavVisible);
+      if (reading || newsAdvanceAt_==std::chrono::steady_clock::time_point{}) newsAdvanceAt_=now+dwell;
+      if (count>1 && !reading && now>=newsAdvanceAt_) {
+        newsIndex_=(newsIndex_+1)%count;
+        newsAdvanceAt_=now+dwell;
+      }
+      newsCarouselVisible_=count>1 && !reading;
+      const auto* item=newsIndex_<announcements.size() ? announcements[newsIndex_] : nullptr;
+      const auto* release=item ? nullptr : &releases[newsIndex_-announcements.size()];
+      const auto* translated=item ? &item->text(locale_.id(locale_.selected())) : nullptr;
+      ImGui::TextWrapped("%s",translated ? translated->title.c_str() : release->version.c_str());
+      ImGui::PushID(item ? item->id.c_str() : release->version.c_str());
+      if (ImGui::BeginChild("##NewsArticle",{0,82})) {
+        ImGui::TextWrapped("%s",translated ? translated->content.c_str() : release->notes.c_str());
+      }
+      ImGui::EndChild();
+      ImGui::PopID();
+      if (count>1) {
+        if (ImGui::SmallButton("<##NewsPrevious")) {
+          newsIndex_=(newsIndex_+count-1)%count; newsAdvanceAt_=now+dwell;
+        }
+        ImGui::SetItemTooltip("%s",tr(StudioText::WelcomeNewsPrevious));
+        ImGui::SameLine();
+        ImGui::Text("%zu / %zu",newsIndex_+1,count);
+        ImGui::SameLine();
+        if (ImGui::SmallButton(">##NewsNext")) {
+          newsIndex_=(newsIndex_+1)%count; newsAdvanceAt_=now+dwell;
+        }
+        ImGui::SetItemTooltip("%s",tr(StudioText::WelcomeNewsNext));
+      }
+      const auto& link=translated ? translated->link : release->page;
+      if (!link.empty())
+        ImGui::TextLinkOpenURL(label(translated ? StudioText::WelcomeNewsDetails : StudioText::UpdateReleaseNotes).c_str(),
+                               link.c_str());
+    }
     ImGui::PopStyleColor();
     popWelcomeFont();
     ImGui::Spacing();
@@ -2475,12 +2520,19 @@ void StudioApp::renderProjectDialogs() {
 std::optional<double> StudioApp::nextIdleWorkDelay() const {
   // Native child pipes must be drained until the process exits.
   std::optional<double> delay = nativeBuild_.busy() ? std::optional(0.05) : std::nullopt;
+  if (const auto newsDelay=news_.nextDelay()) delay=std::min(delay.value_or(*newsDelay),*newsDelay);
+  if (welcomeOpen_ && newsCarouselVisible_) {
+    const auto remaining=std::chrono::duration<double>(newsAdvanceAt_-std::chrono::steady_clock::now()).count();
+    const auto rotation=std::max(.001,remaining);
+    delay=std::min(delay.value_or(rotation),rotation);
+  }
   if (widgetEditor_) {
     if (const auto nested = widgetEditor_->nextIdleWorkDelay())
       delay = std::min(delay.value_or(*nested), *nested);
   }
 #ifdef STUDIO_ISEP_LOCAL
   if (reload_ || !revokedSessions_.empty()) delay = std::min(delay.value_or(0.5), 0.5);
+  if (isepAuthor_.process.running()) delay = std::min(delay.value_or(0.05), 0.05);
 #endif
   if (welcomeOpen_) return delay;
   std::optional<int64_t> deadline;
@@ -2513,7 +2565,12 @@ void StudioApp::renderFrame() {
     FrameRequests::redraw(); // The new atlas is prepared at the start of the next frame.
   }
   updates_.poll();
+  news_.poll();
+  newsCarouselVisible_=false;
   observeUpdateNotifications();
+#ifdef STUDIO_ISEP_LOCAL
+  pollIsepAuthoring();
+#endif
   previewRenderer_.setKnobsInstalled(extensions_->installed());
   designRenderer_.setKnobsInstalled(extensions_->installed());
   if (widgetEditor_) {
@@ -4038,6 +4095,7 @@ void StudioApp::renderWidgetStore() {
       if (!marketplace_.error().empty()) ImGui::TextWrapped("%s",marketplace_.error().c_str());
 #ifdef STUDIO_ISEP_LOCAL
       renderLocalIsep();
+      if (ImGui::Button(label(StudioText::IsepAuthoring).c_str())) showIsepAuthoring_=true;
 #endif
       if (storePage_ == StorePage::Library) renderWidgetLibraryContent();
       else if (storePage_ == StorePage::ImportedFonts) renderProjectFontContent();
@@ -5939,6 +5997,19 @@ void StudioApp::openWorkspaceFile(const std::string& name) {
   workspaceBuffer_ = workspaceOriginal_;
   ideDocumentClosed_ = false;
 }
+
+#ifdef STUDIO_ISEP_LOCAL
+void StudioApp::renderIsepSourceEditor() {
+  const auto& path=isepAuthor_.opened;
+  const auto location=pathToUtf8(path);
+  ImGui::PushID(location.c_str());
+  if (ImGui::BeginChild("##IsepAuthorSource",{0,150}))
+    studioEditableCode(isepAuthor_.buffer,isepAuthorHighlight_,isepAuthorSemantic_,
+                       studioFileKind(location).language,location,path.parent_path());
+  ImGui::EndChild();
+  ImGui::PopID();
+}
+#endif
 
 void StudioApp::renderNewWorkspaceFile() {
   if (!projectEditable_) { workspaceError_ = tr(StudioText::IsfsReadOnly); return; }

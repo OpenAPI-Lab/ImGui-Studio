@@ -20,3 +20,6 @@ Usa este índice cuando quieras saber qué hace un archivo, por qué se separó 
 | [Pruebas y fixtures](TESTS.es.md) | Qué comprueba cada prueba y por qué existe. |
 
 Para enviar el primer cambio, sigue la [guía de contribución](../../CONTRIBUTING.es.md). El [ejemplo de progreso circular](../EXTENDING.es.md#ejemplo-para-orientarte-en-el-código) sigue una propiedad desde la serialización hasta el código emitido.
+
+
+[ISEP y anuncios oficiales](ISEP.es.md)

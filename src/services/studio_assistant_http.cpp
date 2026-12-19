@@ -63,7 +63,8 @@ AssistantHttpResult performStudioHttp(const AssistantRequest& request, const std
                                       const char* protocols, uint64_t limit = 2 * 1024 * 1024,
                                       bool followRedirects = false, long timeout = 120000L,
                                       HttpDownloadProgress* progress = nullptr,
-                                      const std::function<void(std::string_view)>* sink = nullptr) {
+                                      const std::function<void(std::string_view)>* sink = nullptr,
+                                      bool conditional = false) {
   static const CurlRuntime runtime;
   if (cancel.load()) return {{}, "Consulta cancelada."};
   if (runtime.status != CURLE_OK) return {{}, "No se pudo inicializar libcurl."};
@@ -107,8 +108,13 @@ AssistantHttpResult performStudioHttp(const AssistantRequest& request, const std
   if (response.failure && sink) std::rethrow_exception(response.failure);
   if (response.tooLarge) return {{}, "La respuesta del proveedor supera el limite de tamano.", status};
   if (result != CURLE_OK) return {{}, std::string("Error HTTP: ") + curl_easy_strerror(result), status};
+  if (conditional && status == 304) return {{}, {}, status};
   if (status < 200 || status >= 300)
     return {{}, "El proveedor respondio HTTP " + std::to_string(status) + ".", status};
+  struct curl_header* tag = nullptr;
+  if (conditional && curl_easy_header(curl.get(),"ETag",0,CURLH_HEADER,-1,&tag)==CURLHE_OK &&
+      tag->amount==1 && std::string_view(tag->value).size()<=256)
+    return {std::move(response.text), {}, status, tag->value};
   return {std::move(response.text), {}, status};
 }
 }
@@ -158,6 +164,12 @@ AssistantHttpResult fetchCatalogListing(const char*, const std::atomic<bool>&) {
 
 #if defined(STUDIO_UPDATE_CURL)
 bool updateHttpAvailable() { return true; }
+AssistantHttpResult fetchAnnouncementCatalog(const char* url, const std::atomic<bool>& cancel,
+                                            size_t limit, std::string_view etag) {
+  AssistantRequest request{url, {}, {"User-Agent: ImGui-Studio-Announcements"}};
+  if (!etag.empty()) request.headers.push_back("If-None-Match: "+std::string(etag));
+  return performStudioHttp(request,cancel,"HTTPS",limit,false,10000L,nullptr,nullptr,true);
+}
 AssistantHttpResult fetchUpdateResource(const std::string& url, const std::atomic<bool>& cancel,
                                        size_t limit, bool followRedirects, HttpDownloadProgress* progress) {
   return performStudioHttp(
@@ -166,6 +178,9 @@ AssistantHttpResult fetchUpdateResource(const std::string& url, const std::atomi
 }
 #else
 bool updateHttpAvailable() { return false; }
+AssistantHttpResult fetchAnnouncementCatalog(const char*, const std::atomic<bool>&, size_t, std::string_view) {
+  return {{}, "libcurl unavailable"};
+}
 AssistantHttpResult fetchUpdateResource(const std::string&, const std::atomic<bool>&, size_t, bool, HttpDownloadProgress*) {
   return {{}, "libcurl unavailable"};
 }

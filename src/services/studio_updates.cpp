@@ -1,4 +1,5 @@
 #include "studio_updates.hpp"
+#include "studio_news.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -141,6 +142,32 @@ std::string_view installerArchitecture() {
 }
 } // namespace
 
+std::optional<int> compareStudioVersions(std::string_view lhs, std::string_view rhs) {
+  const auto a=parseStudioVersion(lhs), b=parseStudioVersion(rhs);
+  if (!a || !b) return {};
+  return isNewer(*a,*b) ? 1 : isNewer(*b,*a) ? -1 : 0;
+}
+
+static std::vector<StudioRelease> recentStudioReleases(const Json& releases,bool previews) {
+  std::vector<StudioRelease> news;
+  for (const auto& row : releases) {
+    const auto date=jsonField<std::string>(row,"published_at");
+    const auto published=date ? parseNewsTime(*date) : std::nullopt;
+    const auto now=std::chrono::system_clock::now();
+    if (!published || *published>now || now-*published>=std::chrono::days(30)) continue;
+    auto candidate=selectStudioUpdate(Json::array({row}),"0.0.0",previews,{});
+    if (!candidate || candidate->notes.empty()) continue;
+    if (candidate->notes.size()>4096) {
+      size_t end=4096;
+      while ((static_cast<unsigned char>(candidate->notes[end])&0xc0)==0x80) --end;
+      candidate->notes.resize(end);
+    }
+    news.push_back(std::move(*candidate));
+    if (news.size()==5) break;
+  }
+  return news;
+}
+
 std::optional<StudioRelease> selectStudioUpdate(const Json& releases, std::string_view currentVersion,
                                                bool includePreviews, std::string_view windowsArchitecture) {
   auto best = parseStudioVersion(currentVersion);
@@ -207,11 +234,21 @@ StudioUpdates::~StudioUpdates() {
 
 void StudioUpdates::load(const std::filesystem::path& state) {
   state_ = state;
+  if (const auto cached=readTextFile(state/"github-releases.cache",metadataLimit); cached) {
+    const auto releases=Json::parse(cached.text,nullptr,false);
+    if (releases.is_array()) recent_=recentStudioReleases(releases,false);
+  }
   const auto input = readTextFile(state / "updates.json", 4096);
   if (!input) return;
   const auto json = Json::parse(input.text, nullptr, false);
   preferences_.checkOnStartup = jsonField<bool>(json, "checkOnStartup").value_or(false);
   preferences_.includePreviews = jsonField<bool>(json, "includePreviews").value_or(false);
+  if (preferences_.includePreviews) {
+    if (const auto cached=readTextFile(state/"github-releases.cache",metadataLimit); cached) {
+      const auto releases=Json::parse(cached.text,nullptr,false);
+      if (releases.is_array()) recent_=recentStudioReleases(releases,true);
+    }
+  }
   if (preferences_.checkOnStartup) check(true);
 }
 
@@ -226,6 +263,12 @@ bool StudioUpdates::savePreferences(StudioUpdatePreferences preferences) {
     release_.reset();
     installer_.clear();
     status_ = Status::Idle;
+    if (const auto cached=readTextFile(state_/"github-releases.cache",metadataLimit); cached) {
+      const auto releases=Json::parse(cached.text,nullptr,false);
+      if (releases.is_array()) recent_=recentStudioReleases(releases,preferences.includePreviews);
+    }
+    if (!preferences.includePreviews)
+      std::erase_if(recent_,[](const auto& item){ return item.preview; });
   }
   preferences_ = preferences;
   return true;
@@ -244,7 +287,13 @@ void StudioUpdates::check(bool startup) {
       const auto releases = Json::parse(response.body, nullptr, false);
       if (!releases.is_array()) return {Status::CheckFailed, {}, {}};
       auto release = selectStudioUpdate(releases, STUDIO_APP_VERSION, previews, installerArchitecture());
-      return {release ? Status::Available : Status::Current, std::move(release), {}};
+      if (!state_.empty() && !cancelled_.load()) {
+        std::error_code ec;
+        std::filesystem::create_directories(state_,ec);
+        if (!ec) (void)writeTextFileAtomically(response.body,state_/"github-releases.cache",metadataLimit);
+      }
+      return {release ? Status::Available : Status::Current, std::move(release), {},
+              recentStudioReleases(releases,previews)};
     });
     status_ = Status::Checking;
   } catch (const std::exception&) { status_ = Status::CheckFailed; }
@@ -311,6 +360,8 @@ void StudioUpdates::poll() {
       return;
     }
     status_ = result.status;
+    if (wasChecking && (status_==Status::Available || status_==Status::Current))
+      recent_=std::move(result.recent);
     if (result.release) release_ = std::move(result.release);
     installer_ = std::move(result.installer);
     notice_ = startup_ && status_ == Status::Available;

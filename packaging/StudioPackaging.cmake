@@ -61,6 +61,10 @@ END
   target_sources(imgui_studio PRIVATE "${studio_icons}/imgui-studio.rc")
   install(TARGETS imgui_studio RUNTIME_DEPENDENCY_SET studio_runtime
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+  if(TARGET extension_compiler)
+    install(TARGETS extension_compiler RUNTIME_DEPENDENCY_SET studio_runtime
+      RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+  endif()
   get_filename_component(studio_compiler_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
   set(studio_runtime_dirs "${studio_compiler_bin}")
   if(TARGET CURL::libcurl)
@@ -390,6 +394,22 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tree-sitter/"
   DESTINATION "${studio_docdir}/third-party/tree-sitter")
 
 set(studio_legal "${CMAKE_CURRENT_SOURCE_DIR}/third_party/licenses")
+if(TARGET extension_compiler)
+  if(NOT WIN32)
+    install(TARGETS extension_compiler RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+  endif()
+  install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/imguistudio/isep/"
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/imguistudio/isep" FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+  install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/imguistudio/isep/"
+    DESTINATION "${studio_docdir}/isep" FILES_MATCHING PATTERN "*.md")
+  set(ISEP_SODIUM_LICENSE "" CACHE FILEPATH "License from the selected libsodium distribution")
+  if(NOT EXISTS "${ISEP_SODIUM_LICENSE}")
+    message(FATAL_ERROR "Set ISEP_SODIUM_LICENSE to the license for the selected libsodium 1.0.22 distribution.")
+  endif()
+  install(FILES "${ISEP_SODIUM_LICENSE}" DESTINATION "${studio_docdir}/third-party" RENAME libsodium.txt)
+  install(FILES "${isep_zstd_SOURCE_DIR}/LICENSE" DESTINATION "${studio_docdir}/third-party" RENAME Zstandard.txt)
+  install(FILES "${isep_double_SOURCE_DIR}/LICENSE" DESTINATION "${studio_docdir}/third-party" RENAME double-conversion.txt)
+endif()
 install(FILES
   "${studio_legal}/INDEX.md"
   "${studio_legal}/PicoSHA2.txt"

@@ -2,7 +2,15 @@
 
 [English](CHANGELOG.md)
 
-## Sin publicar
+## 2.0.2
+
+- Novedades muestra anuncios oficiales y noticias de versiones recientes en un carrusel.
+- Notificaciones comparte el catálogo de anuncios y conserva el estado de lectura entre sesiones y al cambiar de idioma.
+- Studio guarda anuncios para consultarlos sin conexión y conserva el último catálogo válido si falla la actualización.
+- Marketplace incluye una ventana de autoría ISEP para crear y editar proyectos de extensión, validar recetas, empaquetar con Extension Compiler y enviar el resultado a revisión.
+- El código fuente incluye un menú interactivo y una CLI en Python para autoría y empaquetado ISEP. El recorrido con widgets declarativos firmados se verificó en Windows y Ubuntu WSL. [Guía de autoría ISEP](docs/ISEP-AUTHORING.es.md)
+
+## 2.0.1
 
 - Se incorpora la compilación opcional de ISEP 1.0 desde fuentes, con Extension Compiler e instalación transaccional de paquetes desde Marketplace. Los widgets nativos compatibles pueden actualizarse durante la misma sesión.
 - Se documentan la ABI inicial 1.2 de acciones SDK y el protocolo v1 de generadores externos. La aceptación por plataforma y rendimiento sigue abierta. [Guía de ISEP](docs/ISEP.es.md)
